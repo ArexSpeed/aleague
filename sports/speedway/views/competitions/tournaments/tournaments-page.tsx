@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 
-import { getTournamentData } from "@/sports/speedway/api/tournaments";
+import { getTournamentData, getTournamentsTableView } from "@/sports/speedway/api/tournaments";
+import { TournamentsTableView } from "./tournaments-table-view";
 import type { CompetitionViewProps } from "@/sports/types";
 import { CompetitionSkeleton } from "../competition-skeleton";
 import { TournamentsFixturesView } from "./tournaments-fixtures-view";
@@ -55,8 +56,10 @@ async function TournamentsContent({ basePath, searchParams, sport }: Competition
     return page(<EmptyTab label="No fixtures yet" />);
   }
 
-  // Table: Regio group table comes later; Pairs and Fours are knockout, no table (decision pending).
-  if (params.tab === "table") return page(<EmptyTab label="No table yet" />);
+  if (params.tab === "table") {
+    const view = params.competition === "regio" ? null : await getTournamentsTableView(params.competition);
+    return page(view ? <TournamentsTableView view={view} params={params} /> : <EmptyTab label="No table yet" />);
+  }
 
   if (params.tab === "stats") return page(<TournamentsStatsView params={params} />);
 

@@ -12,6 +12,11 @@ import { readMatches, type StoredMatch } from "../sim/results-store";
 import { getDeterministicDefaultClubOrder, getTemporaryClubRanking } from "../sim/club-ranking";
 import { drawGroups, generateTournamentFixtures } from "../sim/tournaments";
 import type { TournamentDef, TournamentRoundDef } from "../types/tournaments";
+import {
+  rankTournamentsTable,
+  type PlaceRange,
+  type TournamentsTableRow,
+} from "../sim/tournaments-table";
 
 export type TournamentGroupClubView = {
   slot: number;
@@ -264,4 +269,95 @@ export async function getTournamentsClubRiders(clubId: string): Promise<LeagueRi
 /** Club shown in the aside when none is selected: the top seed. */
 export async function getTournamentsDefaultClubId(): Promise<string | undefined> {
   return getDeterministicDefaultClubOrder()[0];
+}
+
+export type TournamentsTableViewRow = TournamentsTableRow & {
+  clubId: string;
+  name: string;
+  subName?: string | undefined;
+  icon: string;
+  color: string;
+  /** Label of the round the club is in now ("Round 2", "Final"). */
+  stage: string;
+  games: number;
+  points: number;
+};
+export type TournamentsTableView = { blocked: string | null; rows: TournamentsTableViewRow[] };
+
+/**
+ * All clubs of a tournament in their current order. Places come from the rounds: advancing clubs fight for
+ * the top places of the next round, the others get the places below it; the final decides 1..N.
+ * Null for Regio (no structure yet).
+ */
+export async function getTournamentsTableView(
+  competition: string,
+): Promise<TournamentsTableView | null> {
+  const def = TOURNAMENT_BY_ID.get(tournamentsTag(competition));
+  if (!def) return null;
+
+  const [matches, views] = await Promise.all([
+    loadMatches(),
+    Promise.all(def.rounds.map((round) => getTournamentData(competition, round.id))),
+  ]);
+
+  const ranking = getTemporaryClubRanking({ matches, manualClubOrder: def.manualClubOrder });
+  const order = ranking.status === "resolved" ? ranking.clubs : getDeterministicDefaultClubOrder();
+
+  const sizes = def.rounds.map((round) => round.groupCount * round.groupSize);
+  const last = def.rounds.length - 1;
+  const rounds = views.map((view) =>
+    view && !("isRegio" in view) ? view.groups.flatMap((group) => group.clubs) : [],
+  );
+  // A round counts as played when every club of it has points.
+  const played = rounds.map(
+    (clubs) => clubs.length > 0 && clubs.every((club) => club.points !== null),
+  );
+
+  const inputs = order.map((clubId, seed) => {
+    let range: PlaceRange | null = null;
+    let round = 0;
+    let games = 0;
+    let points = 0;
+
+    for (const [i, clubs] of rounds.entries()) {
+      const row = clubs.find((club) => club.clubId === clubId);
+      if (!row) continue;
+
+      round = i;
+      games += row.points === null ? 0 : 1;
+      points += row.points ?? 0;
+
+      if (!played[i]) {
+        range = i === 0 ? null : { from: 1, to: sizes[i]! };
+      } else if (i === last) {
+        range = { from: row.rank ?? 1, to: row.rank ?? 1 };
+      } else if (row.advancing) {
+        range = { from: 1, to: sizes[i + 1]! };
+        round = i + 1;
+      } else {
+        range = { from: sizes[i + 1]! + 1, to: sizes[i]! };
+      }
+    }
+    return { clubId, seed, range, games, points, round };
+  });
+
+  const rows = rankTournamentsTable(inputs).map((row): TournamentsTableViewRow => {
+    const club = CLUB_BY_REF.get(row.clubId)!;
+    return {
+      ...row,
+      stage: def.rounds[row.round]!.label,
+      name: club.name,
+      subName: club.subName,
+      icon: club.icon,
+      color: club.color,
+    };
+  });
+
+  return {
+    blocked:
+      ranking.status === "pending"
+        ? "Order by temporary seeding until the leagues are finished"
+        : null,
+    rows,
+  };
 }
