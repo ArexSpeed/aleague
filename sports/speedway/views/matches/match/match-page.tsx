@@ -8,6 +8,22 @@ import { MatchAside } from "./aside/match-aside";
 import { LineupProvider } from "./lineup/lineup-provider";
 import { MatchView } from "./match-view";
 import { buildMatchHref, isAsideOpen, parseMatchParams } from "./match-params";
+import { parseIndividualFixtureId } from "@/sports/speedway/sim/individual/fixtures";
+import { IndividualTournamentPage } from "../individual-tournament/tournament-page";
+
+async function MatchContent({ sport, matchId, basePath, searchParams }: MatchViewProps) {
+  // An individual tournament has no home and away: it has its own page (same route).
+  if (parseIndividualFixtureId(matchId)) {
+    return (
+      <IndividualTournamentPage
+        sport={sport}
+        matchId={matchId}
+        basePath={basePath}
+        searchParams={searchParams}
+      />
+    );
+  }
+}
 
 /**
  * Speedway > Match (/speedway/matches/<id>).
@@ -21,25 +37,3 @@ export function MatchPage(props: MatchViewProps) {
   );
 }
 
-async function MatchContent({ sport, matchId, basePath, searchParams }: MatchViewProps) {
-  const match = await getMatch(matchId);
-  if (!match) notFound();
-
-  const params = parseMatchParams(await searchParams, basePath, sport, matchId);
-
-  return (
-    <LineupProvider
-      matchId={match.id}
-      teams={{ home: match.home, away: match.away }}
-      roster={match.roster}
-    >
-      <MasterDetail
-        scrollMaster={false}
-        detailOpen={isAsideOpen(params)}
-        closeHref={buildMatchHref(params, { panel: undefined, rider: undefined, heat: undefined })}
-        master={<MatchView match={match} params={params} sport={sport} />}
-        detail={<MatchAside match={match} params={params} />}
-      />
-    </LineupProvider>
-  );
-}

@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-type Run = { points: number | null; bonus: boolean } | undefined;
+type Run = { points: number | null; bonus?: boolean } | undefined;
 
 /**
  * One heat result: 3 = green, 0 = red, bonus ("2+") = brand, the rest neutral.
