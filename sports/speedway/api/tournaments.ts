@@ -1,17 +1,12 @@
-import { CLUB_BY_REF, TOURNAMENT_BY_ID } from "../data/season";
+import { z } from "zod";
+import { CLUB_BY_REF, RIDERS, TOURNAMENT_BY_ID } from "../data/season";
+import { computeRiderStats, isTournamentsFixture, tournamentsTag } from "../sim/stats";
+import { leagueRiderSchema, type LeagueRiderWithSkills } from "../types/league";
+import { mapRawRiderToLeagueRider, skillsOf } from "./league";
 import { readMatches, type StoredMatch } from "../sim/results-store";
-import {
-  getDeterministicDefaultClubOrder,
-  getTemporaryClubRanking,
-} from "../sim/club-ranking";
-import {
-  drawGroups,
-  generateTournamentFixtures,
-} from "../sim/tournaments";
-import type {
-  TournamentDef,
-  TournamentRoundDef,
-} from "../types/tournaments";
+import { getDeterministicDefaultClubOrder, getTemporaryClubRanking } from "../sim/club-ranking";
+import { drawGroups, generateTournamentFixtures } from "../sim/tournaments";
+import type { TournamentDef, TournamentRoundDef } from "../types/tournaments";
 
 export type TournamentGroupClubView = {
   slot: number;
@@ -77,7 +72,10 @@ export async function getTournamentData(
   } catch {
     matches = {};
   }
-  const manualList = preview || def.manualClubOrder ? (def.manualClubOrder ?? getDeterministicDefaultClubOrder()) : undefined;
+  const manualList =
+    preview || def.manualClubOrder
+      ? (def.manualClubOrder ?? getDeterministicDefaultClubOrder())
+      : undefined;
   const rankingResult = getTemporaryClubRanking({ matches, manualClubOrder: manualList });
 
   // If ranking is pending (leagues not finished yet and no manual override)
@@ -96,8 +94,7 @@ export async function getTournamentData(
         points: null,
         rank: idx + 1,
         advancing: idx < activeRound.advancePerGroup,
-        wildcardEligible:
-          activeRound.wildcard && idx === activeRound.wildcard.groupRank - 1,
+        wildcardEligible: activeRound.wildcard && idx === activeRound.wildcard.groupRank - 1,
       })),
     }));
 
@@ -148,8 +145,7 @@ export async function getTournamentData(
           points: null,
           rank: idx + 1,
           advancing: idx < activeRound.advancePerGroup,
-          wildcardEligible:
-            activeRound.wildcard && idx === activeRound.wildcard.groupRank - 1,
+          wildcardEligible: activeRound.wildcard && idx === activeRound.wildcard.groupRank - 1,
         };
       }),
     }));
@@ -210,4 +206,26 @@ export async function getTournamentData(
     pendingReason:
       "Runda oczekuje na rozegranie meczów i wyłonienie awansujących z poprzedniej rundy.",
   };
+}
+
+/**
+ * Riders with at least one heat in the matches of the chosen tournament (tag tournaments-<competition>),
+ * in the shape the league Stats tab uses. No match yet = empty list.
+ */
+export async function getTournamentsStatsView(
+  competition: string,
+): Promise<LeagueRiderWithSkills[]> {
+  let matches: Record<string, StoredMatch> = {};
+  try {
+    matches = await readMatches();
+  } catch {
+    matches = {};
+  }
+
+  const stats = computeRiderStats(matches, isTournamentsFixture(tournamentsTag(competition)));
+  const raws = RIDERS.filter((rider) => stats.has(rider.id));
+  const riders = z
+    .array(leagueRiderSchema)
+    .parse(raws.map((raw) => mapRawRiderToLeagueRider(raw, stats.get(raw.id))));
+  return riders.map((rider, index) => ({ ...rider, skills: skillsOf(raws[index]!) }));
 }

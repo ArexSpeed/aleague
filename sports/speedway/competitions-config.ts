@@ -162,8 +162,8 @@ export const COMPETITION_KINDS = [
         ],
       },
     ],
-    tabs: [{ id: "rounds", label: "Rounds" }],
-    defaultParams: { kind: "tournaments", competition: "pairs", tab: "rounds" },
+    tabs: COMMON_TABS,
+    defaultParams: { kind: "tournaments", competition: "pairs", tab: "table" },
     leagueKind: false,
   },
 ] as const satisfies readonly CompetitionKindConfig[];

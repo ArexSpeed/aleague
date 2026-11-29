@@ -1,7 +1,12 @@
 import { CLUB_BY_REF, CLUBS } from "@/sports/speedway/data/season";
 import type { Fixture } from "@/sports/speedway/data/schema";
 import { MATCH_HEATS, matchScore } from "@/sports/speedway/engine/v1";
-import type { LeagueTeam, RiderTelemetry, TeamMatch, VenueStats } from "@/sports/speedway/types/league";
+import type {
+  LeagueTeam,
+  RiderTelemetry,
+  TeamMatch,
+  VenueStats,
+} from "@/sports/speedway/types/league";
 import { clubsOfMatch, FIXTURE_BY_ID } from "./match-setup";
 import type { StoredMatch } from "./results-store";
 
@@ -15,6 +20,15 @@ export type FixtureFilter = (fixture: Fixture) => boolean;
 const LEAGUE_IDS = new Set(CLUBS.map((club) => club.leagueId));
 export const isLeagueFixture: FixtureFilter = (fixture) => LEAGUE_IDS.has(fixture.competitionId);
 
+/** Tag of a tournament in `Fixture.competitionId`: tournaments-pairs, tournaments-fours, tournaments-regio. */
+export const tournamentsTag = (competition: string) => `tournaments-${competition}`;
+
+/** Exact match on the tag, so tournaments-pairs never mixes with nation-pairs. */
+export const isTournamentsFixture =
+  (tag: string): FixtureFilter =>
+  (fixture) =>
+    fixture.competitionId === tag;
+
 const WIN_POINTS = 2;
 const DRAW_POINTS = 1;
 const BONUS_POINTS = 1;
@@ -23,10 +37,30 @@ type Matches = Record<string, StoredMatch>;
 
 export type TeamStats = Pick<
   LeagueTeam,
-  "games" | "pointsPlus" | "pointsMinus" | "bilans" | "won" | "draw" | "lose" | "bonus" | "points" | "home" | "away" | "matches"
+  | "games"
+  | "pointsPlus"
+  | "pointsMinus"
+  | "bilans"
+  | "won"
+  | "draw"
+  | "lose"
+  | "bonus"
+  | "points"
+  | "home"
+  | "away"
+  | "matches"
 >;
 
-const emptyVenue = (): VenueStats => ({ games: 0, won: 0, draw: 0, lose: 0, pts: 0, ptsPlus: 0, ptsMinus: 0, bilans: 0 });
+const emptyVenue = (): VenueStats => ({
+  games: 0,
+  won: 0,
+  draw: 0,
+  lose: 0,
+  pts: 0,
+  ptsPlus: 0,
+  ptsMinus: 0,
+  bilans: 0,
+});
 export const emptyTeamStats = (): TeamStats => ({
   games: 0,
   pointsPlus: 0,
@@ -62,7 +96,13 @@ export function computeTeamStats(
     const { homeId, awayId } = clubsOfMatch(match);
     const score = matchScore(match.heats);
 
-    const apply = (clubId: string, venue: "home" | "away", own: number, opp: number, oppId: string) => {
+    const apply = (
+      clubId: string,
+      venue: "home" | "away",
+      own: number,
+      opp: number,
+      oppId: string,
+    ) => {
       const team = of(clubId);
       const v = team[venue];
       const res: TeamMatch["res"] = own > opp ? "W" : own < opp ? "L" : "D";
@@ -81,7 +121,14 @@ export function computeTeamStats(
       else (team.draw++, v.draw++);
 
       const opponent = CLUB_BY_REF.get(oppId)!;
-      team.matches.push({ round: `R${fixture.matchday}`, opp: opponent.short, oppName: opponent.name, res, pts: own, oppPts: opp });
+      team.matches.push({
+        round: `R${fixture.matchday}`,
+        opp: opponent.short,
+        oppName: opponent.name,
+        res,
+        pts: own,
+        oppPts: opp,
+      });
     };
 
     apply(homeId, "home", score.home, score.away, awayId);
@@ -100,7 +147,8 @@ export function computeTeamStats(
   for (const pair of legs.values()) {
     if (pair.length < 2) continue;
     const total = new Map<string, number>();
-    for (const leg of pair) for (const side of leg) total.set(side.clubId, (total.get(side.clubId) ?? 0) + side.scored);
+    for (const leg of pair)
+      for (const side of leg) total.set(side.clubId, (total.get(side.clubId) ?? 0) + side.scored);
     const [a, b] = [...total.entries()];
     if (a && b && a[1] !== b[1]) {
       const winner = of(a[1] > b[1] ? a[0] : b[0]);
@@ -118,8 +166,20 @@ export function computeTeamStats(
   return stats;
 }
 
-type Acc = { matches: Set<string>; heats: number; points: number; bonus: number; places: [number, number, number, number] };
-const newAcc = (): Acc => ({ matches: new Set(), heats: 0, points: 0, bonus: 0, places: [0, 0, 0, 0] });
+type Acc = {
+  matches: Set<string>;
+  heats: number;
+  points: number;
+  bonus: number;
+  places: [number, number, number, number];
+};
+const newAcc = (): Acc => ({
+  matches: new Set(),
+  heats: 0,
+  points: 0,
+  bonus: 0,
+  places: [0, 0, 0, 0],
+});
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 function telemetry(acc: Acc): RiderTelemetry {
@@ -158,7 +218,8 @@ export function computeRiderStats(
     if (!fixture || !include(fixture)) continue;
     for (const heat of match.heats) {
       for (const r of heat.riders) {
-        if (!acc.has(r.riderId)) acc.set(r.riderId, { total: newAcc(), home: newAcc(), away: newAcc() });
+        if (!acc.has(r.riderId))
+          acc.set(r.riderId, { total: newAcc(), home: newAcc(), away: newAcc() });
         const rider = acc.get(r.riderId)!;
         for (const a of [rider.total, rider[r.side]]) {
           a.matches.add(match.fixtureId);
@@ -172,6 +233,9 @@ export function computeRiderStats(
   }
 
   return new Map(
-    [...acc.entries()].map(([id, a]) => [id, { ...telemetry(a.total), home: telemetry(a.home), away: telemetry(a.away) }]),
+    [...acc.entries()].map(([id, a]) => [
+      id,
+      { ...telemetry(a.total), home: telemetry(a.home), away: telemetry(a.away) },
+    ]),
   );
 }
