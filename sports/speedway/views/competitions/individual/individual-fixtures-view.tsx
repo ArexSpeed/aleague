@@ -1,3 +1,6 @@
+import Link from "next/link";
+
+import { matchPath } from "@/lib/paths";
 import type {
   IndividualTournamentStatus,
   IndividualTournamentView,
@@ -16,7 +19,7 @@ const keep = (tournament: IndividualTournamentView, schedule: IndividualParams["
   return true;
 };
 
-/** One card per tournament of the cycle. The tournament page ("Coming soon") comes with the simulation. */
+/** One card per tournament of the cycle. A card opens the tournament page. */
 export function IndividualFixturesView({
   tournaments,
   params,
@@ -32,21 +35,31 @@ export function IndividualFixturesView({
   return (
     <ul className="space-y-1.5 px-1 pb-1">
       {shown.map((tournament) => (
-        <li
-          key={tournament.id}
-          className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3 py-3"
-        >
-          <div className="min-w-0">
-            <p className="text-sm font-bold">Tournament {tournament.tournament}</p>
-            {params.view === "detailed" ? (
-              <p className="text-xs font-semibold text-fg-muted">
-                {tournament.heatsPlayed} / {tournament.heatsTotal} heats
-              </p>
-            ) : null}
-          </div>
-          <span className="shrink-0 rounded-md bg-fg/5 px-2 py-1 text-[11px] font-bold text-fg-muted">
-            {STATUS_LABEL[tournament.status]}
-          </span>
+        <li key={tournament.id}>
+          <Link
+            href={matchPath("speedway", tournament.id)}
+            className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3 py-3 transition-colors hover:bg-surface-hover"
+          >
+            <div className="min-w-0">
+              <p className="text-sm font-bold">Tournament {tournament.tournament}</p>
+              {params.view === "detailed" ? (
+                <>
+                  <p className="text-xs font-semibold text-fg-muted">
+                    {tournament.heatsPlayed} / {tournament.heatsTotal} heats
+                    {tournament.winner ? ` · Winner: ${tournament.winner}` : ""}
+                  </p>
+                  {tournament.leaders.length > 0 ? (
+                    <p className="truncate text-xs text-fg-faint">
+                      {tournament.leaders.map((leader) => `${leader.name} ${leader.total}`).join(" · ")}
+                    </p>
+                  ) : null}
+                </>
+              ) : null}
+            </div>
+            <span className="shrink-0 rounded-md bg-fg/5 px-2 py-1 text-[11px] font-bold text-fg-muted">
+              {STATUS_LABEL[tournament.status]}
+            </span>
+          </Link>
         </li>
       ))}
     </ul>

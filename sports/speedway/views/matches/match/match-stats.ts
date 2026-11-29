@@ -53,7 +53,9 @@ export function findRider(match: Match, id: string): { rider: MatchRider; side: 
   return null;
 }
 
-export function fastestHeat(match: Match): { heat: number; winner: HeatRider; time: number } | null {
+export function fastestHeat(
+  match: Match,
+): { heat: number; winner: HeatRider; time: number } | null {
   let best: { heat: number; winner: HeatRider; time: number } | null = null;
   for (const heat of match.heats) {
     const winner = heat.riders.find((r) => r.points === 3);
@@ -68,4 +70,5 @@ export function riderOrder(riders: HeatRider[]): HeatRider[] {
   return [...riders].sort((a, b) => (b.points ?? -1) - (a.points ?? -1) || a.gate - b.gate);
 }
 
-export const byGate = (riders: HeatRider[]) => [...riders].sort((a, b) => a.gate - b.gate);
+export const byGate = <T extends { gate: number }>(riders: T[]) =>
+  [...riders].sort((a, b) => a.gate - b.gate);

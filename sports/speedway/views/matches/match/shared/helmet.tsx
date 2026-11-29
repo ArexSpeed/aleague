@@ -23,7 +23,7 @@ export function HelmetDot({ helmet, className }: { helmet: Helmet; className?: s
 }
 
 /** Rider number on a square in the helmet colour. */
-export function HelmetBadge({ helmet, number }: { helmet: Helmet; number: number }) {
+export function HelmetBadge({ helmet, number }: { helmet: Helmet; number: number | string }) {
   const { color, text } = HELMETS[helmet];
   return (
     <span

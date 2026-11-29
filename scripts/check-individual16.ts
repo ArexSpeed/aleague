@@ -1,4 +1,10 @@
 import assert from "node:assert/strict";
+import {
+  heatShort,
+  heatTitle,
+  ordinal,
+  sourceLabel,
+} from "../sports/speedway/sim/individual/labels";
 
 import { INDIVIDUAL_DEFINITION as def } from "../sports/speedway/data/season";
 import {
@@ -180,5 +186,28 @@ assert.throws(() =>
     ],
   }),
 );
+
+// Labels shown on the heat cards and in the picker.
+assert.deepEqual([1, 2, 3, 4, 11, 12, 13, 21, 22, 23].map(ordinal), [
+  "1st",
+  "2nd",
+  "3rd",
+  "4th",
+  "11th",
+  "12th",
+  "13th",
+  "21st",
+  "22nd",
+  "23rd",
+]);
+assert.equal(heatTitle(1), "Heat 1");
+assert.equal(heatTitle(regular.length), `Heat ${regular.length}`);
+assert.equal(heatTitle(semifinal.number), "Semi-final");
+assert.equal(heatTitle(final.number), "Final");
+assert.deepEqual([1, semifinal.number, final.number].map(heatShort), ["1", "SF", "F"]);
+assert.equal(sourceLabel({ kind: "regular-rank", rank: 3 }), `3rd after heat ${regular.length}`);
+assert.equal(sourceLabel({ kind: "semifinal-place", place: 1 }), "Winner of Semi-final");
+assert.equal(sourceLabel({ kind: "semifinal-place", place: 2 }), "2nd of Semi-final");
+assert.equal(sourceLabel({ kind: "start-number", number: 7 }), "No. 7");
 
 console.log("individual-16 ok");
