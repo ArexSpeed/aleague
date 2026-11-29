@@ -67,7 +67,7 @@ export function TournamentsFixturesView({ params, data }: Props) {
            <TournamentGroupCard
             key={group.groupNumber}
             group={group}
-            hrefFor={(clubId) => buildTournamentHref(params, { team: clubId, panel: "path" })}
+            hrefFor={(clubId) => buildTournamentHref(params, { team: clubId })}
           />
         ))}
       </div>
@@ -75,7 +75,7 @@ export function TournamentsFixturesView({ params, data }: Props) {
       {data.thirdPlacedRanking && data.activeRound.id === "r1" ? (
         <BestThirdPlacedPanel
           items={data.thirdPlacedRanking}
-          hrefFor={(clubId) => buildTournamentHref(params, { team: clubId, panel: "path" })}
+          hrefFor={(clubId) => buildTournamentHref(params, { team: clubId })}
         />
       ) : null}
     </div>

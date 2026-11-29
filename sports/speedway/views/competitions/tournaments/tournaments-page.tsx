@@ -4,8 +4,8 @@ import { getTournamentData } from "@/sports/speedway/api/tournaments";
 import type { CompetitionViewProps } from "@/sports/types";
 import { CompetitionSkeleton } from "../competition-skeleton";
 import { TournamentsFixturesView } from "./tournaments-fixtures-view";
-import { TournamentsAside } from "./aside/tournaments-aside";
-import { buildTournamentHref, parseTournamentParams } from "./search-params";
+import { parseTournamentParams } from "./search-params";
+import { getTournamentsAside } from "./tournaments-aside";
 import { TournamentsStatsView } from "./tournaments-stats-view";
 
 export function TournamentsPage(props: CompetitionViewProps) {
@@ -27,17 +27,15 @@ function EmptyTab({ label }: { label: string }) {
 async function TournamentsContent({ basePath, searchParams, sport }: CompetitionViewProps) {
   const raw = await searchParams;
   const params = parseTournamentParams(raw, basePath, sport);
+    // History has no aside, like in the cup.
+  const aside = params.tab === "history" ? undefined : await getTournamentsAside(params);
 
   const page = (content?: ReactNode) => (
     <CompetitionSkeleton
       sport={sport}
       kind="tournaments"
       searchParams={Promise.resolve(raw)}
-      aside={{
-        detail: <TournamentsAside params={params} />,
-        open: Boolean(params.team),
-        closeHref: buildTournamentHref(params, { team: undefined, panel: "path" }),
-      }}
+      aside={aside}
     >
       {content}
     </CompetitionSkeleton>

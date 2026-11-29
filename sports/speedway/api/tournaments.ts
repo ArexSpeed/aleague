@@ -1,6 +1,11 @@
 import { z } from "zod";
 import { CLUB_BY_REF, RIDERS, TOURNAMENT_BY_ID } from "../data/season";
-import { computeRiderStats, isTournamentsFixture, tournamentsTag } from "../sim/stats";
+import {
+  computeRiderStats,
+  isAnyTournamentsFixture,
+  isTournamentsFixture,
+  tournamentsTag,
+} from "../sim/stats";
 import { leagueRiderSchema, type LeagueRiderWithSkills } from "../types/league";
 import { mapRawRiderToLeagueRider, skillsOf } from "./league";
 import { readMatches, type StoredMatch } from "../sim/results-store";
@@ -212,115 +217,51 @@ export async function getTournamentData(
  * Riders with at least one heat in the matches of the chosen tournament (tag tournaments-<competition>),
  * in the shape the league Stats tab uses. No match yet = empty list.
  */
-export async function getTournamentsStatsView(
-  competition: string,
-): Promise<LeagueRiderWithSkills[]> {
-  let matches: Record<string, StoredMatch> = {};
+async function loadMatches(): Promise<Record<string, StoredMatch>> {
   try {
-    matches = await readMatches();
+    return await readMatches();
   } catch {
-    matches = {};
+    return {};
   }
+}
 
-  const stats = computeRiderStats(matches, isTournamentsFixture(tournamentsTag(competition)));
-  const raws = RIDERS.filter((rider) => stats.has(rider.id));
+function toRiders(
+  raws: typeof RIDERS,
+  stats: ReturnType<typeof computeRiderStats>,
+): LeagueRiderWithSkills[] {
   const riders = z
     .array(leagueRiderSchema)
     .parse(raws.map((raw) => mapRawRiderToLeagueRider(raw, stats.get(raw.id))));
   return riders.map((rider, index) => ({ ...rider, skills: skillsOf(raws[index]!) }));
 }
 
-export type TournamentPathStatus = "tbd" | "pending" | "advanced" | "eliminated";
-
-export type TournamentPathEntry = {
-  roundId: string;
-  roundLabel: string;
-  /** Null until the club is placed in a group of this round. */
-  groupLabel: string | null;
-  slot: number | null;
-  status: TournamentPathStatus;
-};
-
-export type TournamentsClubPanel = {
-  club: {
-    id: string;
-    name: string;
-    subName?: string | undefined;
-    short: string;
-    color: string;
-    icon: string;
-  };
-  path: TournamentPathEntry[];
-  riders: LeagueRiderWithSkills[];
-};
-
-/** Round by round: group, pot, and advance / out from the group data. Regio has no structure yet = empty path. */
-async function getClubPath(
+/**
+ * Riders with at least one heat in the matches of the chosen tournament (tag tournaments-<competition>),
+ * in the shape the league Stats tab uses. No match yet = empty list.
+ */
+export async function getTournamentsStatsView(
   competition: string,
-  clubId: string,
-  preview?: boolean,
-): Promise<TournamentPathEntry[]> {
-  const def = TOURNAMENT_BY_ID.get(tournamentsTag(competition));
-  if (!def) return [];
-
-  const views = await Promise.all(
-    def.rounds.map((round) => getTournamentData(competition, round.id, preview)),
+): Promise<LeagueRiderWithSkills[]> {
+  const stats = computeRiderStats(
+    await loadMatches(),
+    isTournamentsFixture(tournamentsTag(competition)),
   );
-  return def.rounds.map((round, index): TournamentPathEntry => {
-    const view = views[index];
-    const data = view && !("isRegio" in view) ? view : null;
-    const group = data?.groups.find((g) => g.clubs.some((c) => c.clubId === clubId));
-    const row = group?.clubs.find((c) => c.clubId === clubId);
-    if (!group || !row) {
-      return {
-        roundId: round.id,
-        roundLabel: round.label,
-        groupLabel: null,
-        slot: null,
-        status: "tbd",
-      };
-    }
-    // No points before the first match: pending. Then the advance flag decides.
-    const status = row.points === null ? "pending" : row.advancing ? "advanced" : "eliminated";
-    return {
-      roundId: round.id,
-      roundLabel: round.label,
-      groupLabel: group.groupLabel,
-      slot: row.slot,
-      status,
-    };
-  });
+  return toRiders(
+    RIDERS.filter((rider) => stats.has(rider.id)),
+    stats,
+  );
 }
 
-/** Club in the context of one tournament: path (tab path) or riders with the tag's stats (tab riders). Null for an unknown club. */
-export async function getTournamentsClubPanel(
-  competition: string,
-  clubRef: string,
-  panel: "path" | "riders",
-  preview?: boolean,
-): Promise<TournamentsClubPanel | null> {
-  const club = CLUB_BY_REF.get(clubRef);
-  if (!club) return null;
+/** Squad of one club with numbers from all tournaments together; zeros before the first match (like the cup). */
+export async function getTournamentsClubRiders(clubId: string): Promise<LeagueRiderWithSkills[]> {
+  const stats = computeRiderStats(await loadMatches(), isAnyTournamentsFixture);
+  return toRiders(
+    RIDERS.filter((rider) => CLUB_BY_REF.get(rider.clubId)?.id === clubId),
+    stats,
+  );
+}
 
-  const [path, riders] = await Promise.all([
-    panel === "path"
-      ? getClubPath(competition, club.id, preview)
-      : Promise.resolve([] as TournamentPathEntry[]),
-    panel === "riders"
-      ? getTournamentsStatsView(competition)
-      : Promise.resolve([] as LeagueRiderWithSkills[]),
-  ]);
-
-  return {
-    club: {
-      id: club.id,
-      name: club.name,
-      subName: club.subName,
-      short: club.short,
-      color: club.color,
-      icon: club.icon,
-    },
-    path,
-    riders: riders.filter((rider) => rider.teamId === club.id),
-  };
+/** Club shown in the aside when none is selected: the top seed. */
+export async function getTournamentsDefaultClubId(): Promise<string | undefined> {
+  return getDeterministicDefaultClubOrder()[0];
 }

@@ -29,6 +29,12 @@ export const isTournamentsFixture =
   (fixture) =>
     fixture.competitionId === tag;
 
+const TOURNAMENT_TAGS = new Set(["regio", "pairs", "fours"].map(tournamentsTag));
+
+/** Any of the three tournaments (exact tags), for the club aside. */
+export const isAnyTournamentsFixture: FixtureFilter = (fixture) =>
+  TOURNAMENT_TAGS.has(fixture.competitionId);
+
 const WIN_POINTS = 2;
 const DRAW_POINTS = 1;
 const BONUS_POINTS = 1;
