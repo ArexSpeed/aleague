@@ -229,3 +229,98 @@ export async function getTournamentsStatsView(
     .parse(raws.map((raw) => mapRawRiderToLeagueRider(raw, stats.get(raw.id))));
   return riders.map((rider, index) => ({ ...rider, skills: skillsOf(raws[index]!) }));
 }
+
+export type TournamentPathStatus = "tbd" | "pending" | "advanced" | "eliminated";
+
+export type TournamentPathEntry = {
+  roundId: string;
+  roundLabel: string;
+  /** Null until the club is placed in a group of this round. */
+  groupLabel: string | null;
+  slot: number | null;
+  status: TournamentPathStatus;
+};
+
+export type TournamentsClubPanel = {
+  club: {
+    id: string;
+    name: string;
+    subName?: string | undefined;
+    short: string;
+    color: string;
+    icon: string;
+  };
+  path: TournamentPathEntry[];
+  riders: LeagueRiderWithSkills[];
+};
+
+/** Round by round: group, pot, and advance / out from the group data. Regio has no structure yet = empty path. */
+async function getClubPath(
+  competition: string,
+  clubId: string,
+  preview?: boolean,
+): Promise<TournamentPathEntry[]> {
+  const def = TOURNAMENT_BY_ID.get(tournamentsTag(competition));
+  if (!def) return [];
+
+  const views = await Promise.all(
+    def.rounds.map((round) => getTournamentData(competition, round.id, preview)),
+  );
+  return def.rounds.map((round, index): TournamentPathEntry => {
+    const view = views[index];
+    const data = view && !("isRegio" in view) ? view : null;
+    const group = data?.groups.find((g) => g.clubs.some((c) => c.clubId === clubId));
+    const row = group?.clubs.find((c) => c.clubId === clubId);
+    if (!group || !row) {
+      return {
+        roundId: round.id,
+        roundLabel: round.label,
+        groupLabel: null,
+        slot: null,
+        status: "tbd",
+      };
+    }
+    // No points before the first match: pending. Then the advance flag decides.
+    const status = row.points === null ? "pending" : row.advancing ? "advanced" : "eliminated";
+    return {
+      roundId: round.id,
+      roundLabel: round.label,
+      groupLabel: group.groupLabel,
+      slot: row.slot,
+      status,
+    };
+  });
+}
+
+/** Club in the context of one tournament: path (tab path) or riders with the tag's stats (tab riders). Null for an unknown club. */
+export async function getTournamentsClubPanel(
+  competition: string,
+  clubRef: string,
+  panel: "path" | "riders",
+  preview?: boolean,
+): Promise<TournamentsClubPanel | null> {
+  const club = CLUB_BY_REF.get(clubRef);
+  if (!club) return null;
+
+  const [path, riders] = await Promise.all([
+    panel === "path"
+      ? getClubPath(competition, club.id, preview)
+      : Promise.resolve([] as TournamentPathEntry[]),
+    panel === "riders"
+      ? getTournamentsStatsView(competition)
+      : Promise.resolve([] as LeagueRiderWithSkills[]),
+  ]);
+
+  return {
+    club: {
+      id: club.id,
+      name: club.name,
+      subName: club.subName,
+      short: club.short,
+      color: club.color,
+      icon: club.icon,
+    },
+    path,
+    riders: riders.filter((rider) => rider.teamId === club.id),
+  };
+}

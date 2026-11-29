@@ -3,9 +3,9 @@ import { Suspense, type ReactNode } from "react";
 import { getTournamentData } from "@/sports/speedway/api/tournaments";
 import type { CompetitionViewProps } from "@/sports/types";
 import { CompetitionSkeleton } from "../competition-skeleton";
-import { parseTournamentParams } from "./search-params";
 import { TournamentsFixturesView } from "./tournaments-fixtures-view";
-import { TournamentsAside } from "./tournaments-aside";
+import { TournamentsAside } from "./aside/tournaments-aside";
+import { buildTournamentHref, parseTournamentParams } from "./search-params";
 import { TournamentsStatsView } from "./tournaments-stats-view";
 
 export function TournamentsPage(props: CompetitionViewProps) {
@@ -33,7 +33,11 @@ async function TournamentsContent({ basePath, searchParams, sport }: Competition
       sport={sport}
       kind="tournaments"
       searchParams={Promise.resolve(raw)}
-      aside={{ detail: <TournamentsAside params={params} />, open: false, closeHref: basePath }}
+      aside={{
+        detail: <TournamentsAside params={params} />,
+        open: Boolean(params.team),
+        closeHref: buildTournamentHref(params, { team: undefined, panel: "path" }),
+      }}
     >
       {content}
     </CompetitionSkeleton>

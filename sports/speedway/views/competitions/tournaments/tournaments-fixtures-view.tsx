@@ -64,12 +64,19 @@ export function TournamentsFixturesView({ params, data }: Props) {
         }
       >
         {data.groups.map((group) => (
-          <TournamentGroupCard key={group.groupNumber} group={group} />
+           <TournamentGroupCard
+            key={group.groupNumber}
+            group={group}
+            hrefFor={(clubId) => buildTournamentHref(params, { team: clubId, panel: "path" })}
+          />
         ))}
       </div>
 
       {data.thirdPlacedRanking && data.activeRound.id === "r1" ? (
-        <BestThirdPlacedPanel items={data.thirdPlacedRanking} />
+        <BestThirdPlacedPanel
+          items={data.thirdPlacedRanking}
+          hrefFor={(clubId) => buildTournamentHref(params, { team: clubId, panel: "path" })}
+        />
       ) : null}
     </div>
   );

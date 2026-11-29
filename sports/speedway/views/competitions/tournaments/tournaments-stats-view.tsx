@@ -26,7 +26,7 @@ export async function TournamentsStatsView({ params }: { params: TournamentParam
           metrics={params.metrics}
           venue="all"
           view={params.view}
-          hrefFor={(rider) => buildTournamentHref(params, { team: rider.teamId })}
+          hrefFor={(rider) => buildTournamentHref(params, { team: rider.teamId, panel: "riders" })}
         />
       )}
     </div>
