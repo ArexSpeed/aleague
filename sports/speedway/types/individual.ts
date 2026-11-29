@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { helmetSchema } from "./match";
+
 const positiveInt = z.number().int().positive();
 
 export const INDIVIDUAL_DIVISIONS = ["junior", "open"] as const;
@@ -134,3 +136,69 @@ export const tournamentRecordSchema = z.object({
   heats: z.array(individualHeatResultSchema),
 });
 export type TournamentRecord = z.infer<typeof tournamentRecordSchema>;
+
+/** A rider of a ridden heat: where he finished, from which gate, and what it was worth. */
+export const playedIndividualRiderSchema = z.object({
+  riderId: z.string().min(1),
+  position: z.number().int().min(1).max(4),
+  /** 1-4 = A-D. */
+  gate: z.number().int().min(1).max(4),
+  /** Follows the gate (red, blue, white, yellow). */
+  helmet: helmetSchema,
+  /** null for a heat whose result was set by hand. */
+  time: z.number().nullable(),
+  points: z.number().int().nonnegative(),
+});
+
+/** A heat of a tournament as stored. Also an `IndividualHeatResult`, so the cycle functions read it. */
+export const playedIndividualHeatSchema = individualHeatResultSchema.extend({
+  /** sim = run by the engine, set = the result was chosen by hand. */
+  source: z.enum(["sim", "set"]),
+  riders: z.array(playedIndividualRiderSchema).length(4),
+});
+export type PlayedIndividualHeat = z.infer<typeof playedIndividualHeatSchema>;
+
+/** One line of the tournament classification. */
+export const tournamentStandingSchema = z.object({
+  riderId: z.string().min(1),
+  place: positiveInt,
+  startNumber: positiveInt,
+  /** Furthest stage the rider reached: final, semifinal (dropped out there) or regular only. */
+  stage: z.enum(INDIVIDUAL_STAGES),
+  /** Points by stage; `total` is what the cycle table adds up (see `scoring.counts`). */
+  regular: z.number().int().nonnegative(),
+  semifinal: z.number().int().nonnegative(),
+  final: z.number().int().nonnegative(),
+  total: z.number().int().nonnegative(),
+});
+export type TournamentStanding = z.infer<typeof tournamentStandingSchema>;
+
+export const tournamentResultSchema = z.object({
+  /** false = a projection, heats are still to come. */
+  complete: z.boolean(),
+  standings: z.array(tournamentStandingSchema),
+});
+export type TournamentResult = z.infer<typeof tournamentResultSchema>;
+
+/**
+ * What the results table (`speedway_sim_matches`, jsonb) holds for a tournament. Also a
+ * `TournamentRecord`, so the cycle code reads it unchanged.
+ */
+export const storedTournamentSchema = z.object({
+  /** Same seed = same tournament. A reset changes it. */
+  seed: z.string().min(1),
+  engine: z.string().min(1),
+  /** How much luck there is, see DEFAULT_LUCK. */
+  luck: z.number().positive(),
+  weather: z.enum(["sun", "cloud", "rain"]),
+  /** Rider ids by start number: index 0 = number 1. */
+  startOrder: z.array(z.string().min(1)).min(1),
+  /** Heats ridden so far, in order. */
+  heats: z.array(playedIndividualHeatSchema),
+  /**
+   * Classification and points, kept up to date on every save so the cycle table reads them without
+   * going through the heats. Missing only in records saved before it existed (`tournamentResult`).
+   */
+  result: tournamentResultSchema.optional(),
+});
+export type StoredTournament = z.infer<typeof storedTournamentSchema>;

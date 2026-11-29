@@ -15,7 +15,7 @@ export const MATCH_HEATS = 15;
 export const POINTS_BY_POSITION = [3, 2, 1, 0];
 
 /** Gates 1-2 = home (red, blue), 3-4 = away (white, yellow). */
-const HELMET_BY_GATE: Helmet[] = ["red", "blue", "white", "yellow"];
+export const HELMET_BY_GATE: Helmet[] = ["red", "blue", "white", "yellow"];
 
 /**
  * The standard league programme. Numbers are slots inside the squad of 8:

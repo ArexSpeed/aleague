@@ -4,6 +4,7 @@ export {
   ENGINE_VERSION,
   HEAT_PROGRAM,
   MATCH_HEATS,
+  HELMET_BY_GATE,
   finishMatch,
   heatStarts,
   matchScore,

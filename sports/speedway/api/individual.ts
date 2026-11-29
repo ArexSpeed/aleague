@@ -8,7 +8,7 @@ import {
 } from "@/sports/speedway/sim/individual/cycle-record";
 import { selectRiders } from "@/sports/speedway/sim/individual/select";
 import { individualFixtureId } from "@/sports/speedway/sim/individual/fixtures";
-import { tournamentPoints } from "@/sports/speedway/sim/individual/tournament";
+import { tournamentResult } from "@/sports/speedway/sim/individual/result";
 import {
   readMatches,
   readRecordsByPrefix,
@@ -18,11 +18,12 @@ import {
 import { computeRiderStats } from "@/sports/speedway/sim/stats";
 import {
   cycleRecordSchema,
-  tournamentRecordSchema,
+  storedTournamentSchema,
   type CycleRecord,
   type IndividualDivision,
-  type TournamentRecord,
+  type StoredTournament,
 } from "@/sports/speedway/types/individual";
+import { INDIVIDUAL_16 } from "@/sports/speedway/sim/individual/format";
 import { divisionPool } from "@/sports/speedway/sim/individual/definition";
 
 const DEFINITION = INDIVIDUAL_DEFINITION;
@@ -102,16 +103,16 @@ async function pick(country: string, division: IndividualDivision, override?: re
   });
 }
 
-type CycleData = { record: CycleRecord | null; tournaments: Map<number, TournamentRecord> };
+type CycleData = { record: CycleRecord | null; tournaments: Map<number, StoredTournament> };
 
 async function readCycleData(country: string, division: IndividualDivision): Promise<CycleData> {
   const raw = await readRecordsByPrefix(cyclePrefix(DEFINITION.id, country, division));
   const cycleId = cycleRecordId(DEFINITION.id, country, division);
   const recordRaw = raw.get(cycleId);
-  const tournaments = new Map<number, TournamentRecord>();
+  const tournaments = new Map<number, StoredTournament>();
   for (let n = 1; n <= DEFINITION.tournaments; n++) {
     const data = raw.get(individualFixtureId(DEFINITION.id, country, division, n));
-    if (data) tournaments.set(n, tournamentRecordSchema.parse(data));
+    if (data) tournaments.set(n, storedTournamentSchema.parse(data));
   }
   return { record: recordRaw ? cycleRecordSchema.parse(recordRaw) : null, tournaments };
 }
@@ -190,8 +191,8 @@ export async function getIndividualTable(
   const perTournament = Array.from({ length: DEFINITION.tournaments }, (_, i) => {
     const tournament = tournaments.get(i + 1);
     if (!tournament || tournament.heats.length === 0) return null;
-    const rows = tournamentPoints(tournament.heats, riderIds, DEFINITION.scoring);
-    return new Map([...rows].map(([id, row]) => [id, row.total]));
+    const { standings } = tournament.result ?? tournamentResult(tournament, DEFINITION);
+    return new Map(standings.map((row) => [row.riderId, row.total]));
   });
 
   const rows = cycleTable(riderIds, perTournament).map((row) => ({
@@ -228,7 +229,7 @@ export async function getIndividualFixtures(
   division: IndividualDivision,
 ): Promise<IndividualTournamentView[]> {
   const { tournaments } = await readCycleData(country, division);
-  const heatsTotal = 22;
+  const heatsTotal = INDIVIDUAL_16.heatsTotal;
   return Array.from({ length: DEFINITION.tournaments }, (_, i) => {
     const heatsPlayed = tournaments.get(i + 1)?.heats.length ?? 0;
     return {
