@@ -7,6 +7,7 @@ import type { LeagueRider, LeagueRiderWithSkills } from "@/sports/speedway/types
 import { getCupStatsView, getCupTeamDetail, getCupTeamStats } from "./cup";
 import { getTeamFixtures } from "./fixtures";
 import { getLeagueTeam, getTeamRiders } from "./league";
+import { getTournamentsClubRiders } from "./tournaments";
 
 /** One match of the club in the aside Games tab. */
 export type ClubPanelGame = {
@@ -22,7 +23,14 @@ export type ClubPanelGame = {
 
 export type ClubPanelData = {
   source: ClubStatsSource;
-  team: { id: string; name: string; subName?: string | undefined; short: string; color: string; icon: string };
+  team: {
+    id: string;
+    name: string;
+    subName?: string | undefined;
+    short: string;
+    color: string;
+    icon: string;
+  };
   /** Current place in the source competition: "3" in the league, "9–16" in the cup until decided. */
   place: string;
   stats: TeamStats;
@@ -76,23 +84,38 @@ async function loadCup(clubId: string, parts: Parts): Promise<SourceData> {
   const row = cup?.row;
 
   const games: ClubPanelGame[] = parts.has("games")
-    ? (cup?.games ?? []).map(
-        (game): ClubPanelGame => ({
-          id: game.id,
-          href: game.href,
-          label: `R${game.roundNumber} L${game.leg}`,
-          home: game.home,
-          opponent: game.opponent.name,
-          score: game.score,
-        }),
-      )
+    ? (cup?.games ?? []).map((game): ClubPanelGame => ({
+        id: game.id,
+        href: game.href,
+        label: `R${game.roundNumber} L${game.leg}`,
+        home: game.home,
+        opponent: game.opponent.name,
+        score: game.score,
+      }))
     : [];
 
   return {
-    place: row ? (row.decided && row.place !== null ? String(row.place) : (row.rangeLabel ?? "–")) : "–",
+    place: row
+      ? row.decided && row.place !== null
+        ? String(row.place)
+        : (row.rangeLabel ?? "–")
+      : "–",
     stats,
     riders: riders.filter((rider) => rider.teamId === clubId),
     games,
+  };
+}
+
+/**
+ * Tournaments (Regio, Pairs, Fours together). Matches have several clubs and no results yet, so only
+ * Riders can have numbers; place, stats and games stay empty until the tournament simulation.
+ */
+async function loadTournaments(clubId: string, parts: Parts): Promise<SourceData> {
+  return {
+    place: "–",
+    stats: emptyTeamStats(),
+    riders: parts.has("riders") ? await getTournamentsClubRiders(clubId) : [],
+    games: [],
   };
 }
 
@@ -100,6 +123,7 @@ async function loadCup(clubId: string, parts: Parts): Promise<SourceData> {
 const LOADERS: Record<ClubStatsSource, (clubId: string, parts: Parts) => Promise<SourceData>> = {
   league: loadLeague,
   cup: loadCup,
+  tournaments: loadTournaments,
 };
 
 /** Everything the club aside shows for one club, counted from one competition only. Null for an unknown club. */

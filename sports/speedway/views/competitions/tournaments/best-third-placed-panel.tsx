@@ -1,12 +1,14 @@
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 import { ColorDot, PositionBadge, RowName } from "@/components/table/row-lead";
 import type { ThirdPlacedViewItem } from "@/sports/speedway/api/tournaments";
 
 type Props = {
   items: ThirdPlacedViewItem[];
+  hrefFor: (clubId: string) => string;
 };
 
-export function BestThirdPlacedPanel({ items }: Props) {
+export function BestThirdPlacedPanel({ items, hrefFor }: Props) {
   return (
     <section
       data-region="main"
@@ -69,9 +71,9 @@ export function BestThirdPlacedPanel({ items }: Props) {
                     {item.clubId ? (
                       <>
                         <ColorDot color={item.color ?? "#888888"} />
-                        <div className="min-w-0 flex-1">
+                        <Link href={hrefFor(item.clubId)} scroll={false} className="min-w-0 flex-1">
                           <RowName primary={item.name} secondary={item.subName} />
-                        </div>
+                        </Link>
                       </>
                     ) : (
                       <>

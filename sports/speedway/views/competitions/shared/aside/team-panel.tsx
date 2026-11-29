@@ -13,6 +13,7 @@ import { TeamDetails } from "./team/team-details";
 import { TeamGames } from "./team/team-games";
 import { TeamRiders } from "./team/team-riders";
 import { TeamStats } from "./team/team-stats";
+import { ClubHeader } from "./club-header";
 
 /** Tab labels. "Riders" comes from the sport vocabulary, the rest is the same for every sport. */
 const PANEL_LABELS: Record<PanelTab, string> = {
@@ -44,20 +45,7 @@ export async function TeamPanel({ clubId, source, panel, venue, hrefFor }: TeamP
 
   return (
     <div className="flex flex-col select-none">
-      <header className="flex shrink-0 items-center gap-2.5 pr-9 pb-3">
-        <span
-          className="flex size-8 shrink-0 items-center justify-center rounded-full text-sm shadow-md ring-1 ring-white/20"
-          style={{ backgroundColor: team.color }}
-        >
-          <span className="drop-shadow">{team.icon}</span>
-        </span>
-        <div className="flex min-w-0 flex-col">
-          <h2 className="truncate text-base font-black tracking-wide text-fg uppercase sm:text-lg">
-            {team.name}
-          </h2>
-          <span className="truncate text-[10px] font-bold text-fg-faint uppercase">{team.short}</span>
-        </div>
-      </header>
+      <ClubHeader name={team.name} short={team.short} color={team.color} icon={team.icon} />
 
       <div className="flex shrink-0 items-center justify-between gap-2 pb-2">
         <span className="text-[10px] font-bold tracking-wider text-fg-faint uppercase">Competition</span>

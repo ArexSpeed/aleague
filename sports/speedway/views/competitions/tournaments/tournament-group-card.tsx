@@ -1,12 +1,15 @@
 import { cn } from "@/lib/utils";
 import { ColorDot, PositionBadge, RowName } from "@/components/table/row-lead";
 import type { TournamentGroupView } from "@/sports/speedway/api/tournaments";
+import Link from "next/link";
 
 type Props = {
   group: TournamentGroupView;
+  /** Link that opens the club in the aside. */
+  hrefFor: (clubId: string) => string;
 };
 
-export function TournamentGroupCard({ group }: Props) {
+export function TournamentGroupCard({ group, hrefFor }: Props) {
   return (
     <div
       title="Coming soon"
@@ -72,12 +75,12 @@ export function TournamentGroupCard({ group }: Props) {
                   {club.clubId ? (
                     <>
                       <ColorDot color={club.color} />
-                      <div className="min-w-0 flex-1">
+                      <Link href={hrefFor(club.clubId)} scroll={false} className="min-w-0 flex-1">
                         <RowName
                           primary={club.name}
                           secondary={club.subName ?? club.short}
                         />
-                      </div>
+                      </Link>
                     </>
                   ) : (
                     <>
