@@ -26,12 +26,12 @@ Opis zasad rozgrywek i status implementacji. Konwencje wspólne (identyfikatory,
 | 6     | 6         | 2      | 3      | 4      |
 
 - Pary klubów spotykają się w czwórmeczach 2 lub 3 razy (to nie jest pełne każdy z każdym).
-- Przydział numerów 1-6 w grupie: do ustalenia (tymczasowo alfabetycznie).
+- Numer grupy 1-8 według kolejności w regions.json(arkadia, montania, celtania, rotania, costalia, arvia, gotavia, riveria). Numery klubów 1-6 w grupie są losowane deterministycznie (ziarno wregio.json, opcjonalny ręczny clubOrder per grupa).
 - Finał: 4 najlepsze kluby tabeli grupy po 6 rundach, na stadionie najlepszego klubu (gospodarz to 1. miejsce w tabeli). Zwycięzca finału to zwycięzca turnieju Regio danej grupy.
 - Razem na grupę 7 czwórmeczów (6 rund i finał), w całym turnieju 56.
-- Skład klubu w meczu: 4 zawodników plus rezerwowy. Rezerwowy jest juniorem, a wśród 4 zawodników musi być minimum jeden junior.
+- Skład klubu w meczu: 4 zawodników plus rezerwowy. Junior to zawodnik w wieku do 21 lat (jak w lidze). Rezerwowy jest juniorem, a wśród 4 zawodników musi być minimum jeden junior.
 - Punktacja czwórmeczu, tabela grupy i rozstrzyganie remisów: do ustalenia.
-- Id meczów: `tournaments-regio-<group>-<round>`, finał `tournaments-regio-<group>-final`.
+- Id meczów: tournaments-regio-<group>-r<round>(np.tournaments-regio-3-r5), finał tournaments-regio-<group>-final.
 - Widok w UI: Tournaments, Regio: filtr grupy (All i 8 grup), taby Groups (tabela grupy i 6 meczów) oraz Final (finały 8 grup).
 - 8 zwycięzców finałów to miejsca w SuperCup.
 
@@ -79,11 +79,11 @@ Opis zasad rozgrywek i status implementacji. Konwencje wspólne (identyfikatory,
 
 ## Status implementacji
 
-| Rozgrywki | Terminarz i widoki | Tabela biegowa | Symulacja |
-| --------- | ------------------ | -------------- | --------- |
-| Regio     | do zrobienia       | osobne zadanie | nie       |
-| Pairs     | zrobione (Rounds)  | osobne zadanie | nie       |
-| Fours     | zrobione (Rounds)  | osobne zadanie | nie       |
+| Rozgrywki | Terminarz i widoki                             | Tabela biegowa | Symulacja |
+| --------- | ---------------------------------------------- | -------------- | --------- |
+| Regio     | dane i terminarz zrobione, widoki do zrobienia | osobne zadanie | nie       |
+| Pairs     | zrobione (Rounds)                              | osobne zadanie | nie       |
+| Fours     | zrobione (Rounds)                              | osobne zadanie | nie       |
 
 ## Szablon opisu rozgrywek (do kolejnych)
 

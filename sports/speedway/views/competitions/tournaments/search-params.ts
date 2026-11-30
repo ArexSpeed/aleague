@@ -21,8 +21,16 @@ import {
 export const TOURNAMENT_COMPETITIONS = ["pairs", "fours", "regio"] as const;
 export type TournamentCompetition = (typeof TOURNAMENT_COMPETITIONS)[number];
 
-export const TOURNAMENT_ROUNDS = ["r1", "r2", "sf", "final"] as const;
+/** Every round id a tournament can have. The type only; which ones are valid is decided per tournament below. */
+export const TOURNAMENT_ROUNDS = ["r1", "r2", "r3", "r4", "r5", "r6", "sf", "final"] as const;
 export type TournamentRound = (typeof TOURNAMENT_ROUNDS)[number];
+
+/** Rounds of each tournament, as in its definition. Anything else in the URL falls back to the first. */
+const ROUNDS_BY_COMPETITION: Record<TournamentCompetition, readonly TournamentRound[]> = {
+  pairs: ["r1", "r2", "sf", "final"],
+  fours: ["r1", "r2", "sf", "final"],
+  regio: ["r1", "r2", "r3", "r4", "r5", "r6", "final"],
+};
 
 /** Regio has 8 groups; "all" shows every group. */
 export const REGIO_GROUPS = ["all", "1", "2", "3", "4", "5", "6", "7", "8"] as const;
@@ -61,19 +69,20 @@ export function parseTournamentParams(
   const kind = getCompetitionKind("tournaments");
   const tab = firstParam(raw.tab);
   const preview = firstParam(raw.preview);
+  const competition = pickOne(
+    TOURNAMENT_COMPETITIONS,
+    firstParam(raw.competition)?.toLowerCase(),
+    "pairs",
+  );
 
   return {
     ...parseFilters(TOURNAMENTS_FILTERS, raw),
     sport,
     kind: "tournaments",
     base,
-    competition: pickOne(
-      TOURNAMENT_COMPETITIONS,
-      firstParam(raw.competition)?.toLowerCase(),
-      "pairs",
-    ),
+    competition,
     tab: kind.tabs.some((item) => item.id === tab) ? tab! : kind.defaultParams.tab!,
-    round: pickOne(TOURNAMENT_ROUNDS, firstParam(raw.round)?.toLowerCase(), "r1"),
+    round: pickOne(ROUNDS_BY_COMPETITION[competition], firstParam(raw.round)?.toLowerCase(), "r1"),
     team: firstParam(raw.team),
     panel: pickOne(PANEL_TABS, firstParam(raw.panel), "stats"),
     source: pickOne(CLUB_STATS_SOURCES, firstParam(raw.source), "tournaments"),
@@ -89,7 +98,7 @@ export function buildTournamentHref(params: TournamentParams, patch: TournamentP
   const next = { ...params, ...patch };
   const filters = new Map(filterEntries(TOURNAMENTS_FILTERS, next, next.tab));
   const regio = next.competition === "regio";
-  const rounds = next.tab === "fixtures" && !regio;
+  const rounds = next.tab === "fixtures";
 
   return competitionsHref({
     sport: next.sport,
@@ -100,7 +109,7 @@ export function buildTournamentHref(params: TournamentParams, patch: TournamentP
     team: next.team,
     panel: next.panel !== "stats" ? next.panel : undefined,
     source: next.source !== "tournaments" ? next.source : undefined,
-    preview: rounds && next.preview ? "drawn" : undefined,
+    preview: rounds && !regio && next.preview ? "drawn" : undefined,
     group: regio ? filters.get("group") : undefined,
     view: filters.get("view"),
     metrics: filters.get("metrics"),

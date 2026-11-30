@@ -17,6 +17,7 @@ import {
   type PlaceRange,
   type TournamentsTableRow,
 } from "../sim/tournaments-table";
+import { getRegioGroupClubIds } from "./regio";
 
 export type TournamentGroupClubView = {
   slot: number;
@@ -64,11 +65,7 @@ export async function getTournamentData(
   competitionKey: string,
   roundId?: string,
   preview?: boolean,
-): Promise<TournamentViewData | { isRegio: true } | null> {
-  if (competitionKey === "regio") {
-    return { isRegio: true };
-  }
-
+): Promise<TournamentViewData | null> {
   const defId = `tournaments-${competitionKey}`;
   const def = TOURNAMENT_BY_ID.get(defId);
   if (!def) return null;
@@ -246,13 +243,19 @@ function toRiders(
  */
 export async function getTournamentsStatsView(
   competition: string,
+  group = "all",
 ): Promise<LeagueRiderWithSkills[]> {
   const stats = computeRiderStats(
     await loadMatches(),
     isTournamentsFixture(tournamentsTag(competition)),
   );
+  // Regio only: riders of the clubs of the chosen group ("all" = no filtering).
+  const groupClubs = competition === "regio" ? await getRegioGroupClubIds(group) : null;
   return toRiders(
-    RIDERS.filter((rider) => stats.has(rider.id)),
+    RIDERS.filter(
+      (rider) =>
+        stats.has(rider.id) && (!groupClubs || groupClubs.has(CLUB_BY_REF.get(rider.clubId)!.id)),
+    ),
     stats,
   );
 }
@@ -305,9 +308,7 @@ export async function getTournamentsTableView(
 
   const sizes = def.rounds.map((round) => round.groupCount * round.groupSize);
   const last = def.rounds.length - 1;
-  const rounds = views.map((view) =>
-    view && !("isRegio" in view) ? view.groups.flatMap((group) => group.clubs) : [],
-  );
+  const rounds = views.map((view) => (view ? view.groups.flatMap((group) => group.clubs) : []));
   // A round counts as played when every club of it has points.
   const played = rounds.map(
     (clubs) => clubs.length > 0 && clubs.every((club) => club.points !== null),
