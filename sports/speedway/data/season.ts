@@ -8,11 +8,16 @@ import nationGamesJson from "./season-1/nation-games.json";
 import tournamentsJson from "./season-1/tournaments.json";
 import cupJson from "./season-1/cup.json";
 import individualJson from "./season-1/individual.json";
+import regioJson from "./season-1/regio.json";
 import { cupDefinitionSchema } from "../types/cup";
 import { individualDefinitionSchema } from "../types/individual";
 import { assertCupDefinition } from "../sim/cup/definition";
 import { assertIndividualDefinition } from "../sim/individual/definition";
 import { generateIndividualFixtures } from "../sim/individual/fixtures";
+import { regioDefinitionSchema } from "../types/regio";
+import { assertRegioDefinition } from "../sim/regio/definition";
+import { generateRegioFixtures } from "../sim/regio/fixtures";
+import { buildRegioGroups } from "../sim/regio/groups";
 import {
   clubSchema,
   fixtureSchema,
@@ -58,6 +63,15 @@ export const INDIVIDUAL_FIXTURES = generateIndividualFixtures(
   INDIVIDUAL_DEFINITION,
   NATIONS.map((nation) => nation.code),
 );
+
+/**
+ * Regio: 8 groups of 6 clubs by region, four-team matches. Not part of MATCH_FIXTURES: those have two clubs
+ * (homeId, awayId); Regio joins them with the multi-team match model.
+ */
+export const REGIO_DEFINITION = regioDefinitionSchema.parse(regioJson);
+assertRegioDefinition(REGIO_DEFINITION, CLUBS);
+export const REGIO_GROUPS = buildRegioGroups(CLUBS, REGIO_DEFINITION);
+export const REGIO_FIXTURES = generateRegioFixtures(REGIO_DEFINITION, REGIO_GROUPS);
 
 /** Every fixture a match can be opened from: league and cup. */
 export const MATCH_FIXTURES: Fixture[] = [...SEASON_FIXTURES, ...CUP_FIXTURES];

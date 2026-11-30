@@ -1,14 +1,21 @@
+import { getRegioGroupOptions } from "@/sports/speedway/api/regio";
 import { getTournamentsStatsView } from "@/sports/speedway/api/tournaments";
 import { RidersTable } from "../shared/stats/riders-table";
 import { StatsToolbar } from "../shared/stats/stats-toolbar";
+import { RegioGroupFilter } from "./regio/regio-group-filter";
 import { buildTournamentHref, type TournamentParams } from "./search-params";
 
-/** Tournaments Stats: the cup's toolbar and riders table, fed with riders of the chosen tournament only. */
+/** Tournaments Stats: the cup's toolbar and riders table, fed with riders of the chosen tournament only. Regio adds the group filter. */
 export async function TournamentsStatsView({ params }: { params: TournamentParams }) {
-  const riders = await getTournamentsStatsView(params.competition);
+  const regio = params.competition === "regio";
+  const [riders, groupOptions] = await Promise.all([
+    getTournamentsStatsView(params.competition, params.group),
+    regio ? getRegioGroupOptions() : Promise.resolve(null),
+  ]);
 
   return (
     <div className="mt-1 flex min-h-0 min-w-0 flex-1 flex-col">
+      {groupOptions ? <RegioGroupFilter params={params} options={groupOptions} /> : null}
       <StatsToolbar
         venue="all"
         showVenue={false}

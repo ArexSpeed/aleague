@@ -8,6 +8,13 @@ import { TournamentsFixturesView } from "./tournaments-fixtures-view";
 import { parseTournamentParams } from "./search-params";
 import { getTournamentsAside } from "./tournaments-aside";
 import { TournamentsStatsView } from "./tournaments-stats-view";
+import { RegioFixturesView } from "./regio/regio-fixtures-view";
+import {
+  getRegioFixturesView,
+  getRegioGroupOptions,
+  getRegioTableView,
+} from "@/sports/speedway/api/regio";
+import { RegioTableView } from "./regio/regio-table-view";
 
 export function TournamentsPage(props: CompetitionViewProps) {
   return (
@@ -46,18 +53,28 @@ async function TournamentsContent({ basePath, searchParams, sport }: Competition
   if (params.tab === "history") return page();
 
   if (params.tab === "fixtures") {
-    if (params.competition !== "regio") {
-      const data = await getTournamentData(params.competition, params.round, params.preview);
-      if (data && !("isRegio" in data)) {
-        return page(<TournamentsFixturesView params={params} data={data} />);
-      }
+    if (params.competition === "regio") {
+      const [data, groupOptions] = await Promise.all([
+        getRegioFixturesView(params.round, params.group),
+        getRegioGroupOptions(),
+      ]);
+      return page(<RegioFixturesView params={params} data={data} groupOptions={groupOptions} />);
     }
-    // Regio: rounds 1-6 and Final come with the Regio fixtures task.
-    return page(<EmptyTab label="No fixtures yet" />);
+    const data = await getTournamentData(params.competition, params.round, params.preview);
+    return page(
+      data ? <TournamentsFixturesView params={params} data={data} /> : <EmptyTab label="No fixtures yet" />,
+    );
   }
 
   if (params.tab === "table") {
-    const view = params.competition === "regio" ? null : await getTournamentsTableView(params.competition);
+    if (params.competition === "regio") {
+      const [data, groupOptions] = await Promise.all([
+        getRegioTableView(params.group),
+        getRegioGroupOptions(),
+      ]);
+      return page(<RegioTableView params={params} data={data} groupOptions={groupOptions} />);
+    }
+    const view = await getTournamentsTableView(params.competition);
     return page(view ? <TournamentsTableView view={view} params={params} /> : <EmptyTab label="No table yet" />);
   }
 

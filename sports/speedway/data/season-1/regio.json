@@ -1,0 +1,26 @@
+{
+  "id": "tournaments-regio",
+  "matchFormat": "regio-4team",
+  "groupSize": 6,
+  "groups": [
+    { "number": 1, "regionId": "arkadia" },
+    { "number": 2, "regionId": "montania" },
+    { "number": 3, "regionId": "celtania" },
+    { "number": 4, "regionId": "rotania" },
+    { "number": 5, "regionId": "costalia" },
+    { "number": 6, "regionId": "arvia" },
+    { "number": 7, "regionId": "gotavia" },
+    { "number": 8, "regionId": "riveria" }
+  ],
+  "numbering": { "method": "seeded-random", "seed": "regio-2026-numbers" },
+  "rounds": [
+    { "id": "r1", "label": "Round 1", "host": 1, "guests": [2, 3, 4] },
+    { "id": "r2", "label": "Round 2", "host": 2, "guests": [1, 5, 6] },
+    { "id": "r3", "label": "Round 3", "host": 3, "guests": [4, 5, 6] },
+    { "id": "r4", "label": "Round 4", "host": 4, "guests": [1, 2, 5] },
+    { "id": "r5", "label": "Round 5", "host": 5, "guests": [1, 3, 6] },
+    { "id": "r6", "label": "Round 6", "host": 6, "guests": [2, 3, 4] }
+  ],
+  "final": { "id": "final", "label": "Final", "size": 4 },
+  "lineup": { "minJuniorsAmongRiders": 1, "reserveMustBeJunior": true }
+}
