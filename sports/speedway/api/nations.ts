@@ -14,11 +14,12 @@ import {
   type FixtureWithTeams,
   type TeamRef,
 } from "@/sports/speedway/types/fixtures";
+import { NATION_JUNIOR_MAX_AGE } from "@/sports/speedway/sim/nation-panel";
 
 const NATION_IDS = new Set(["ARK", "ARV", "CEL", "COS", "GOT", "MON", "RIV", "ROT"]);
 const KICKOFF_TIMES = ["16:30", "17:00", "18:00", "19:30"];
 const FIRST_WEEK = Date.UTC(2026, 10, 8);
-export const NATION_JUNIOR_MAX_AGE = 21;
+export { NATION_JUNIOR_MAX_AGE };
 
 function nationTeams(subName: string): LeagueTeam[] {
   const teams = NATIONS.filter((nation) => NATION_IDS.has(nation.code)).map((nation, index) =>
