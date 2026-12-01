@@ -8,7 +8,12 @@ import {
   type RawSearchParams,
 } from "@/lib/url-state";
 import { PANEL_TABS, type PanelTab } from "@/sports/speedway/views/competitions/shared/aside/panel-tabs";
-import { CLUB_STATS_SOURCES, type ClubStatsSource } from "@/sports/speedway/competitions-config";
+import {
+  CLUB_STATS_SOURCES,
+  NATION_STATS_SOURCES,
+  type AsideSource,
+  type NationStatsSource,
+} from "@/sports/speedway/competitions-config";
 
 /**
  * League page URL state. Competition kind is stored as `kind`; the league
@@ -61,7 +66,7 @@ export const SUB_FILTERS: Record<CompetitionKind, SubFilter[]> = {
     { id: "league", label: "League" },
     { id: "junior", label: "Junior" },
     { id: "games", label: "Games" },
-    { id: "4teams", label: "4Teams" },
+    { id: "fours", label: "4Teams" },
     { id: "pairs", label: "Pairs" },
   ],
 };
@@ -70,16 +75,20 @@ export function defaultGroup(kind: CompetitionKind): string {
   return SUB_FILTERS[kind][0].id;
 }
 
+function defaultSource(kind: CompetitionKind, competition?: NationStatsSource): AsideSource {
+  return kind === "nation" ? (competition ?? "league") : "league";
+}
+
 export type LeagueParams = FilterState & {
   kind: CompetitionKind;
-  competition?: "league" | "junior" | "games" | "4teams" | "pairs";
+  competition?: NationStatsSource;
   tab: LeagueTab;
   group: string;
   team?: string;
   match?: string;
   matchday?: number;
   panel: PanelTab;
-  source: ClubStatsSource;
+  source: AsideSource;
   base: string;
   sport: string;
 };
@@ -97,14 +106,14 @@ export function parseLeagueParams(raw: RawSearchParams, base: string, sport: str
   const matchday = rawMatchday ? Number.parseInt(rawMatchday, 10) : undefined;
   const competition =
     kind === "nation"
-      ? pickOne(
-          ["league", "junior", "games", "4teams", "pairs"] as const,
-          firstParam(raw.competition),
-          "league",
-        )
+      ? pickOne(NATION_STATS_SOURCES, firstParam(raw.competition), "league")
       : undefined;
 
   const defaultTab = kind === "nation" && competition === "games" ? "groups" : "table";
+  const source =
+    kind === "nation"
+      ? pickOne(NATION_STATS_SOURCES, firstParam(raw.source), competition ?? "league")
+      : pickOne(CLUB_STATS_SOURCES, firstParam(raw.source), "league");
 
   return {
     ...filters,
@@ -112,7 +121,7 @@ export function parseLeagueParams(raw: RawSearchParams, base: string, sport: str
     competition,
     tab: pickOne(LEAGUE_TAB_IDS, firstParam(raw.tab), defaultTab),
     panel: pickOne(PANEL_TABS, firstParam(raw.panel), "stats"),
-    source: pickOne(CLUB_STATS_SOURCES, firstParam(raw.source), "league"),
+    source,
     group: groupExists && rawGroup ? rawGroup : defaultGroup(kind),
     team: firstParam(raw.team),
     match: firstParam(raw.match),
@@ -128,6 +137,20 @@ export function buildLeagueHref(params: LeagueParams, patch: LeaguePatch = {}): 
   const next = { ...params, ...patch };
   if (patch.kind && patch.kind !== params.kind) {
     next.group = defaultGroup(patch.kind);
+    if (patch.competition === undefined) {
+      next.competition = next.kind === "nation" ? "league" : undefined;
+    }
+    if (patch.source === undefined) {
+      next.source = defaultSource(next.kind, next.competition);
+    }
+  } else if (
+    next.kind === "nation" &&
+    patch.competition &&
+    patch.competition !== params.competition &&
+    patch.source === undefined &&
+    params.source === defaultSource(params.kind, params.competition)
+  ) {
+    next.source = patch.competition;
   }
   const qs = new URLSearchParams();
   qs.set("kind", next.kind);
@@ -136,7 +159,7 @@ export function buildLeagueHref(params: LeagueParams, patch: LeaguePatch = {}): 
   for (const [key, value] of filterEntries(FILTERS, next, next.tab)) qs.set(key, value);
   if (next.kind !== "nation" && next.group !== defaultGroup(next.kind)) qs.set("group", next.group);
   if (next.panel !== "stats") qs.set("panel", next.panel);
-  if (next.source !== "league") qs.set("source", next.source);
+  if (next.source !== defaultSource(next.kind, next.competition)) qs.set("source", next.source);
   if (next.team) qs.set("team", next.team);
   if (next.match) qs.set("match", next.match);
   if (next.matchday !== undefined && next.matchday > 0) qs.set("matchday", String(next.matchday));

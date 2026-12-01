@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 
+import { pickOne } from "@/lib/url-state";
 import { getLeagueTeam, getLeagueTeams } from "@/sports/speedway/api/league";
 import { getNationTeam } from "@/sports/speedway/api/nations";
+import { CLUB_STATS_SOURCES } from "@/sports/speedway/competitions-config";
 import { NationTeamPanel } from "@/sports/speedway/views/competitions/nations/nation-team-panel";
 import { TeamPanel } from "@/sports/speedway/views/competitions/shared/aside/team-panel";
 import { buildLeagueHref, type LeagueParams } from "../search-params";
@@ -17,7 +19,7 @@ export type LeagueAside = {
 export async function getLeagueAside(params: LeagueParams): Promise<LeagueAside> {
   if (params.kind === "nation") {
     const competitionValue = params.competition ?? "league";
-    if (competitionValue === "4teams" || competitionValue === "pairs") {
+    if (competitionValue === "fours" || competitionValue === "pairs") {
       return { detail: null, open: false, closeHref: buildLeagueHref(params, { team: undefined }) };
     }
     const competition: "league" | "junior" | "games" = competitionValue;
@@ -40,7 +42,7 @@ export async function getLeagueAside(params: LeagueParams): Promise<LeagueAside>
     detail: team ? (
       <TeamPanel
         clubId={team.id}
-        source={params.source}
+        source={pickOne(CLUB_STATS_SOURCES, params.source, "league")}
         panel={params.panel}
         venue={params.venue}
         hrefFor={(patch) => buildLeagueHref(params, patch)}
