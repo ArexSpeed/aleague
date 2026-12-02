@@ -15,6 +15,7 @@ import {
   participantRiders,
   type SeasonRider,
 } from "@/sports/speedway/sim/match-setup";
+import { nationSquadsOf } from "@/sports/speedway/sim/national-squad-store";
 import { getRow, readMatches, type StoredMatch } from "@/sports/speedway/sim/results-store";
 import { computeRiderStats, isFinished, type RiderStats } from "@/sports/speedway/sim/stats";
 import {
@@ -63,17 +64,26 @@ function toMatchRider(
   };
 }
 
-/** The whole roster of a participant: the squad of 8 first (slot order), then the rest by overall rating. */
+/**
+ * The whole roster of a participant: the squad of 8 first (slot order), then the rest by overall rating.
+ * A nation lists the riders of its national squad before the rest of the nation.
+ */
 function rosterOf(
   competitionId: string,
   ref: string,
   squadIds: string[],
   side: Side,
   stats: Map<string, RiderStats>,
+  nationSquad: readonly string[] = [],
 ): MatchRider[] {
+  const inNationSquad = new Set(nationSquad);
   const rest = participantRiders(competitionId, ref)
     .filter((r) => !squadIds.includes(r.id))
-    .sort((a, b) => overall(toEngineRider(b)) - overall(toEngineRider(a)));
+    .sort(
+      (a, b) =>
+        Number(inNationSquad.has(b.id)) - Number(inNationSquad.has(a.id)) ||
+        overall(toEngineRider(b)) - overall(toEngineRider(a)),
+    );
   return [...squadIds.map((id) => RIDER_BY_ID.get(id)!), ...rest].map((r, i) =>
     toMatchRider(r, side, i, stats),
   );
@@ -148,14 +158,15 @@ export async function getMatch(id: string): Promise<Match | null> {
 
   const matches = await readMatches();
   const row = await getRow(id);
+  const nationSquads = await nationSquadsOf(fixture.competitionId, [fixture.homeId, fixture.awayId]);
   const stored =
     matches[id] ??
-    newStoredMatch(id, row.attempt, { homeId: fixture.homeId, awayId: fixture.awayId });
+    newStoredMatch(id, row.attempt, { homeId: fixture.homeId, awayId: fixture.awayId }, nationSquads);
   const stats = computeRiderStats(matches);
 
   const roster = {
-    home: rosterOf(fixture.competitionId, fixture.homeId, stored.squads.home, "home", stats),
-    away: rosterOf(fixture.competitionId, fixture.awayId, stored.squads.away, "away", stats),
+    home: rosterOf(fixture.competitionId, fixture.homeId, stored.squads.home, "home", stats, nationSquads[fixture.homeId]),
+    away: rosterOf(fixture.competitionId, fixture.awayId, stored.squads.away, "away", stats, nationSquads[fixture.awayId]),
   };
   const squads = { home: roster.home.slice(0, 8), away: roster.away.slice(0, 8) };
   const score = stored.heats.length > 0 ? matchScore(stored.heats) : null;

@@ -7,7 +7,8 @@ import { finishMatch, MATCH_HEATS, playNextHeat, setNextHeat } from "@/sports/sp
 import { resolveLeagueIds } from "@/sports/speedway/api/league";
 import type { Side } from "@/sports/speedway/types/match";
 import type { LineupDraft } from "./lineup-draft";
-import { clubRiders, clubsOfMatch, newStoredMatch, setupOf } from "./match-setup";
+import { clubRiders, clubsOfMatch, FIXTURE_BY_ID, newStoredMatch, setupOf } from "./match-setup";
+import { nationSquadsOf } from "./national-squad-store";
 import { canRewind, resolveFixture, getCupRuntime } from "./cup/resolve-fixture";
 import { validateSquad } from "./lineup-draft";
 import {
@@ -50,7 +51,9 @@ async function openMatch(
   if (row.data) return { ok: true, match: row.data };
   const clubs = await resolveFixture(fixtureId);
   if (!clubs.ok) return clubs;
-  return { ok: true, match: newStoredMatch(fixtureId, row.attempt, clubs) };
+  const competitionId = FIXTURE_BY_ID.get(fixtureId)?.competitionId ?? "";
+  const nationSquads = await nationSquadsOf(competitionId, [clubs.homeId, clubs.awayId]);
+  return { ok: true, match: newStoredMatch(fixtureId, row.attempt, clubs, nationSquads) };
 }
 
 /** Saves the lineup changes made in the UI into the match, so the engine rides who the player picked. */

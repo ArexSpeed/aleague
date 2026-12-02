@@ -9,12 +9,9 @@ import {
 } from "../sports/speedway/data/season";
 import fixturesJson from "../sports/speedway/data/season-1/fixtures.json";
 import gamesJson from "../sports/speedway/data/season-1/nation-games.json";
-import {
-  NATION_JUNIOR_MAX_AGE,
-  nationFixtureLabel,
-  nationFixtures,
-  nationRiders,
-} from "../sports/speedway/sim/nation-panel";
+import { JUNIOR_MAX_AGE } from "../sports/speedway/engine/v1/squad";
+import { nationFixtureLabel, nationFixtures } from "../sports/speedway/sim/nation-panel";
+import { eligibleRiders } from "../sports/speedway/sim/national-squad";
 
 /** Aside of a nation (sim/nation-panel.ts) against the season JSON. Pure: no api/*, no stored matches. */
 
@@ -46,7 +43,6 @@ for (const nation of NATIONS) {
 
     if (source === "fours" || source === "pairs") {
       assert.equal(list.length, 0, `${nation.code} ${source}: expected no matches`);
-      assert.deepEqual(nationRiders(source, nation.code, RIDERS), [], `${nation.code} ${source}: expected no riders`);
       row[source] = 0;
       continue;
     }
@@ -72,13 +68,13 @@ for (const nation of NATIONS) {
     row[source] = list.length;
   }
 
-  const all = nationRiders("league", nation.code, RIDERS);
-  const juniors = nationRiders("junior", nation.code, RIDERS);
+  const all = eligibleRiders(nation.code, "open");
+  const juniors = eligibleRiders(nation.code, "junior");
   assert.ok(all.length > 0, `${nation.code}: no riders`);
   assert.ok(all.every((rider) => rider.nation === nation.code), `${nation.code}: foreign rider in the list`);
 
   const allIds = new Set(all.map((rider) => rider.id));
-  assert.ok(juniors.every((rider) => rider.age <= NATION_JUNIOR_MAX_AGE), `${nation.code}: junior over age`);
+  assert.ok(juniors.every((rider) => rider.age <= JUNIOR_MAX_AGE), `${nation.code}: junior over age`);
   assert.ok(juniors.every((rider) => allIds.has(rider.id)), `${nation.code}: juniors not a subset of the nation`);
 
   for (const rider of all) {

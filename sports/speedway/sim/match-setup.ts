@@ -10,6 +10,7 @@ import {
 } from "@/sports/speedway/engine/v1";
 import { simLuck } from "./sim-config";
 import type { StoredMatch } from "./results-store";
+import { autoPickSquad, squadKindOf } from "./national-squad";
 import { participantOf } from "./participants";
 
 export type SeasonRider = (typeof RIDERS)[number];
@@ -39,14 +40,27 @@ export function participantRiders(competitionId: string, ref: string) {
   return participant.kind === "nation" ? nationRiders(participant.id) : clubRiders(participant.id);
 }
 
+/** Saved national squads (rider ids) by nation code. A nation missing from the map plays with its automatic squad. */
+export type NationSquads = Record<string, readonly string[]>;
+
+/** The 10 riders a nation fields in a competition: its saved squad, otherwise the automatic pick. */
+export const nationSquadRiders = (competitionId: string, code: string, nationSquads?: NationSquads) =>
+  (nationSquads?.[code] ?? autoPickSquad(code, squadKindOf(competitionId))).map((id) => RIDER_BY_ID.get(id)!);
+
 /**
- * Default squad of 8: rider ids by slot.
- * TODO: national squads (zadanie 3), 7 slots (zadanie 4). For nations this is a temporary pick of the best 8.
+ * Default squad of 8: rider ids by slot. A club picks from all its riders, a nation only from its national
+ * squad of 10 (the junior one in Nation Junior).
+ * TODO: 7 slots (zadanie 4); until then nations use the same 8 as clubs.
  */
-export const defaultSquadIds = (competitionId: string, ref: string) =>
-  pickSquad(participantRiders(competitionId, ref).map((r) => ({ ...toEngineRider(r), age: r.age }))).map(
-    (r) => r.id,
-  );
+export function defaultSquadIds(competitionId: string, ref: string, nationSquads?: NationSquads) {
+  const participant = participantOf(competitionId, ref);
+  if (!participant) throw new Error(`Unknown participant "${ref}" in ${competitionId}`);
+  const pool =
+    participant.kind === "nation"
+      ? nationSquadRiders(competitionId, participant.id, nationSquads)
+      : clubRiders(participant.id);
+  return pickSquad(pool.map((r) => ({ ...toEngineRider(r), age: r.age }))).map((r) => r.id);
+}
 
 export type MatchClubs = { homeId: string; awayId: string };
 
@@ -60,7 +74,12 @@ export function clubsOfMatch(stored: Pick<StoredMatch, "fixtureId" | "homeId" | 
 
 /** A match that has not been started: seed, weather and squads are fixed here. Not saved. */
 /** A match that has not been started: seed, weather and squads are fixed here. Not saved. */
-export function newStoredMatch(fixtureId: string, attempt: number, drawn?: MatchClubs): StoredMatch {
+export function newStoredMatch(
+  fixtureId: string,
+  attempt: number,
+  drawn?: MatchClubs,
+  nationSquads?: NationSquads,
+): StoredMatch {
   const fixture = FIXTURE_BY_ID.get(fixtureId);
   if (!fixture) throw new Error(`Unknown fixture ${fixtureId}`);
 
@@ -78,8 +97,8 @@ export function newStoredMatch(fixtureId: string, attempt: number, drawn?: Match
     weather: rollWeather(createRng(`${seed}:weather`)),
     ...(fromDraw ? { homeId, awayId } : {}),
     squads: {
-      home: defaultSquadIds(fixture.competitionId, homeId),
-      away: defaultSquadIds(fixture.competitionId, awayId),
+      home: defaultSquadIds(fixture.competitionId, homeId, nationSquads),
+      away: defaultSquadIds(fixture.competitionId, awayId, nationSquads),
     },
     heats: [],
   };

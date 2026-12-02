@@ -5,9 +5,6 @@ import type { NationStatsSource } from "../competitions-config";
  * scripts/check-nation-panel.ts tests them on the season data. No I/O here.
  */
 
-/** Juniors of a nation: this age or younger. */
-export const NATION_JUNIOR_MAX_AGE = 21;
-
 /** Competition tag of each source: `<kind>-<competition>`. */
 export const NATION_SOURCE_TAGS: Record<NationStatsSource, string> = {
   league: "nation-league",
@@ -57,20 +54,4 @@ export function nationFixtureLabel(
   if (fixture.id.endsWith("-third")) return "3rd";
   if (fixture.id.endsWith("-final")) return "Final";
   return `R${fixture.matchday}`;
-}
-
-/**
- * Riders of one nation in one source, strongest first. Junior: only age <= NATION_JUNIOR_MAX_AGE.
- * Empty for Fours and Pairs. TODO: after the squad selection task, the squad of the nation instead of every rider.
- */
-export function nationRiders<T extends { nation?: string | undefined; age: number; strength: number }>(
-  source: NationStatsSource,
-  nationCode: string,
-  riders: readonly T[],
-): T[] {
-  if (isMultiNation(source)) return [];
-  return riders
-    .filter((rider) => rider.nation === nationCode)
-    .filter((rider) => source !== "junior" || rider.age <= NATION_JUNIOR_MAX_AGE)
-    .sort((a, b) => b.strength - a.strength);
 }

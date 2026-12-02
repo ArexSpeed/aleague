@@ -3,7 +3,6 @@ import { z } from "zod";
 import {
   NATION_GAMES_FIXTURES,
   NATIONS,
-  RIDERS,
   SEASON_FIXTURES,
 } from "@/sports/speedway/data/season";
 import { matchScore } from "@/sports/speedway/engine/v1";
@@ -16,12 +15,10 @@ import {
   type FixtureWithTeams,
   type TeamRef,
 } from "@/sports/speedway/types/fixtures";
-import { NATION_JUNIOR_MAX_AGE } from "@/sports/speedway/sim/nation-panel";
 
 const NATION_IDS = new Set(["ARK", "ARV", "CEL", "COS", "GOT", "MON", "RIV", "ROT"]);
 const KICKOFF_TIMES = ["16:30", "17:00", "18:00", "19:30"];
 const FIRST_WEEK = Date.UTC(2026, 10, 8);
-export { NATION_JUNIOR_MAX_AGE };
 
 function nationTeams(subName: string): LeagueTeam[] {
   const teams = NATIONS.filter((nation) => NATION_IDS.has(nation.code)).map((nation, index) =>
@@ -197,40 +194,4 @@ export async function getNationTeamFixtures(
     ? getNationJuniorFixtures()
     : getNationLeagueFixtures());
   return fixtures.filter((fixture) => fixture.homeId === teamId || fixture.awayId === teamId);
-}
-
-export type NationRider = {
-  id: string;
-  name: string;
-  age: number;
-  role: string;
-  strength: number;
-  technique: number;
-  fighting: number;
-  reflex: number;
-  condition: number;
-  form: number;
-  club: string;
-};
-
-export async function getNationRiders(
-  teamId: string,
-  competition: "league" | "junior" | "games",
-): Promise<NationRider[]> {
-  return RIDERS.filter((rider) => rider.nation === teamId)
-    .filter((rider) => competition !== "junior" || rider.age <= NATION_JUNIOR_MAX_AGE)
-    .sort((a, b) => b.strength - a.strength)
-    .map((rider) => ({
-      id: rider.id,
-      name: `${rider.firstName} ${rider.lastName}`,
-      age: rider.age,
-      role: rider.age <= 19 ? "Junior U19" : rider.age <= 21 ? "Junior U21" : "Senior",
-      strength: rider.strength,
-      technique: rider.technique,
-      fighting: rider.fighting,
-      reflex: rider.reflex,
-      condition: rider.condition,
-      form: rider.form,
-      club: rider.club,
-    }));
 }
