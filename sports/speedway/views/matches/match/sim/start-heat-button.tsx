@@ -12,9 +12,11 @@ import type { MatchRider, Side } from "@/sports/speedway/types/match";
 export function StartHeatButton({
   fixtureId,
   savedSquads,
+  disabledReason,
 }: {
   fixtureId: string;
   savedSquads: Record<Side, MatchRider[]>;
+  disabledReason?: string;
 }) {
   const [pending, startTransition] = useTransition();
   const dirty = useLineupStore((s) => isDraftDirty(s, fixtureId, savedSquads));
@@ -35,8 +37,8 @@ export function StartHeatButton({
     <Button
       type="button"
       onClick={start}
-      disabled={pending || dirty}
-      title={dirty ? "Save or reset your lineup first" : undefined}
+      disabled={pending || dirty || Boolean(disabledReason)}
+      title={disabledReason ?? (dirty ? "Save or reset your lineup first" : undefined)}
     >
       {pending ? "Running…" : "Start"}
     </Button>

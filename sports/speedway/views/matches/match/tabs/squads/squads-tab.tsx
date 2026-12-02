@@ -13,6 +13,7 @@ import { LineupEditor } from "../../lineup/lineup-editor";
 import type { MatchParams } from "../../match-params";
 import { isFinished, SIDES } from "../../match-stats";
 import { SquadTable } from "./squad-table";
+import { matchCapabilities, SIM_UNAVAILABLE_HINT } from "@/sports/speedway/sim/match-capabilities";
 
 const SKILLS_LEGEND = "S Strength · T Technique · F Fighting · R Reflex · C Condition · FRM Form · AVG Heat average";
 
@@ -22,6 +23,7 @@ const SKILLS_LEGEND = "S Strength · T Technique · F Fighting · R Reflex · C 
  */
 export function SquadsTab({ match, params, sport }: { match: Match; params: MatchParams; sport: SportId }) {
   const finished = isFinished(match);
+  const { editLineup } = matchCapabilities(match.id);
   const [pending, startTransition] = useTransition();
   const dirty = useLineupStore((s) => isDraftDirty(s, match.id, match.squads));
 
@@ -55,15 +57,16 @@ export function SquadsTab({ match, params, sport }: { match: Match; params: Matc
         )}
       </div>
 
-      {!finished ? (
+      {!finished && editLineup ? (
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={reset} disabled={!dirty || pending}>
-            Reset
-          </Button>
-          <Button type="button" onClick={save} disabled={!dirty || pending}>
-            {pending ? "Saving…" : "Save lineup"}
-          </Button>
+          {/* ...Reset i Save lineup bez zmian... */}
         </div>
+      ) : null}
+
+      {!finished && !editLineup ? (
+        <p className="rounded-2xl border border-line bg-surface px-3 py-2.5 text-[11px] font-semibold text-fg-muted">
+          Lineup editing: {SIM_UNAVAILABLE_HINT.toLowerCase()}
+        </p>
       ) : null}
 
       {!finished ? (

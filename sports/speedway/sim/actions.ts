@@ -21,6 +21,11 @@ import {
 } from "./results-store";
 import { isSimEnabled } from "./sim-config";
 import { isFinished } from "./stats";
+import {
+  matchCapabilities,
+  SIM_UNAVAILABLE_ERROR,
+  type MatchCapabilities,
+} from "./match-capabilities";
 
 /** Server actions behind the Start / Set / Simulate / Reset buttons. Test version only (SIM_TOOLS). */
 
@@ -31,6 +36,11 @@ function guard() {
 const refresh = () => revalidatePath("/", "layout");
 
 type ActionResult = { ok: true } | { ok: false; error: string };
+
+/** Null when the match allows it; otherwise the error to return (not thrown, like other validation errors). */
+function locked(fixtureId: string, need: keyof MatchCapabilities): ActionResult | null {
+  return matchCapabilities(fixtureId)[need] ? null : { ok: false, error: SIM_UNAVAILABLE_ERROR };
+}
 
 /** The stored match, or a fresh one that has not been started (and not saved) yet. A cup match takes its clubs from the draw. */
 async function openMatch(
@@ -68,7 +78,7 @@ function applyLineup(match: StoredMatch, squads: Record<Side, string[]>) {
 
 function applyDraft(match: StoredMatch, draft?: LineupDraft) {
   if (!draft) return;
-const clubs = clubsOfMatch(match);
+  const clubs = clubsOfMatch(match);
   for (const side of ["home", "away"] as const) {
     const sideDraft = draft.squads?.[side];
 
@@ -112,6 +122,8 @@ export async function saveLineupAction(
   fixtureId: string,
   squads: Record<Side, string[]>,
 ): Promise<ActionResult> {
+  const blocked = locked(fixtureId, "editLineup");
+  if (blocked) return blocked;
   try {
     const opened = await openMatch(fixtureId);
     if (!opened.ok) return opened;
@@ -132,8 +144,13 @@ export async function saveLineupAction(
 }
 
 /** Start: run the next heat of the match. */
-export async function startHeatAction(fixtureId: string, lineup?: LineupDraft): Promise<ActionResult> {
+export async function startHeatAction(
+  fixtureId: string,
+  lineup?: LineupDraft,
+): Promise<ActionResult> {
   guard();
+  const blocked = locked(fixtureId, "simulate");
+  if (blocked) return blocked;
   const opened = await openMatch(fixtureId);
   if (!opened.ok) return opened;
   const { match } = opened;
@@ -152,6 +169,8 @@ export async function setHeatAction(
   lineup?: LineupDraft,
 ): Promise<ActionResult> {
   guard();
+  const blocked = locked(fixtureId, "simulate");
+  if (blocked) return blocked;
   const opened = await openMatch(fixtureId);
   if (!opened.ok) return opened;
   const { match } = opened;
@@ -166,6 +185,8 @@ export async function setHeatAction(
 /** Takes back the last heat (test tool). */
 export async function undoHeatAction(fixtureId: string): Promise<ActionResult> {
   guard();
+  const blocked = locked(fixtureId, "simulate");
+  if (blocked) return blocked;
   const rewind = await canRewind(fixtureId);
   if (!rewind.ok) return rewind;
   const { data: match } = await getRow(fixtureId);
@@ -178,8 +199,13 @@ export async function undoHeatAction(fixtureId: string): Promise<ActionResult> {
 }
 
 /** Simulate match: run every heat that is left. */
-export async function simulateMatchAction(fixtureId: string, lineup?: LineupDraft): Promise<ActionResult> {
+export async function simulateMatchAction(
+  fixtureId: string,
+  lineup?: LineupDraft,
+): Promise<ActionResult> {
   guard();
+  const blocked = locked(fixtureId, "simulate");
+  if (blocked) return blocked;
   const opened = await openMatch(fixtureId);
   if (!opened.ok) return opened;
   const { match } = opened;
@@ -193,6 +219,8 @@ export async function simulateMatchAction(fixtureId: string, lineup?: LineupDraf
 /** Throws the match away; the next run of it is a different match. */
 export async function resetMatchAction(fixtureId: string): Promise<ActionResult> {
   guard();
+  const blocked = locked(fixtureId, "simulate");
+  if (blocked) return blocked;
   const rewind = await canRewind(fixtureId);
   if (!rewind.ok) return rewind;
   await removeMatch(fixtureId, true);
@@ -234,13 +262,15 @@ export async function simulateCupRoundAction(roundId: string): Promise<ActionRes
   guard();
   const { participants } = await getCupRuntime();
   const fixtures = CUP_FIXTURES.filter((f) => f.stage === roundId && participants.has(f.id));
-  if (fixtures.length === 0) return { ok: false, error: "Nothing to simulate: the draw is pending" };
+  if (fixtures.length === 0)
+    return { ok: false, error: "Nothing to simulate: the draw is pending" };
 
   const rows = await getRows(fixtures.map((f) => f.id));
   const changed: StoredMatch[] = [];
   for (const fixture of fixtures) {
     const row = rows.get(fixture.id);
-    const match = row?.data ?? newStoredMatch(fixture.id, row?.attempt ?? 0, participants.get(fixture.id)!);
+    const match =
+      row?.data ?? newStoredMatch(fixture.id, row?.attempt ?? 0, participants.get(fixture.id)!);
     if (match.heats.length >= MATCH_HEATS) continue;
     match.heats = finishMatch(setupOf(match), match.heats);
     changed.push(match);

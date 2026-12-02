@@ -10,6 +10,7 @@ import {
 } from "@/sports/speedway/engine/v1";
 import { simLuck } from "./sim-config";
 import type { StoredMatch } from "./results-store";
+import { participantOf } from "./participants";
 
 export type SeasonRider = (typeof RIDERS)[number];
 
@@ -29,9 +30,23 @@ export const toEngineRider = (r: SeasonRider): EngineRider => ({
 export const clubRiders = (clubId: string) =>
   RIDERS.filter((r) => CLUB_BY_REF.get(r.clubId)?.id === clubId);
 
-/** Default squad of 8 for a club: rider ids by slot. */
-export const defaultSquadIds = (clubId: string) =>
-  pickSquad(clubRiders(clubId).map((r) => ({ ...toEngineRider(r), age: r.age }))).map((r) => r.id);
+export const nationRiders = (code: string) => RIDERS.filter((r) => r.nation === code);
+
+/** Riders of a match participant: a club's own, or a nation's by `rider.nation`. */
+export function participantRiders(competitionId: string, ref: string) {
+  const participant = participantOf(competitionId, ref);
+  if (!participant) throw new Error(`Unknown participant "${ref}" in ${competitionId}`);
+  return participant.kind === "nation" ? nationRiders(participant.id) : clubRiders(participant.id);
+}
+
+/**
+ * Default squad of 8: rider ids by slot.
+ * TODO: national squads (zadanie 3), 7 slots (zadanie 4). For nations this is a temporary pick of the best 8.
+ */
+export const defaultSquadIds = (competitionId: string, ref: string) =>
+  pickSquad(participantRiders(competitionId, ref).map((r) => ({ ...toEngineRider(r), age: r.age }))).map(
+    (r) => r.id,
+  );
 
 export type MatchClubs = { homeId: string; awayId: string };
 
@@ -62,14 +77,21 @@ export function newStoredMatch(fixtureId: string, attempt: number, drawn?: Match
     luck: simLuck(),
     weather: rollWeather(createRng(`${seed}:weather`)),
     ...(fromDraw ? { homeId, awayId } : {}),
-    squads: { home: defaultSquadIds(homeId), away: defaultSquadIds(awayId) },
+    squads: {
+      home: defaultSquadIds(fixture.competitionId, homeId),
+      away: defaultSquadIds(fixture.competitionId, awayId),
+    },
     heats: [],
   };
 }
 
 /** Engine input for a stored match: riders by id, stadium conditions of the home club. */
 export function setupOf(stored: StoredMatch): MatchSetup {
-  const stadium = CLUB_BY_REF.get(clubsOfMatch(stored).homeId)!.stadium;
+  const fixture = FIXTURE_BY_ID.get(stored.fixtureId);
+  if (!fixture) throw new Error(`Unknown fixture ${stored.fixtureId}`);
+  const host = participantOf(fixture.competitionId, clubsOfMatch(stored).homeId);
+  if (!host) throw new Error(`Unknown home participant in ${stored.fixtureId}`);
+  const stadium = host.stadium;
   const riders = (ids: string[]) => ids.map((id) => toEngineRider(RIDER_BY_ID.get(id)!));
 
   return {

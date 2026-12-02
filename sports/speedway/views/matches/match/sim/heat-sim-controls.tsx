@@ -1,4 +1,5 @@
 import { resetMatchAction, undoHeatAction } from "@/sports/speedway/sim/actions";
+import { matchCapabilities, SIM_UNAVAILABLE_HINT } from "@/sports/speedway/sim/match-capabilities";
 import { isSimEnabled } from "@/sports/speedway/sim/sim-config";
 import type { Heat, Match } from "@/sports/speedway/types/match";
 import { SimButton } from "@/sports/speedway/views/sim/sim-button";
@@ -14,6 +15,7 @@ export function HeatSimControls({ match, heat }: { match: Match; heat: Heat }) {
 
   const played = match.heats.filter((h) => h.homePoints !== null).length;
   const isNext = heat.number === played + 1;
+  const disabledReason = matchCapabilities(match.id).simulate ? undefined : SIM_UNAVAILABLE_HINT;
 
   return (
     <section className="rounded-2xl border border-dashed border-line p-3">
@@ -21,13 +23,17 @@ export function HeatSimControls({ match, heat }: { match: Match; heat: Heat }) {
 
       {isNext ? (
         <div className="mt-2 flex flex-wrap items-start gap-2">
-          <StartHeatButton fixtureId={match.id} savedSquads={match.squads} />
+          <StartHeatButton fixtureId={match.id} savedSquads={match.squads} disabledReason={disabledReason} />
           <SetHeatForm
             fixtureId={match.id}
+            disabledReason={disabledReason}
             starts={[...heat.riders]
               .sort((a, b) => a.gate - b.gate)
               .map((r) => ({ gate: r.gate, helmet: r.helmet, side: r.side, name: `${r.firstName} ${r.lastName}` }))}
           />
+          {disabledReason ? (
+            <p className="basis-full text-xs font-semibold text-fg-faint">{disabledReason}</p>
+          ) : null}
         </div>
       ) : (
         <p className="mt-2 text-xs font-semibold text-fg-faint">
@@ -41,8 +47,15 @@ export function HeatSimControls({ match, heat }: { match: Match; heat: Heat }) {
 
       {played > 0 ? (
         <div className="mt-2 flex flex-wrap gap-2">
-          <SimButton action={undoHeatAction.bind(null, match.id)}>Undo last heat</SimButton>
-          <SimButton tone="danger" action={resetMatchAction.bind(null, match.id)}>
+          <SimButton action={undoHeatAction.bind(null, match.id)} disabled={Boolean(disabledReason)} title={disabledReason}>
+            Undo last heat
+          </SimButton>
+          <SimButton
+            tone="danger"
+            action={resetMatchAction.bind(null, match.id)}
+            disabled={Boolean(disabledReason)}
+            title={disabledReason}
+          >
             Reset match
           </SimButton>
         </div>
