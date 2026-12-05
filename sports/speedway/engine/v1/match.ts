@@ -21,6 +21,12 @@ export const POINTS_BY_POSITION = [3, 2, 1, 0];
 /** Helmets stay by gate (1-4 = tracks A-D). Which side rides a gate is decided by the heat of the format. */
 export const HELMET_BY_GATE: Helmet[] = ["red", "blue", "white", "yellow"];
 
+export function helmetsOf(sides: readonly Side[]): Helmet[] {
+  const byGate: Record<Side, Helmet[]> = { home: ["red", "blue"], away: ["white", "yellow"] };
+  const next = { home: 0, away: 0 };
+  return sides.map((side) => byGate[side][next[side]++]!);
+}
+
 export type MatchSetup = {
   /** Same seed = same match. */
   seed: string;
@@ -125,7 +131,8 @@ function nominatedPair(
       ? rankTeam(heats, side, squad)
       : ranking(heats, side, squad);
   const pool = rank.slice(def.ranks[0] - 1, def.ranks[1]);
-  if (def.pick === "best-overall") pool.sort((a, b) => overall(squad[b - 1]!) - overall(squad[a - 1]!));
+  if (def.pick === "best-overall")
+    pool.sort((a, b) => overall(squad[b - 1]!) - overall(squad[a - 1]!));
   return [pool[0]!, pool[1]!];
 }
 
@@ -163,6 +170,7 @@ function buildHeat(
   finishes: Finish[],
   source: "sim" | "set",
 ): PlayedHeat {
+  const helmets = helmetsOf(starts.map((s) => s.side));
   const riders = finishes
     .map((f): HeatRiderResult => {
       const start = starts[f.gate - 1]!;
@@ -171,7 +179,7 @@ function buildHeat(
         side: start.side,
         slot: start.slot,
         gate: f.gate,
-        helmet: HELMET_BY_GATE[f.gate - 1]!,
+        helmet: helmets[f.gate - 1]!,
         substitution: start.substitute?.kind,
         laps: f.laps,
         time: f.time,

@@ -4,6 +4,7 @@ export {
   ENGINE_VERSION,
   MATCH_HEATS,
   HELMET_BY_GATE,
+  helmetsOf,
   finishMatch,
   formatOf,
   heatStarts,
@@ -25,9 +26,25 @@ export type {
 } from "./format";
 export { riderPoints, validateSubstitution } from "./substitutions";
 export type { SubstitutionCheck } from "./substitutions";
-export { CLASSIC_15, DEFAULT_FORMAT_ID, FORMATS, HEAT_PROGRAM, NATION_LEAGUE, getFormat } from "./formats";
+export {
+  CLASSIC_15,
+  DEFAULT_FORMAT_ID,
+  FORMATS,
+  HEAT_PROGRAM,
+  NATION_LEAGUE,
+  getFormat,
+} from "./formats";
 export { createRng } from "./rng";
 export { CLASSIC_SQUAD_RULES, overall, pickSquad } from "./squad";
 export type { SquadRules } from "./squad";
 export { RANKED_SLOTS, rankTeam } from "./nominated";
-export type { Conditions, EngineRider, Helmet, Side, Substitution, SubstitutionKind, Surface, Weather } from "./types";
+export type {
+  Conditions,
+  EngineRider,
+  Helmet,
+  Side,
+  Substitution,
+  SubstitutionKind,
+  Surface,
+  Weather,
+} from "./types";

@@ -7,6 +7,7 @@ import {
   getFormat,
   heatCount,
   heatStarts,
+  helmetsOf,
   isNominatedHeat,
   matchScore,
   rankTeam,
@@ -28,7 +29,11 @@ import { CUP_DEFINITION, SEASON_FIXTURES } from "../sports/speedway/data/season"
 import { JUNIOR_MAX_AGE } from "../sports/speedway/engine/v1/squad";
 import { matchCapabilities } from "../sports/speedway/sim/match-capabilities";
 import { formatOfCompetition, squadRulesOf } from "../sports/speedway/sim/match-format";
-import { newStoredMatch, RIDER_BY_ID, setupOf as setupOfStored } from "../sports/speedway/sim/match-setup";
+import {
+  newStoredMatch,
+  RIDER_BY_ID,
+  setupOf as setupOfStored,
+} from "../sports/speedway/sim/match-setup";
 import { computeRiderStats } from "../sports/speedway/sim/stats";
 import { applySubstitutions } from "../sports/speedway/sim/substitution-draft";
 
@@ -41,19 +46,20 @@ import { applySubstitutions } from "../sports/speedway/sim/substitution-draft";
 // ---------- Part 1: table ----------
 
 /** Copied from docs/match-format/nation-league.md, NOT from the code. Tracks A-D. Shirts 1-7 home, 9-15 away. */
+/** Copied from docs/match-format/nation-league.md, NOT from the code. Tracks A-D. Shirts 9-15 home, 1-7 away. */
 const DOC_TABLE: [number, number, number, number][] = [
-  [1, 9, 2, 10],
-  [3, 11, 4, 12],
-  [13, 5, 14, 6],
-  [11, 1, 12, 2],
-  [4, 13, 3, 14],
-  [5, 10, 6, 9],
-  [2, 14, 1, 13],
-  [9, 3, 10, 4],
-  [6, 12, 5, 11],
-  [10, 4, 13, 1],
-  [14, 6, 11, 3],
-  [12, 2, 9, 5],
+  [9, 1, 10, 2],
+  [11, 3, 12, 4],
+  [5, 13, 6, 14],
+  [3, 9, 4, 10],
+  [12, 5, 11, 6],
+  [13, 2, 14, 1],
+  [10, 6, 9, 5],
+  [1, 11, 2, 12],
+  [14, 4, 13, 3],
+  [2, 12, 5, 9],
+  [6, 14, 3, 11],
+  [4, 10, 1, 13],
 ];
 const DOC_NOMINATED: Record<number, [number, number]> = { 13: [5, 6], 14: [3, 4], 15: [1, 2] };
 
@@ -65,10 +71,10 @@ assert.equal(format.nominated.rule, "nation-ranking");
 
 const isSlot = (gate: GateDef): gate is Extract<GateDef, { slot: number }> => "slot" in gate;
 
-// Shirt numbers: home 1-7, away 9-15, never 8 or 16.
+// Shirt numbers: away 1-7, home 9-15, never 8 or 16.
 for (let slot = 1; slot <= 7; slot++) {
-  assert.equal(format.shirtNumber("home", slot), slot, `home shirt of slot ${slot}`);
-  assert.equal(format.shirtNumber("away", slot), slot + 8, `away shirt of slot ${slot}`);
+  assert.equal(format.shirtNumber("away", slot), slot, `away shirt of slot ${slot}`);
+  assert.equal(format.shirtNumber("home", slot), slot + 8, `home shirt of slot ${slot}`);
 }
 
 const rides: Record<"home" | "away", Map<number, number>> = { home: new Map(), away: new Map() };
@@ -86,10 +92,18 @@ DOC_TABLE.forEach((row, index) => {
     if (!isSlot(gate)) return;
 
     const shirt = row[g]!;
-    const side = shirt <= 7 ? "home" : "away";
-    const slot = shirt <= 7 ? shirt : shirt - 8;
-    assert.deepEqual(gate, { side, slot }, `heat ${number} track ${"ABCD"[g]}: table says ${shirt}`);
-    assert.equal(format.shirtNumber(gate.side, gate.slot), shirt, `heat ${number} track ${"ABCD"[g]}: shirt number`);
+    const side = shirt >= 9 ? "home" : "away";
+    const slot = shirt >= 9 ? shirt - 8 : shirt;
+    assert.deepEqual(
+      gate,
+      { side, slot },
+      `heat ${number} track ${"ABCD"[g]}: table says ${shirt}`,
+    );
+    assert.equal(
+      format.shirtNumber(gate.side, gate.slot),
+      shirt,
+      `heat ${number} track ${"ABCD"[g]}: shirt number`,
+    );
     assert.ok(gate.slot >= 1 && gate.slot <= 6, `heat ${number}: reserve (slot 7) in the table`);
 
     riders.add(`${gate.side}:${gate.slot}`);
@@ -149,6 +163,19 @@ classic.heats.forEach((def, i) => {
 });
 assert.deepEqual(Object.keys(classic.nominated.heats).map(Number), [14, 15]);
 
+// Helmets follow the side: home red and blue, away white and yellow, in gate order (any gate layout).
+for (let number = 1; number <= 15; number++) {
+  const sides = format.heats[number - 1]!.map((gate) => gate.side);
+  const helmets = helmetsOf(sides);
+  sides.forEach((side, g) => {
+    assert.ok(
+      (side === "home" ? ["red", "blue"] : ["white", "yellow"]).includes(helmets[g]!),
+      `heat ${number} track ${"ABCD"[g]}: helmet ${helmets[g]} for ${side}`,
+    );
+  });
+  assert.equal(new Set(helmets).size, 4, `heat ${number}: four different helmets`);
+}
+
 console.log("check-match-format-nation: part 1 (table) OK");
 
 // ---------- Part 2: nominated heats ----------
@@ -162,7 +189,8 @@ const mkRider = (id: string): EngineRider => ({
   condition: 50,
   form: 100,
 });
-const squadOf = (prefix: "H" | "A") => Array.from({ length: 7 }, (_, i) => mkRider(`${prefix}${i + 1}`));
+const squadOf = (prefix: "H" | "A") =>
+  Array.from({ length: 7 }, (_, i) => mkRider(`${prefix}${i + 1}`));
 
 const setupOf = (substitutions?: MatchSetup["substitutions"]): MatchSetup => ({
   seed: "nation-check",
@@ -186,24 +214,27 @@ const shuffled = (rng: () => number): number[] => {
 
 const POINTS = [3, 2, 1, 0];
 type Entry = { id: string; position: number; slot: number };
-const entry = (id: string, position: number, slot = Number(id.slice(1))): Entry => ({ id, position, slot });
+const entry = (id: string, position: number, slot = Number(id.slice(1))): Entry => ({
+  id,
+  position,
+  slot,
+});
 
 function fakeHeat(number: number, entries: Entry[]): PlayedHeat {
-  const riders = entries.map(
-    (e, i): HeatRiderResult => ({
-      riderId: e.id,
-      side: e.id.startsWith("H") ? "home" : "away",
-      slot: e.slot,
-      gate: (i % 4) + 1,
-      helmet: "red",
-      laps: [],
-      time: null,
-      position: e.position,
-      points: POINTS[e.position - 1]!,
-      bonus: false,
-    }),
-  );
-  const sum = (side: Side) => riders.filter((r) => r.side === side).reduce((s, r) => s + r.points, 0);
+  const riders = entries.map((e, i): HeatRiderResult => ({
+    riderId: e.id,
+    side: e.id.startsWith("H") ? "home" : "away",
+    slot: e.slot,
+    gate: (i % 4) + 1,
+    helmet: "red",
+    laps: [],
+    time: null,
+    position: e.position,
+    points: POINTS[e.position - 1]!,
+    bonus: false,
+  }));
+  const sum = (side: Side) =>
+    riders.filter((r) => r.side === side).reduce((s, r) => s + r.points, 0);
   return {
     number,
     nominated: false,
@@ -227,7 +258,17 @@ const rank = (heats: PlayedHeat[], statusCounts?: ReadonlyMap<string, number>) =
 
 // No ties (and the other side's points do not matter).
 assert.deepEqual(
-  rank(fromSpec({ H6: [1, 1], H5: [1, 2], H4: [1, 3], H3: [1, 4], H2: [2, 4], H1: [3, 4], A1: [1, 1, 1] })),
+  rank(
+    fromSpec({
+      H6: [1, 1],
+      H5: [1, 2],
+      H4: [1, 3],
+      H3: [1, 4],
+      H2: [2, 4],
+      H1: [3, 4],
+      A1: [1, 1, 1],
+    }),
+  ),
   [6, 5, 4, 3, 2, 1],
   "no ties",
 );
@@ -260,7 +301,9 @@ assert.deepEqual(
 
 function refRank(heats: PlayedHeat[], side: Side, squad: EngineRider[]): number[] {
   const rows = squad.slice(0, 6).map((r, i) => {
-    const mine = heats.flatMap((h) => h.riders).filter((x) => x.side === side && x.riderId === r.id);
+    const mine = heats
+      .flatMap((h) => h.riders)
+      .filter((x) => x.side === side && x.riderId === r.id);
     const count = (p: number) => mine.filter((x) => x.position === p).length;
     return {
       slot: i + 1,
@@ -298,9 +341,36 @@ function expectedStarts(number: number, after12: PlayedHeat[], setup: MatchSetup
 {
   const setup = setupOf();
   const at = (n: number) => heatStarts(setup, [], n).map((s) => [s.side, s.slot]);
-  assert.deepEqual(at(13), [["home", 5], ["away", 5], ["home", 6], ["away", 6]], "projection heat 13");
-  assert.deepEqual(at(14), [["home", 3], ["away", 3], ["home", 4], ["away", 4]], "projection heat 14");
-  assert.deepEqual(at(15), [["home", 1], ["away", 1], ["home", 2], ["away", 2]], "projection heat 15");
+  assert.deepEqual(
+    at(13),
+    [
+      ["home", 5],
+      ["away", 5],
+      ["home", 6],
+      ["away", 6],
+    ],
+    "projection heat 13",
+  );
+  assert.deepEqual(
+    at(14),
+    [
+      ["home", 3],
+      ["away", 3],
+      ["home", 4],
+      ["away", 4],
+    ],
+    "projection heat 14",
+  );
+  assert.deepEqual(
+    at(15),
+    [
+      ["home", 1],
+      ["away", 1],
+      ["home", 2],
+      ["away", 2],
+    ],
+    "projection heat 15",
+  );
 }
 
 // The reserve rides a regular heat through a substitution: no points for the replaced rider, never nominated.
@@ -309,7 +379,12 @@ function expectedStarts(number: number, after12: PlayedHeat[], setup: MatchSetup
   const setup = setupOf({ 2: { 1: { rider: reserveH, kind: "normal" } } });
   assert.deepEqual(
     heatStarts(setup, [], 2).map((s) => [s.side, s.slot, s.substitute?.rider.id ?? null]),
-    [["home", 3, "H7"], ["away", 3, null], ["home", 4, null], ["away", 4, null]],
+    [
+      ["home", 3, "H7"],
+      ["away", 3, null],
+      ["home", 4, null],
+      ["away", 4, null],
+    ],
     "heat 2 with the reserve for slot 3",
   );
   const played = playRegular(setup, createRng("nation-reserve"));
@@ -319,7 +394,10 @@ function expectedStarts(number: number, after12: PlayedHeat[], setup: MatchSetup
   assert.ok(!ranked.includes(7), "reserve must not be in the ranking");
   for (const n of [13, 14, 15]) {
     for (const s of heatStarts(setup, played, n)) {
-      assert.ok(s.slot <= 6 && !s.substitute, `heat ${n}: the reserve is not nominated without a substitution`);
+      assert.ok(
+        s.slot <= 6 && !s.substitute,
+        `heat ${n}: the reserve is not nominated without a substitution`,
+      );
     }
   }
 }
@@ -341,7 +419,11 @@ for (let n = 0; n < 200; n++) {
   for (const side of ["home", "away"] as const) {
     const squad = side === "home" ? setup.home : setup.away;
     const ranked = rankTeam(played, side, squad);
-    assert.deepEqual([...ranked].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6], `run ${n} ${side}: permutation of 1-6`);
+    assert.deepEqual(
+      [...ranked].sort((a, b) => a - b),
+      [1, 2, 3, 4, 5, 6],
+      `run ${n} ${side}: permutation of 1-6`,
+    );
     assert.deepEqual(ranked, refRank(played, side, squad), `run ${n} ${side}: ranking`);
   }
 
@@ -354,13 +436,28 @@ for (let n = 0; n < 200; n++) {
       expectedStarts(number, after12, setup),
       `run ${n} heat ${number}: pairs and tracks`,
     );
-    assert.equal(new Set(starts.map((s) => `${s.side}:${s.slot}`)).size, 4, `run ${n} heat ${number}: a rider twice`);
-    assert.equal(starts.filter((s) => s.side === "home").length, 2, `run ${n} heat ${number}: 2 home riders`);
-    assert.ok(starts.every((s) => s.slot <= 6 && !s.substitute), `run ${n} heat ${number}: only slots 1-6`);
+    assert.equal(
+      new Set(starts.map((s) => `${s.side}:${s.slot}`)).size,
+      4,
+      `run ${n} heat ${number}: a rider twice`,
+    );
+    assert.equal(
+      starts.filter((s) => s.side === "home").length,
+      2,
+      `run ${n} heat ${number}: 2 home riders`,
+    );
+    assert.ok(
+      starts.every((s) => s.slot <= 6 && !s.substitute),
+      `run ${n} heat ${number}: only slots 1-6`,
+    );
 
     const heat = setNextHeat(setup, played, shuffled(rng));
     assert.ok(heat.nominated, `run ${n} heat ${number}: marked as nominated`);
-    assert.equal(heat.homePoints + heat.awayPoints, 6, `run ${n} heat ${number}: 6 points in a heat`);
+    assert.equal(
+      heat.homePoints + heat.awayPoints,
+      6,
+      `run ${n} heat ${number}: 6 points in a heat`,
+    );
     for (const r of heat.riders) {
       nominatedRides[r.side].set(r.slot, (nominatedRides[r.side].get(r.slot) ?? 0) + 1);
     }
@@ -370,9 +467,17 @@ for (let n = 0; n < 200; n++) {
   assert.equal(played.length, 15, `run ${n}: 15 heats`);
   for (const side of ["home", "away"] as const) {
     for (let slot = 1; slot <= 6; slot++) {
-      assert.equal(nominatedRides[side].get(slot), 1, `run ${n} ${side} slot ${slot}: exactly one nominated heat`);
+      assert.equal(
+        nominatedRides[side].get(slot),
+        1,
+        `run ${n} ${side} slot ${slot}: exactly one nominated heat`,
+      );
     }
-    assert.equal(nominatedRides[side].get(7) ?? 0, 0, `run ${n} ${side}: reserve in a nominated heat`);
+    assert.equal(
+      nominatedRides[side].get(7) ?? 0,
+      0,
+      `run ${n} ${side}: reserve in a nominated heat`,
+    );
   }
 }
 
@@ -408,7 +513,8 @@ const check = (
   rider: EngineRider,
   kind: Substitution["kind"],
   withFormat: MatchFormat = format,
-): SubstitutionCheck => validateSubstitution(withFormat, setup, played, heat, gate, { rider, kind });
+): SubstitutionCheck =>
+  validateSubstitution(withFormat, setup, played, heat, gate, { rider, kind });
 
 const reject = (result: SubstitutionCheck, error: string, label: string) =>
   assert.deepEqual(result, { ok: false, error }, label);
@@ -416,10 +522,28 @@ const DEFICIT = "Tactical substitution needs a 6-point deficit";
 
 type Margin = "5:1" | "4:2" | "3:3";
 /** Rides the next heat by hand: `winner` takes the heat with the given margin (the riders of a side in gate order). */
-function nextHeat(setup: MatchSetup, played: PlayedHeat[], winner: Side, margin: Margin): PlayedHeat {
+function nextHeat(
+  setup: MatchSetup,
+  played: PlayedHeat[],
+  winner: Side,
+  margin: Margin,
+): PlayedHeat {
   const starts = heatStarts(setup, played, played.length + 1);
   const [win, lose] =
-    margin === "5:1" ? [[1, 2], [3, 4]] : margin === "4:2" ? [[1, 3], [2, 4]] : [[1, 4], [2, 3]];
+    margin === "5:1"
+      ? [
+          [1, 2],
+          [3, 4],
+        ]
+      : margin === "4:2"
+        ? [
+            [1, 3],
+            [2, 4],
+          ]
+        : [
+            [1, 4],
+            [2, 3],
+          ];
   let w = 0;
   let l = 0;
   return setNextHeat(
@@ -440,30 +564,64 @@ assert.deepEqual(
 {
   const setup = setupOf();
   assert.deepEqual(check(setup, [], 1, 1, H(7), "normal"), { ok: true }, "reserve for H1");
-  assert.deepEqual(check(setup, [], 15, 4, A(7), "normal"), { ok: true }, "reserve in a nominated heat");
+  assert.deepEqual(
+    check(setup, [], 15, 4, A(7), "normal"),
+    { ok: true },
+    "reserve in a nominated heat",
+  );
   reject(check(setup, [], 1, 0, H(7), "normal"), "Gate must be 1-4", "gate 0");
   reject(check(setup, [], 1, 5, H(7), "normal"), "Gate must be 1-4", "gate 5");
   reject(check(setup, [], 16, 1, H(7), "normal"), "Heat must be 1-15", "heat 16");
-  reject(check(setup, [], 1, 1, H(6), "normal"), "Only the reserve can be a normal substitute", "normal: not the reserve");
-  reject(check(setup, [], 1, 1, A(7), "normal"), "Only the reserve can be a normal substitute", "normal: reserve of the other side");
-  reject(check(setup, [], 1, 1, H(7), "tactic"), "Tactical substitute must be one of riders 1-6", "tactic: reserve");
-  reject(check(setup, [], 1, 1, H(1), "tactic"), "A rider cannot replace himself", "replace himself");
-  reject(check(setup, [], 1, 1, H(2), "tactic"), "Rider already rides in this heat", "H2 already rides heat 1");
+  reject(
+    check(setup, [], 1, 1, H(6), "normal"),
+    "Only the reserve can be a normal substitute",
+    "normal: not the reserve",
+  );
+  reject(
+    check(setup, [], 1, 1, A(7), "normal"),
+    "Only the reserve can be a normal substitute",
+    "normal: reserve of the other side",
+  );
+  reject(
+    check(setup, [], 1, 1, H(7), "tactic"),
+    "Tactical substitute must be one of riders 1-6",
+    "tactic: reserve",
+  );
+  reject(
+    check(setup, [], 1, 1, H(1), "tactic"),
+    "A rider cannot replace himself",
+    "replace himself",
+  );
+  reject(
+    check(setup, [], 1, 1, H(2), "tactic"),
+    "Rider already rides in this heat",
+    "H2 already rides heat 1",
+  );
   reject(check(setup, [], 1, 1, H(3), "tactic"), DEFICIT, "tactic at 0:0");
 }
 
 // Reserve: at most 5 heats.
 {
   const reserveIn = (heats: number[]) =>
-    setupOf(Object.fromEntries(heats.map((h) => [h, { 1: { rider: H(7), kind: "normal" as const } }])));
-  assert.deepEqual(check(reserveIn([2, 3, 4, 5]), [], 6, 1, H(7), "normal"), { ok: true }, "5th heat of the reserve");
+    setupOf(
+      Object.fromEntries(heats.map((h) => [h, { 1: { rider: H(7), kind: "normal" as const } }])),
+    );
+  assert.deepEqual(
+    check(reserveIn([2, 3, 4, 5]), [], 6, 1, H(7), "normal"),
+    { ok: true },
+    "5th heat of the reserve",
+  );
   reject(
     check(reserveIn([2, 3, 4, 5, 6]), [], 7, 1, H(7), "normal"),
     "Reserve can ride at most 5 heats",
     "6th heat of the reserve",
   );
   // Replacing the reserve on a gate he already has does not add a heat.
-  assert.deepEqual(check(reserveIn([2, 3, 4, 5, 6]), [], 6, 1, H(7), "normal"), { ok: true }, "same gate again");
+  assert.deepEqual(
+    check(reserveIn([2, 3, 4, 5, 6]), [], 6, 1, H(7), "normal"),
+    { ok: true },
+    "same gate again",
+  );
 }
 
 // Tactical substitution: deficit, once per rider, limits of heats. Heat 3 plans H1 (tactic) for H5.
@@ -480,11 +638,31 @@ assert.deepEqual(
   score = matchScore(played);
   assert.equal(score.away - score.home, 6, "deficit 6");
   // H1 would ride 4 regular + 1 tactical + 1 nominated heat = 6: allowed.
-  assert.deepEqual(check(setup, played, 3, 2, H(1), "tactic"), { ok: true }, "deficit 6, a tactical rider with 6 heats");
-  reject(check(setup, played, 3, 1, A(1), "tactic"), DEFICIT, "the leading team has no tactical substitution");
-  reject(check(setup, played, 4, 4, H(3), "tactic"), "Tactical substitution can be set only for the next heat", "not the next heat");
-  reject(check(setup, played, 2, 1, H(7), "normal"), "Heat has already been ridden", "heat already ridden");
-  reject(check(setup, played, 3, 2, H(6), "tactic"), "Rider already rides in this heat", "H6 rides heat 3 on gate 4");
+  assert.deepEqual(
+    check(setup, played, 3, 2, H(1), "tactic"),
+    { ok: true },
+    "deficit 6, a tactical rider with 6 heats",
+  );
+  reject(
+    check(setup, played, 3, 1, A(1), "tactic"),
+    DEFICIT,
+    "the leading team has no tactical substitution",
+  );
+  reject(
+    check(setup, played, 4, 4, H(3), "tactic"),
+    "Tactical substitution can be set only for the next heat",
+    "not the next heat",
+  );
+  reject(
+    check(setup, played, 2, 1, H(7), "normal"),
+    "Heat has already been ridden",
+    "heat already ridden",
+  );
+  reject(
+    check(setup, played, 3, 2, H(6), "tactic"),
+    "Rider already rides in this heat",
+    "H6 rides heat 3 on gate 4",
+  );
 
   played.push(nextHeat(setup, played, "away", "5:1")); // heat 3 with H1 for H5
   const h1 = played[2]!.riders.find((r) => r.riderId === "H1")!;
@@ -496,26 +674,45 @@ assert.deepEqual(
   assert.equal(score.away - score.home, 6, "deficit 6 again");
 
   // Heat 5: H1 again (replaces H3 on gate 3, H1 does not ride heat 5).
-  reject(check(setup, played, 5, 3, H(1), "tactic"), "Rider was already tactical once", "second tactical ride of H1");
-  const loose: MatchFormat = { ...format, substitutions: { ...rules, tactical: { ...rules.tactical, oncePerRider: false } } };
+  reject(
+    check(setup, played, 5, 3, H(1), "tactic"),
+    "Rider was already tactical once",
+    "second tactical ride of H1",
+  );
+  const loose: MatchFormat = {
+    ...format,
+    substitutions: { ...rules, tactical: { ...rules.tactical, oncePerRider: false } },
+  };
   reject(
     check(setup, played, 5, 3, H(1), "tactic", loose),
     "Rider can ride at most 6 heats",
     "H1 would ride 4 + 2 tactical + 1 nominated = 7 heats",
   );
-  assert.deepEqual(check(setup, played, 5, 3, H(2), "tactic"), { ok: true }, "another rider can be tactical");
+  assert.deepEqual(
+    check(setup, played, 5, 3, H(2), "tactic"),
+    { ok: true },
+    "another rider can be tactical",
+  );
 
   // The multiplier: only the tactical substitute's own points, the team's score stays 1x.
-  const double: MatchFormat = { ...format, substitutions: { ...rules, tacticalPointsMultiplier: 2 } };
+  const double: MatchFormat = {
+    ...format,
+    substitutions: { ...rules, tacticalPointsMultiplier: 2 },
+  };
   const single = riderPoints(format, played);
   const doubled = riderPoints(double, played);
   assert.equal(doubled.get("H1"), single.get("H1")! + 1, "H1: the 1 point of heat 3 counts twice");
   for (const [id, points] of single) {
     if (id !== "H1") assert.equal(doubled.get(id), points, `${id}: points unchanged`);
   }
-  const homeSum = (m: Map<string, number>) => [...m].filter(([id]) => id.startsWith("H")).reduce((s, [, p]) => s + p, 0);
+  const homeSum = (m: Map<string, number>) =>
+    [...m].filter(([id]) => id.startsWith("H")).reduce((s, [, p]) => s + p, 0);
   assert.equal(homeSum(single), matchScore(played).home, "multiplier 1: rider points = team score");
-  assert.equal(homeSum(doubled), matchScore(played).home + 1, "multiplier 2: team score does not change");
+  assert.equal(
+    homeSum(doubled),
+    matchScore(played).home + 1,
+    "multiplier 2: team score does not change",
+  );
 }
 
 // Property test: substitutions accepted by the validator never break the limits (150 random matches).
@@ -543,21 +740,33 @@ assert.deepEqual(
         }
       }
       played.push(
-        nextHeat(setup, played, rng() < awayBias ? "away" : "home", margins[Math.floor(rng() * 3)]!),
+        nextHeat(
+          setup,
+          played,
+          rng() < awayBias ? "away" : "home",
+          margins[Math.floor(rng() * 3)]!,
+        ),
       );
     }
 
     const rides = new Map<string, number>();
     const tacticalRides = new Map<string, number>();
     played.forEach((heat, i) => {
-      assert.equal(new Set(heat.riders.map((r) => r.riderId)).size, 4, `run ${n} heat ${i + 1}: a rider twice`);
+      assert.equal(
+        new Set(heat.riders.map((r) => r.riderId)).size,
+        4,
+        `run ${n} heat ${i + 1}: a rider twice`,
+      );
       const before = matchScore(played.slice(0, i));
       for (const r of heat.riders) {
         rides.set(r.riderId, (rides.get(r.riderId) ?? 0) + 1);
         if (r.substitution !== "tactic") continue;
         tacticalRides.set(r.riderId, (tacticalRides.get(r.riderId) ?? 0) + 1);
         const deficit = r.side === "home" ? before.away - before.home : before.home - before.away;
-        assert.ok(deficit >= 6, `run ${n} heat ${i + 1}: tactical substitution at a deficit of ${deficit}`);
+        assert.ok(
+          deficit >= 6,
+          `run ${n} heat ${i + 1}: tactical substitution at a deficit of ${deficit}`,
+        );
         assert.ok(!/7$/.test(r.riderId), `run ${n}: the reserve as a tactical substitute`);
       }
     });
@@ -565,9 +774,13 @@ assert.deepEqual(
       const limit = /7$/.test(id) ? 5 : tacticalRides.has(id) ? 6 : 5;
       assert.ok(count <= limit, `run ${n}: ${id} rode ${count} heats (limit ${limit})`);
     }
-    for (const [id, count] of tacticalRides) assert.equal(count, 1, `run ${n}: ${id} tactical ${count} times`);
+    for (const [id, count] of tacticalRides)
+      assert.equal(count, 1, `run ${n}: ${id} tactical ${count} times`);
   }
-  assert.ok(accepted.reserve > 0 && accepted.tactic > 0, `the property test did not exercise both kinds: ${JSON.stringify(accepted)}`);
+  assert.ok(
+    accepted.reserve > 0 && accepted.tactic > 0,
+    `the property test did not exercise both kinds: ${JSON.stringify(accepted)}`,
+  );
 }
 
 console.log("check-match-format-nation: part 3 (substitutions) OK");
@@ -582,7 +795,11 @@ assert.equal(formatOfCompetition("nation-league").id, "nation-league");
 assert.equal(formatOfCompetition("nation-junior").id, "nation-league");
 assert.equal(formatOfCompetition("east-gold").id, "classic-15");
 assert.equal(formatOfCompetition(CUP_DEFINITION.id).id, "classic-15");
-assert.equal(formatOfCompetition("nation-games").id, "classic-15", "other Nations competitions are out of scope");
+assert.equal(
+  formatOfCompetition("nation-games").id,
+  "classic-15",
+  "other Nations competitions are out of scope",
+);
 assert.deepEqual(squadRulesOf("nation-league"), { size: 7, juniors: "none" });
 assert.deepEqual(squadRulesOf("nation-junior"), { size: 7, juniors: "only" });
 assert.deepEqual(squadRulesOf("east-gold"), { size: 8, juniors: "slots" });
@@ -591,25 +808,42 @@ assert.deepEqual(squadRulesOf("east-gold"), { size: 8, juniors: "slots" });
 for (const tag of TAGS) {
   assert.deepEqual(matchCapabilities(fixtureOf(tag).id), { simulate: true, editLineup: true }, tag);
 }
-assert.deepEqual(matchCapabilities("nation-games-group-01-1"), { simulate: false, editLineup: false });
+assert.deepEqual(matchCapabilities("nation-games-group-01-1"), {
+  simulate: false,
+  editLineup: false,
+});
 assert.deepEqual(matchCapabilities("cup-r1-g1-p1-l1"), { simulate: true, editLineup: true });
 
 // Squads: 7 riders from the nation, juniors only in Nation Junior.
 for (const tag of TAGS) {
   const fixture = fixtureOf(tag);
   const stored = newStoredMatch(fixture.id, 0);
-  for (const [side, code] of [["home", fixture.homeId], ["away", fixture.awayId]] as const) {
+  for (const [side, code] of [
+    ["home", fixture.homeId],
+    ["away", fixture.awayId],
+  ] as const) {
     const squad = stored.squads[side];
     assert.equal(squad.length, 7, `${tag} ${side}: squad size`);
     assert.equal(new Set(squad).size, 7, `${tag} ${side}: duplicate rider`);
     for (const id of squad) {
-      assert.equal(RIDER_BY_ID.get(id)!.nation, code, `${tag} ${side}: rider ${id} is not from ${code}`);
+      assert.equal(
+        RIDER_BY_ID.get(id)!.nation,
+        code,
+        `${tag} ${side}: rider ${id} is not from ${code}`,
+      );
       if (tag === "nation-junior") {
-        assert.ok(RIDER_BY_ID.get(id)!.age <= JUNIOR_MAX_AGE, `${tag} ${side}: a senior in Nation Junior`);
+        assert.ok(
+          RIDER_BY_ID.get(id)!.age <= JUNIOR_MAX_AGE,
+          `${tag} ${side}: a senior in Nation Junior`,
+        );
       }
     }
   }
-  assert.equal(setupOfStored(stored).format?.id, "nation-league", `${tag}: setupOf carries the format`);
+  assert.equal(
+    setupOfStored(stored).format?.id,
+    "nation-league",
+    `${tag}: setupOf carries the format`,
+  );
 }
 
 // The club league still rides classic-15 with 8 riders and 15 heats (hashes: check-match-format-league.ts).
@@ -630,15 +864,27 @@ for (let attempt = 1; attempt <= 10; attempt++) {
     const heats = finishMatch(setup);
 
     assert.equal(heats.length, 15, `${tag} #${attempt}: 15 heats`);
-    assert.deepEqual(finishMatch(setupOfStored(newStoredMatch(fixture.id, attempt))), heats, `${tag} #${attempt}: same seed, same match`);
+    assert.deepEqual(
+      finishMatch(setupOfStored(newStoredMatch(fixture.id, attempt))),
+      heats,
+      `${tag} #${attempt}: same seed, same match`,
+    );
 
     heats.forEach((heat, i) => {
       assert.equal(heat.number, i + 1);
       assert.equal(heat.nominated, i >= 12, `${tag} #${attempt} heat ${i + 1}: nominated flag`);
-      assert.equal(heat.homePoints + heat.awayPoints, 6, `${tag} #${attempt} heat ${i + 1}: 3+2+1+0`);
+      assert.equal(
+        heat.homePoints + heat.awayPoints,
+        6,
+        `${tag} #${attempt} heat ${i + 1}: 3+2+1+0`,
+      );
     });
     const score = matchScore(heats);
-    assert.equal(score.home + score.away, 90, `${tag} #${attempt}: match score = sum of the heat points`);
+    assert.equal(
+      score.home + score.away,
+      90,
+      `${tag} #${attempt}: match score = sum of the heat points`,
+    );
 
     // Nominated heats come from the ranking after heat 12, on the tracks of the format.
     for (const number of [13, 14, 15]) {
@@ -651,10 +897,13 @@ for (let attempt = 1; attempt <= 10; attempt++) {
 
     // No substitutions: every rider 1-6 rides 4 regular heats + 1 nominated, the reserve none.
     const rides = new Map<string, number>();
-    for (const heat of heats) for (const r of heat.riders) rides.set(r.riderId, (rides.get(r.riderId) ?? 0) + 1);
+    for (const heat of heats)
+      for (const r of heat.riders) rides.set(r.riderId, (rides.get(r.riderId) ?? 0) + 1);
     for (const side of ["home", "away"] as const) {
       const squad = stored.squads[side];
-      squad.slice(0, 6).forEach((id) => assert.equal(rides.get(id), 5, `${tag} #${attempt}: ${id} rides 5 heats`));
+      squad
+        .slice(0, 6)
+        .forEach((id) => assert.equal(rides.get(id), 5, `${tag} #${attempt}: ${id} rides 5 heats`));
       assert.equal(rides.get(squad[6]!) ?? 0, 0, `${tag} #${attempt}: the reserve does not ride`);
     }
   }
@@ -671,10 +920,19 @@ for (let attempt = 1; attempt <= 10; attempt++) {
   const junior = played("nation-junior");
   const matches = { [league.fixtureId]: league, [junior.fixtureId]: junior };
   const byTag = (tag: string) => (fixture: Fixture) => fixture.competitionId === tag;
-  const total = (stats: ReturnType<typeof computeRiderStats>) => [...stats.values()].reduce((sum, r) => sum + r.points, 0);
+  const total = (stats: ReturnType<typeof computeRiderStats>) =>
+    [...stats.values()].reduce((sum, r) => sum + r.points, 0);
 
-  assert.equal(total(computeRiderStats(matches, byTag("nation-league"))), 90, "League stats: only League points");
-  assert.equal(total(computeRiderStats(matches, byTag("nation-junior"))), 90, "Junior stats: only Junior points");
+  assert.equal(
+    total(computeRiderStats(matches, byTag("nation-league"))),
+    90,
+    "League stats: only League points",
+  );
+  assert.equal(
+    total(computeRiderStats(matches, byTag("nation-junior"))),
+    90,
+    "Junior stats: only Junior points",
+  );
   assert.equal(computeRiderStats(matches).size, 0, "club stats ignore the Nations");
 }
 
@@ -685,7 +943,8 @@ for (let attempt = 1; attempt <= 10; attempt++) {
   applySubstitutions(league, { 3: { 2: { riderId: reserve, kind: "normal" } } });
   assert.deepEqual(league.substitutions, { 3: { 2: { riderId: reserve, kind: "normal" } } });
   assert.throws(
-    () => applySubstitutions(league, { 4: { 1: { riderId: league.squads.home[5]!, kind: "normal" } } }),
+    () =>
+      applySubstitutions(league, { 4: { 1: { riderId: league.squads.home[5]!, kind: "normal" } } }),
     /Only the reserve can be a normal substitute/,
   );
   assert.throws(
@@ -693,7 +952,8 @@ for (let attempt = 1; attempt <= 10; attempt++) {
     /Tactical substitute must be one of riders 1-6/,
   );
   assert.throws(
-    () => applySubstitutions(league, { 1: { 1: { riderId: league.squads.home[2]!, kind: "tactic" } } }),
+    () =>
+      applySubstitutions(league, { 1: { 1: { riderId: league.squads.home[2]!, kind: "tactic" } } }),
     /Tactical substitution needs a 6-point deficit/,
   );
 
@@ -705,7 +965,9 @@ for (let attempt = 1; attempt <= 10; attempt++) {
 
   // The club league has no rules: a tactical substitution is saved as before.
   const club = newStoredMatch(SEASON_FIXTURES.find((f) => f.competitionId === "east-gold")!.id, 0);
-  assert.doesNotThrow(() => applySubstitutions(club, { 5: { 1: { riderId: club.squads.home[7]!, kind: "tactic" } } }));
+  assert.doesNotThrow(() =>
+    applySubstitutions(club, { 5: { 1: { riderId: club.squads.home[7]!, kind: "tactic" } } }),
+  );
 }
 
 console.log("check-match-format-nation: part 4 (competitions, squads, full match) OK");

@@ -6,19 +6,58 @@ import type { GateDef, HeatDef, MatchFormat } from "./format";
  * [home pair, away pair] per heat. Heats 14 and 15 are nominated, see CLASSIC_15.nominated.
  */
 export const HEAT_PROGRAM: [[number, number], [number, number]][] = [
-  [[1, 2], [1, 2]],
-  [[6, 7], [6, 7]],
-  [[3, 4], [3, 4]],
-  [[5, 7], [5, 7]],
-  [[3, 4], [1, 2]],
-  [[5, 6], [3, 4]],
-  [[1, 2], [5, 6]],
-  [[5, 7], [1, 2]],
-  [[1, 2], [3, 4]],
-  [[3, 4], [5, 7]],
-  [[1, 5], [2, 4]],
-  [[3, 6], [1, 6]],
-  [[2, 4], [3, 5]],
+  [
+    [1, 2],
+    [1, 2],
+  ],
+  [
+    [6, 7],
+    [6, 7],
+  ],
+  [
+    [3, 4],
+    [3, 4],
+  ],
+  [
+    [5, 7],
+    [5, 7],
+  ],
+  [
+    [3, 4],
+    [1, 2],
+  ],
+  [
+    [5, 6],
+    [3, 4],
+  ],
+  [
+    [1, 2],
+    [5, 6],
+  ],
+  [
+    [5, 7],
+    [1, 2],
+  ],
+  [
+    [1, 2],
+    [3, 4],
+  ],
+  [
+    [3, 4],
+    [5, 7],
+  ],
+  [
+    [1, 5],
+    [2, 4],
+  ],
+  [
+    [3, 6],
+    [1, 6],
+  ],
+  [
+    [2, 4],
+    [3, 5],
+  ],
 ];
 
 const home = (slot: number): GateDef => ({ side: "home", slot });
@@ -66,22 +105,22 @@ export const CLASSIC_15: MatchFormat = {
  * (8 and 15+1 are unused). Heats 1-12 are fixed, heats 13-15 are nominated from the ranking after heat 12.
  */
 const NATION_LEAGUE_TABLE: [number, number, number, number][] = [
-  [1, 9, 2, 10],
-  [3, 11, 4, 12],
-  [13, 5, 14, 6],
-  [11, 1, 12, 2],
-  [4, 13, 3, 14],
-  [5, 10, 6, 9],
-  [2, 14, 1, 13],
-  [9, 3, 10, 4],
-  [6, 12, 5, 11],
-  [10, 4, 13, 1],
-  [14, 6, 11, 3],
-  [12, 2, 9, 5],
+  [9, 1, 10, 2],
+  [11, 3, 12, 4],
+  [5, 13, 6, 14],
+  [3, 9, 4, 10],
+  [12, 5, 11, 6],
+  [13, 2, 14, 1],
+  [10, 6, 9, 5],
+  [1, 11, 2, 12],
+  [14, 4, 13, 3],
+  [2, 12, 5, 9],
+  [6, 14, 3, 11],
+  [4, 10, 1, 13],
 ];
 
 const fromShirt = (shirt: number): GateDef =>
-  shirt <= 7 ? { side: "home", slot: shirt } : { side: "away", slot: shirt - 8 };
+  shirt >= 9 ? { side: "home", slot: shirt - 8 } : { side: "away", slot: shirt };
 
 const nationHeat = ([a, b, c, d]: [number, number, number, number]): HeatDef => [
   fromShirt(a),
@@ -116,8 +155,8 @@ export const NATION_LEAGUE: MatchFormat = {
       15: { rankAfter: 12, ranks: [1, 2], pick: "all" },
     },
   },
-  /** Slots 1-7: home 1-7, away 9-15. */
-  shirtNumber: (side, slot) => (side === "home" ? 0 : 8) + slot,
+  /** Slots 1-7: away 1-7, home 9-15. */
+  shirtNumber: (side, slot) => (side === "home" ? 8 : 0) + slot,
   substitutions: {
     reserveSlot: 7,
     reserveMaxHeats: 5,
@@ -139,6 +178,9 @@ export const FORMATS: Record<string, MatchFormat> = {
 
 export function getFormat(id: string): MatchFormat {
   const format = FORMATS[id];
-  if (!format) throw new Error(`Unknown match format "${id}". Known formats: ${Object.keys(FORMATS).join(", ")}`);
+  if (!format)
+    throw new Error(
+      `Unknown match format "${id}". Known formats: ${Object.keys(FORMATS).join(", ")}`,
+    );
   return format;
 }

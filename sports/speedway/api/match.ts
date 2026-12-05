@@ -1,11 +1,17 @@
-import { isNationCompetition, participantOf, type Participant } from "@/sports/speedway/sim/participants";
+import {
+  isNationCompetition,
+  participantOf,
+  type Participant,
+} from "@/sports/speedway/sim/participants";
 import {
   formatOf,
   heatCount,
   heatStarts,
+  helmetsOf,
   matchScore,
   overall,
   withTotals,
+  type Helmet,
   type MatchFormat,
   type Weather,
 } from "@/sports/speedway/engine/v1";
@@ -91,7 +97,7 @@ function rosterOf(
   );
 }
 
-/** Heats 1-15: run ones with their result, the rest as the planned lineup. */
+/** Every heat of the format: run ones with their result, the rest as the planned lineup. */
 function heatsOf(
   stored: StoredMatch,
   squads: Record<Side, MatchRider[]>,
@@ -104,6 +110,7 @@ function heatsOf(
     side: Side,
     start: { slot: number; substitute?: { rider: { id: string } } },
     gate: number,
+    helmet: Helmet,
     result?: (typeof played)[number]["riders"][number],
   ): HeatRider => {
     const actualRider =
@@ -120,7 +127,7 @@ function heatsOf(
       lastName: actualRider.lastName,
       side,
       gate,
-      helmet: (["red", "blue", "white", "yellow"] as const)[gate - 1]!,
+      helmet,
       time: result?.time ?? null,
       points: result?.points ?? null,
       bonus: result?.bonus ?? false,
@@ -131,9 +138,11 @@ function heatsOf(
     const number = index + 1;
     const done = played[index];
     const starts = heatStarts(setup, stored.heats, number);
+    // Helmets follow the side (home red / blue, away white / yellow), not the gate.
+    const helmets = helmetsOf(starts.map((s) => s.side));
     const riders = starts.map((s, i) => {
       const result = done?.riders.find((r) => r.gate === i + 1);
-      return toStart(s.side, s, i + 1, result);
+      return toStart(s.side, s, i + 1, helmets[i]!, result);
     });
 
     return {
@@ -159,10 +168,18 @@ export async function getMatch(id: string): Promise<Match | null> {
 
   const matches = await readMatches();
   const row = await getRow(id);
-  const nationSquads = await nationSquadsOf(fixture.competitionId, [fixture.homeId, fixture.awayId]);
+  const nationSquads = await nationSquadsOf(fixture.competitionId, [
+    fixture.homeId,
+    fixture.awayId,
+  ]);
   const stored =
     matches[id] ??
-    newStoredMatch(id, row.attempt, { homeId: fixture.homeId, awayId: fixture.awayId }, nationSquads);
+    newStoredMatch(
+      id,
+      row.attempt,
+      { homeId: fixture.homeId, awayId: fixture.awayId },
+      nationSquads,
+    );
   const format = formatOfCompetition(fixture.competitionId);
   // A nation's riders are counted by the competition's tag (nation-league and nation-junior never mix, as in Cup).
   const stats = computeRiderStats(
@@ -173,8 +190,24 @@ export async function getMatch(id: string): Promise<Match | null> {
   );
 
   const roster = {
-    home: rosterOf(fixture.competitionId, fixture.homeId, stored.squads.home, "home", stats, format, nationSquads[fixture.homeId]),
-    away: rosterOf(fixture.competitionId, fixture.awayId, stored.squads.away, "away", stats, format, nationSquads[fixture.awayId]),
+    home: rosterOf(
+      fixture.competitionId,
+      fixture.homeId,
+      stored.squads.home,
+      "home",
+      stats,
+      format,
+      nationSquads[fixture.homeId],
+    ),
+    away: rosterOf(
+      fixture.competitionId,
+      fixture.awayId,
+      stored.squads.away,
+      "away",
+      stats,
+      format,
+      nationSquads[fixture.awayId],
+    ),
   };
   const squads = {
     home: roster.home.slice(0, format.squadSize),
