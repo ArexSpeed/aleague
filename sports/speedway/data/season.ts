@@ -73,8 +73,12 @@ assertRegioDefinition(REGIO_DEFINITION, CLUBS);
 export const REGIO_GROUPS = buildRegioGroups(CLUBS, REGIO_DEFINITION);
 export const REGIO_FIXTURES = generateRegioFixtures(REGIO_DEFINITION, REGIO_GROUPS);
 
-/** Every fixture a match can be opened from: league and cup. */
-export const MATCH_FIXTURES: Fixture[] = [...SEASON_FIXTURES, ...CUP_FIXTURES];
+/** Every fixture a match can be opened from: league, nations (league, junior, games) and cup. */
+export const MATCH_FIXTURES: Fixture[] = [
+  ...SEASON_FIXTURES,
+  ...NATION_GAMES_FIXTURES,
+  ...CUP_FIXTURES,
+];
 
 /** Club by id or by 3-letter short code (riders.json references clubs by short code). */
 export const CLUB_BY_REF = new Map<string, Club>(

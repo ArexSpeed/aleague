@@ -22,7 +22,7 @@ export type ClubPanelGame = {
 };
 
 export type ClubPanelData = {
-  source: ClubStatsSource;
+  source: string;
   team: {
     id: string;
     name: string;

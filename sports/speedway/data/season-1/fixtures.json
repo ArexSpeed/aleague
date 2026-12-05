@@ -6,7 +6,7 @@
     "group": "main",
     "matchday": 1,
     "week": 1,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "SHM"
   },
   {
@@ -87,7 +87,7 @@
     "matchday": 2,
     "week": 2,
     "homeId": "EAG",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "east-gold-regular-02-2",
@@ -166,7 +166,7 @@
     "group": "main",
     "matchday": 3,
     "week": 3,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "BOL"
   },
   {
@@ -247,7 +247,7 @@
     "matchday": 4,
     "week": 5,
     "homeId": "BEA",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "east-gold-regular-04-2",
@@ -326,7 +326,7 @@
     "group": "main",
     "matchday": 5,
     "week": 6,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "LIO"
   },
   {
@@ -407,7 +407,7 @@
     "matchday": 6,
     "week": 7,
     "homeId": "ICE",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "east-gold-regular-06-2",
@@ -486,7 +486,7 @@
     "group": "main",
     "matchday": 7,
     "week": 9,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "FLA"
   },
   {
@@ -567,7 +567,7 @@
     "matchday": 8,
     "week": 10,
     "homeId": "WOL",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "east-gold-regular-08-2",
@@ -646,7 +646,7 @@
     "group": "main",
     "matchday": 9,
     "week": 11,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "TOR"
   },
   {
@@ -727,7 +727,7 @@
     "matchday": 10,
     "week": 13,
     "homeId": "JAG",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "east-gold-regular-10-2",
@@ -806,7 +806,7 @@
     "group": "main",
     "matchday": 11,
     "week": 14,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "FOX"
   },
   {
@@ -887,7 +887,7 @@
     "matchday": 12,
     "week": 15,
     "homeId": "VDK",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "east-gold-regular-12-2",
@@ -966,7 +966,7 @@
     "group": "main",
     "matchday": 13,
     "week": 17,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "TIG"
   },
   {
@@ -1047,7 +1047,7 @@
     "matchday": 14,
     "week": 18,
     "homeId": "MAM",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "east-gold-regular-14-2",
@@ -1126,7 +1126,7 @@
     "group": "main",
     "matchday": 15,
     "week": 19,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "ANG"
   },
   {
@@ -1207,7 +1207,7 @@
     "matchday": 16,
     "week": 21,
     "homeId": "SHM",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "east-gold-regular-16-2",
@@ -1286,7 +1286,7 @@
     "group": "main",
     "matchday": 17,
     "week": 22,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "EAG"
   },
   {
@@ -1367,7 +1367,7 @@
     "matchday": 18,
     "week": 23,
     "homeId": "BOL",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "east-gold-regular-18-2",
@@ -1446,7 +1446,7 @@
     "group": "main",
     "matchday": 19,
     "week": 25,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "BEA"
   },
   {
@@ -1527,7 +1527,7 @@
     "matchday": 20,
     "week": 26,
     "homeId": "LIO",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "east-gold-regular-20-2",
@@ -1606,7 +1606,7 @@
     "group": "main",
     "matchday": 21,
     "week": 27,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "ICE"
   },
   {
@@ -1687,7 +1687,7 @@
     "matchday": 22,
     "week": 29,
     "homeId": "FLA",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "east-gold-regular-22-2",
@@ -1766,7 +1766,7 @@
     "group": "main",
     "matchday": 23,
     "week": 30,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "WOL"
   },
   {
@@ -1847,7 +1847,7 @@
     "matchday": 24,
     "week": 31,
     "homeId": "TOR",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "east-gold-regular-24-2",
@@ -1926,7 +1926,7 @@
     "group": "main",
     "matchday": 25,
     "week": 33,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "JAG"
   },
   {
@@ -2007,7 +2007,7 @@
     "matchday": 26,
     "week": 34,
     "homeId": "FOX",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "east-gold-regular-26-2",
@@ -2086,7 +2086,7 @@
     "group": "main",
     "matchday": 27,
     "week": 35,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "VDK"
   },
   {
@@ -2167,7 +2167,7 @@
     "matchday": 28,
     "week": 37,
     "homeId": "TIG",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "east-gold-regular-28-2",
@@ -2246,7 +2246,7 @@
     "group": "main",
     "matchday": 29,
     "week": 38,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "MAM"
   },
   {
@@ -2327,7 +2327,7 @@
     "matchday": 30,
     "week": 39,
     "homeId": "ANG",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "east-gold-regular-30-2",
@@ -5507,7 +5507,7 @@
     "matchday": 1,
     "week": 4,
     "homeId": "LIO",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "regional-celtania-regular-02-1",
@@ -5516,7 +5516,7 @@
     "group": "main",
     "matchday": 2,
     "week": 8,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "GRE"
   },
   {
@@ -5566,7 +5566,7 @@
     "group": "main",
     "matchday": 3,
     "week": 12,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "DER"
   },
   {
@@ -5587,7 +5587,7 @@
     "matchday": 4,
     "week": 16,
     "homeId": "SHM",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "regional-celtania-regular-04-3",
@@ -5627,7 +5627,7 @@
     "matchday": 5,
     "week": 20,
     "homeId": "BOL",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "regional-celtania-regular-06-1",
@@ -5656,7 +5656,7 @@
     "group": "main",
     "matchday": 6,
     "week": 24,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "LIO"
   },
   {
@@ -5667,7 +5667,7 @@
     "matchday": 7,
     "week": 28,
     "homeId": "GRE",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "regional-celtania-regular-07-2",
@@ -5717,7 +5717,7 @@
     "matchday": 8,
     "week": 32,
     "homeId": "DER",
-    "awayId": "MON"
+    "awayId": "KMN"
   },
   {
     "id": "regional-celtania-regular-09-1",
@@ -5736,7 +5736,7 @@
     "group": "main",
     "matchday": 9,
     "week": 36,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "SHM"
   },
   {
@@ -5776,7 +5776,7 @@
     "group": "main",
     "matchday": 10,
     "week": 40,
-    "homeId": "MON",
+    "homeId": "KMN",
     "awayId": "BOL"
   },
   {

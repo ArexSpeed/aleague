@@ -5,6 +5,7 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
 import type { Helmet, MatchRider, Side } from "@/sports/speedway/types/match";
 import { squadKey, useLineupStore } from "@/sports/speedway/stores/match-lineup";
 import { ChangeRiderSheet } from "./change-rider-sheet";
+import { matchCapabilities } from "@/sports/speedway/sim/match-capabilities";
 
 /** The slot the player is changing: a squad number, or one start in one heat. */
 export type Slot =
@@ -45,7 +46,11 @@ export function LineupProvider({
   children: ReactNode;
 }) {
   const [slot, setSlot] = useState<Slot | null>(null);
-  const value = useMemo(() => ({ matchId, openSlot: setSlot }), [matchId]);
+  const { editLineup } = matchCapabilities(matchId);
+  const value = useMemo(
+    () => ({ matchId, openSlot: editLineup ? setSlot : () => {} }),
+    [matchId, editLineup],
+  );
 
   return (
     <Context.Provider value={value}>

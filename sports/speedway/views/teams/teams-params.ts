@@ -1,5 +1,6 @@
 import type { ViewMode } from "@/components/toggle/view-mode-toggle";
 import type { Division } from "@/sports/speedway/types/teams";
+import type { SquadKind } from "@/sports/speedway/types/national-squad";
 import type { RawSearchParams, SportId } from "@/sports/types";
 
 export const TEAMS_TABS = [
@@ -15,6 +16,11 @@ export const PANEL_TABS = [
   { id: "stats", label: "Stats" },
   { id: "history", label: "History" },
 ] as const;
+
+export const SQUAD_KINDS = [
+  { id: "open", label: "Open" },
+  { id: "junior", label: "Junior" },
+] as const satisfies readonly { id: SquadKind; label: string }[];
 
 export const DIVISIONS = ["all", "east-gold", "west-gold", "east-silver", "west-silver"] as const;
 
@@ -43,6 +49,7 @@ export type TeamsParams = {
   /** Selected club / nation: opens the aside (mobile drawer). */
   team: string | undefined;
   panel: PanelTab;
+  squad: SquadKind;
 };
 
 type Patch = Partial<Omit<TeamsParams, "sport" | "basePath">>;
@@ -80,6 +87,11 @@ export function parseTeamsParams(
         first(raw.panel),
         PANEL_TABS.map((t) => t.id),
       ) ?? "info",
+    squad:
+      pick(
+        first(raw.squad),
+        SQUAD_KINDS.map((kind) => kind.id),
+      ) ?? "open",
   };
 }
 
@@ -102,6 +114,7 @@ export function buildTeamsHref(params: TeamsParams, patch: Patch = {}): string {
   if (next.q) query.set("q", next.q);
   if (next.team) query.set("team", next.team);
   if (next.panel !== "info") query.set("panel", next.panel);
+  if (next.squad !== "open") query.set("squad", next.squad);
   const qs = query.toString();
   return qs ? `${params.basePath}?${qs}` : params.basePath;
 }

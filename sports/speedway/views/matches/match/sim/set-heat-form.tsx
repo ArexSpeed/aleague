@@ -14,7 +14,15 @@ const POINTS = [3, 2, 1, 0];
 type Start = { gate: number; helmet: Helmet; side: Side; name: string };
 
 /** Set: choose the finishing position of every gate by hand, then save. Points follow (3-2-1-0). */
-export function SetHeatForm({ fixtureId, starts }: { fixtureId: string; starts: Start[] }) {
+export function SetHeatForm({
+  fixtureId,
+  starts,
+  disabledReason,
+}: {
+  fixtureId: string;
+  starts: Start[];
+  disabledReason?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [positions, setPositions] = useState([1, 2, 3, 4]);
   const [pending, startTransition] = useTransition();
@@ -39,11 +47,13 @@ export function SetHeatForm({ fixtureId, starts }: { fixtureId: string; starts: 
 
   return (
     <div className="basis-full">
-      <button
+ <button
         type="button"
+        disabled={Boolean(disabledReason)}
+        title={disabledReason}
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          "rounded-lg px-3 py-1.5 text-xs font-black transition-colors",
+          "rounded-lg px-3 py-1.5 text-xs font-black transition-colors disabled:cursor-not-allowed disabled:opacity-40",
           open ? "bg-fg/10 text-fg" : "bg-fg/5 text-fg-muted hover:text-fg",
         )}
       >
