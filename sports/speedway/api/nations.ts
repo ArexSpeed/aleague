@@ -1,14 +1,11 @@
 import { z } from "zod";
 
-import {
-  NATION_GAMES_FIXTURES,
-  NATIONS,
-  SEASON_FIXTURES,
-} from "@/sports/speedway/data/season";
+import { NATION_GAMES_FIXTURES, NATIONS, SEASON_FIXTURES } from "@/sports/speedway/data/season";
 import { matchScore } from "@/sports/speedway/engine/v1";
 import { participantOf } from "@/sports/speedway/sim/participants";
 import { readMatches } from "@/sports/speedway/sim/results-store";
-import { emptyTeamStats, isFinished } from "@/sports/speedway/sim/stats";
+import { compareTable } from "@/sports/speedway/sim/standings";
+import { computeTeamStats, emptyTeamStats, isFinished } from "@/sports/speedway/sim/stats";
 import { leagueTeamSchema, type LeagueTeam } from "@/sports/speedway/types/league";
 import {
   fixtureWithTeamsSchema,
@@ -20,30 +17,36 @@ const NATION_IDS = new Set(["ARK", "ARV", "CEL", "COS", "GOT", "MON", "RIV", "RO
 const KICKOFF_TIMES = ["16:30", "17:00", "18:00", "19:30"];
 const FIRST_WEEK = Date.UTC(2026, 10, 8);
 
-function nationTeams(subName: string): LeagueTeam[] {
-  const teams = NATIONS.filter((nation) => NATION_IDS.has(nation.code)).map((nation, index) =>
-    leagueTeamSchema.parse({
+type NationTag = "nation-league" | "nation-junior";
+
+/** The table of one Nations competition: its own tag only (nation-league and nation-junior never mix). */
+async function nationTeams(tag: NationTag): Promise<LeagueTeam[]> {
+  const stats = computeTeamStats(await readMatches(), (f) => f.competitionId === tag);
+  const teams = NATIONS.filter((nation) => NATION_IDS.has(nation.code))
+    .map((nation) => ({ nation, stats: stats.get(nation.code) ?? emptyTeamStats() }))
+    .sort((a, b) => compareTable(a.stats, b.stats) || a.nation.code.localeCompare(b.nation.code));
+
+  return z.array(leagueTeamSchema).parse(
+    teams.map(({ nation, stats: s }, index) => ({
       id: nation.code,
       name: nation.name,
-      subName,
+      subName: "",
       short: nation.code,
       color: nation.color,
       colorGradient: "from-slate-500 to-slate-700",
       badgeIcon: nation.code,
       pos: index + 1,
-      ...emptyTeamStats(),
-      matches: [],
-    }),
+      ...s,
+    })),
   );
-  return z.array(leagueTeamSchema).parse(teams);
 }
 
 export async function getNationLeagueTeams(): Promise<LeagueTeam[]> {
-  return nationTeams("");
+  return nationTeams("nation-league");
 }
 
 export async function getNationJuniorTeams(): Promise<LeagueTeam[]> {
-  return nationTeams("");
+  return nationTeams("nation-junior");
 }
 
 const nationRefs = new Map<string, TeamRef>(
@@ -90,16 +93,17 @@ export async function getNationFixture(id: string): Promise<FixtureWithTeams | n
   });
 }
 
-async function getNationFixtures(
-  competitionId: "nation-league" | "nation-junior",
-): Promise<FixtureWithTeams[]> {
+async function getNationFixtures(competitionId: NationTag): Promise<FixtureWithTeams[]> {
   const fixtures = SEASON_FIXTURES.filter((fixture) => fixture.competitionId === competitionId);
+  const matches = await readMatches();
   return z.array(fixtureWithTeamsSchema).parse(
     fixtures
       .map((fixture) => {
         const home = nationRefs.get(fixture.homeId);
         const away = nationRefs.get(fixture.awayId);
         if (!home || !away) return null;
+        const stored = matches[fixture.id];
+        const score = stored && isFinished(stored) ? matchScore(stored.heats) : null;
         return {
           id: fixture.id,
           competitionId: fixture.competitionId,
@@ -109,8 +113,8 @@ async function getNationFixtures(
           homeId: fixture.homeId,
           awayId: fixture.awayId,
           stadium: "",
-          homeScore: null,
-          awayScore: null,
+          homeScore: score?.home ?? null,
+          awayScore: score?.away ?? null,
           home,
           away,
         };

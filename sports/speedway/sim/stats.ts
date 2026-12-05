@@ -1,4 +1,4 @@
-import { CLUB_BY_REF, CLUBS } from "@/sports/speedway/data/season";
+import { CLUBS } from "@/sports/speedway/data/season";
 import type { Fixture } from "@/sports/speedway/data/schema";
 import { MATCH_HEATS, matchScore } from "@/sports/speedway/engine/v1";
 import type {
@@ -8,6 +8,7 @@ import type {
   VenueStats,
 } from "@/sports/speedway/types/league";
 import { clubsOfMatch, FIXTURE_BY_ID } from "./match-setup";
+import { participantOf } from "./participants";
 import type { StoredMatch } from "./results-store";
 
 /** League table and rider statistics, calculated from the stored matches. Pure: no I/O. */
@@ -126,11 +127,11 @@ export function computeTeamStats(
       else if (res === "L") (team.lose++, v.lose++);
       else (team.draw++, v.draw++);
 
-      const opponent = CLUB_BY_REF.get(oppId)!;
+      const opponent = participantOf(fixture.competitionId, oppId);
       team.matches.push({
         round: `R${fixture.matchday}`,
-        opp: opponent.short,
-        oppName: opponent.name,
+        opp: opponent?.short ?? oppId,
+        oppName: opponent?.name ?? oppId,
         res,
         pts: own,
         oppPts: opp,
