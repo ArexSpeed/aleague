@@ -1,12 +1,15 @@
-import { participantOf, type Participant } from "@/sports/speedway/sim/participants";
+import { isNationCompetition, participantOf, type Participant } from "@/sports/speedway/sim/participants";
 import {
+  formatOf,
+  heatCount,
   heatStarts,
-  MATCH_HEATS,
   matchScore,
   overall,
   withTotals,
+  type MatchFormat,
   type Weather,
 } from "@/sports/speedway/engine/v1";
+import { formatOfCompetition, squadRulesOf } from "@/sports/speedway/sim/match-format";
 import {
   newStoredMatch,
   RIDER_BY_ID,
@@ -37,18 +40,16 @@ const WEATHER: Record<Weather, Match["stadium"]["weather"]> = {
 const roleOf = (age: number, number: number) =>
   age <= 19 ? "Junior U19" : age <= 21 ? "Junior U21" : number === 1 ? "Senior • Leader" : "Senior";
 
-/** Shirt number of slot 1-8: away 1-8, home 9-16. The two riders left out are 9-10 / 17-18. */
-const shirt = (side: Side, index: number) => (side === "home" ? 9 : 1) + index;
-
 function toMatchRider(
   rider: SeasonRider,
   side: Side,
   index: number,
   stats: Map<string, RiderStats>,
+  format: MatchFormat,
 ): MatchRider {
   return {
     id: rider.id,
-    number: shirt(side, index),
+    number: format.shirtNumber(side, index + 1),
     firstName: rider.firstName,
     lastName: rider.lastName,
     role: roleOf(rider.age, index + 1),
@@ -65,7 +66,7 @@ function toMatchRider(
 }
 
 /**
- * The whole roster of a participant: the squad of 8 first (slot order), then the rest by overall rating.
+ * The whole roster of a participant: the squad first (slot order), then the rest by overall rating.
  * A nation lists the riders of its national squad before the rest of the nation.
  */
 function rosterOf(
@@ -74,6 +75,7 @@ function rosterOf(
   squadIds: string[],
   side: Side,
   stats: Map<string, RiderStats>,
+  format: MatchFormat,
   nationSquad: readonly string[] = [],
 ): MatchRider[] {
   const inNationSquad = new Set(nationSquad);
@@ -85,7 +87,7 @@ function rosterOf(
         overall(toEngineRider(b)) - overall(toEngineRider(a)),
     );
   return [...squadIds.map((id) => RIDER_BY_ID.get(id)!), ...rest].map((r, i) =>
-    toMatchRider(r, side, i, stats),
+    toMatchRider(r, side, i, stats, format),
   );
 }
 
@@ -125,7 +127,7 @@ function heatsOf(
     };
   };
 
-  return Array.from({ length: MATCH_HEATS }, (_, index): Heat => {
+  return Array.from({ length: heatCount(formatOf(setup)) }, (_, index): Heat => {
     const number = index + 1;
     const done = played[index];
     const starts = heatStarts(setup, stored.heats, number);
@@ -147,7 +149,6 @@ function heatsOf(
 }
 
 /** Full match: teams, squads, roster and every heat. Built from the stored results, parsed at the boundary. */
-/** Full match: teams, squads, roster and every heat. Built from the stored results, parsed at the boundary. */
 export async function getMatch(id: string): Promise<Match | null> {
   const fixture = await getFixture(id);
   if (!fixture) return null;
@@ -162,13 +163,23 @@ export async function getMatch(id: string): Promise<Match | null> {
   const stored =
     matches[id] ??
     newStoredMatch(id, row.attempt, { homeId: fixture.homeId, awayId: fixture.awayId }, nationSquads);
-  const stats = computeRiderStats(matches);
+  const format = formatOfCompetition(fixture.competitionId);
+  // A nation's riders are counted by the competition's tag (nation-league and nation-junior never mix, as in Cup).
+  const stats = computeRiderStats(
+    matches,
+    isNationCompetition(fixture.competitionId)
+      ? (f) => f.competitionId === fixture.competitionId
+      : undefined,
+  );
 
   const roster = {
-    home: rosterOf(fixture.competitionId, fixture.homeId, stored.squads.home, "home", stats, nationSquads[fixture.homeId]),
-    away: rosterOf(fixture.competitionId, fixture.awayId, stored.squads.away, "away", stats, nationSquads[fixture.awayId]),
+    home: rosterOf(fixture.competitionId, fixture.homeId, stored.squads.home, "home", stats, format, nationSquads[fixture.homeId]),
+    away: rosterOf(fixture.competitionId, fixture.awayId, stored.squads.away, "away", stats, format, nationSquads[fixture.awayId]),
   };
-  const squads = { home: roster.home.slice(0, 8), away: roster.away.slice(0, 8) };
+  const squads = {
+    home: roster.home.slice(0, format.squadSize),
+    away: roster.away.slice(0, format.squadSize),
+  };
   const score = stored.heats.length > 0 ? matchScore(stored.heats) : null;
   const team = (p: Participant) => ({
     id: p.id,
@@ -199,5 +210,12 @@ export async function getMatch(id: string): Promise<Match | null> {
     squads,
     roster,
     heats: heatsOf(stored, squads, roster),
+    rules: {
+      juniors: squadRulesOf(fixture.competitionId).juniors,
+      normalSubstituteSlots: [...format.normalSubstituteSlots],
+      tacticalSlots: format.substitutions
+        ? Array.from({ length: format.substitutions.reserveSlot - 1 }, (_, i) => i + 1)
+        : null,
+    },
   });
 }

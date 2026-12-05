@@ -1,10 +1,17 @@
 export type MatchCapabilities = { simulate: boolean; editLineup: boolean };
 
-export const SIM_UNAVAILABLE_ERROR = "Simulation for national teams is not available yet";
-export const SIM_UNAVAILABLE_HINT = "Available after the Nation League format";
+export const SIM_UNAVAILABLE_ERROR = "Simulation is not available for this competition yet";
+export const SIM_UNAVAILABLE_HINT = "Not available for this competition yet";
 
-/** What the test tools may do with a match. National matches are locked until the Nation League format (zadanie 4). */
+/**
+ * Nations competitions that have a match format (docs/match-format/nation-league.md). The other ones
+ * (games, fours, pairs) stay locked. Client-safe: no data imports, only the tag in the fixture id.
+ */
+const NATION_TAGS_WITH_FORMAT = ["nation-league", "nation-junior"];
+
+/** What the test tools may do with a match. */
 export function matchCapabilities(fixtureId: string): MatchCapabilities {
-  const national = fixtureId.startsWith("nation-");
-  return { simulate: !national, editLineup: !national };
+  if (!fixtureId.startsWith("nation-")) return { simulate: true, editLineup: true };
+  const open = NATION_TAGS_WITH_FORMAT.some((tag) => fixtureId.startsWith(`${tag}-`));
+  return { simulate: open, editLineup: open };
 }

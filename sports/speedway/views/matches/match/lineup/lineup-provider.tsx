@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
-import type { Helmet, MatchRider, Side } from "@/sports/speedway/types/match";
+import type { Helmet, Match, MatchRider, Side } from "@/sports/speedway/types/match";
 import { squadKey, useLineupStore } from "@/sports/speedway/stores/match-lineup";
 import { ChangeRiderSheet } from "./change-rider-sheet";
 import { matchCapabilities } from "@/sports/speedway/sim/match-capabilities";
@@ -38,11 +38,13 @@ export function LineupProvider({
   matchId,
   teams,
   roster,
+  rules,
   children,
 }: {
   matchId: string;
   teams: Record<Side, { name: string; subName: string }>;
   roster: Record<Side, MatchRider[]>;
+  rules?: Match["rules"];
   children: ReactNode;
 }) {
   const [slot, setSlot] = useState<Slot | null>(null);
@@ -59,6 +61,7 @@ export function LineupProvider({
         matchId={matchId}
         teams={teams}
         roster={roster}
+        rules={rules}
         slot={slot}
         onClose={() => setSlot(null)}
       />

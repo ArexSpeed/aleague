@@ -1,0 +1,8 @@
+{
+  "note": "Match format per competition tag (Fixture.competitionId). A competition that is not listed rides the default: club leagues, the cup and the other Nations competitions.",
+  "default": { "format": "classic-15", "juniors": "slots" },
+  "competitions": {
+    "nation-league": { "format": "nation-league", "juniors": "none" },
+    "nation-junior": { "format": "nation-league", "juniors": "only" }
+  }
+}

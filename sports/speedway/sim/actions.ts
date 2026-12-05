@@ -7,7 +7,10 @@ import { finishMatch, MATCH_HEATS, playNextHeat, setNextHeat } from "@/sports/sp
 import { resolveLeagueIds } from "@/sports/speedway/api/league";
 import type { Side } from "@/sports/speedway/types/match";
 import type { LineupDraft } from "./lineup-draft";
-import { clubRiders, clubsOfMatch, FIXTURE_BY_ID, newStoredMatch, setupOf } from "./match-setup";
+import { clubsOfMatch, FIXTURE_BY_ID, newStoredMatch, participantRiders, setupOf } from "./match-setup";
+import { squadRulesOf } from "./match-format";
+import { isNationCompetition } from "./participants";
+import { applySubstitutions } from "./substitution-draft";
 import { nationSquadsOf } from "./national-squad-store";
 import { canRewind, resolveFixture, getCupRuntime } from "./cup/resolve-fixture";
 import { validateSquad } from "./lineup-draft";
@@ -56,38 +59,52 @@ async function openMatch(
   return { ok: true, match: newStoredMatch(fixtureId, row.attempt, clubs, nationSquads) };
 }
 
+/** The riders each side of a stored match can field: a club's own, or a nation's. */
+function poolsOf(match: StoredMatch) {
+  const competitionId = FIXTURE_BY_ID.get(match.fixtureId)?.competitionId ?? "";
+  const { homeId, awayId } = clubsOfMatch(match);
+  return {
+    competitionId,
+    home: participantRiders(competitionId, homeId),
+    away: participantRiders(competitionId, awayId),
+  };
+}
+
 /** Saves the lineup changes made in the UI into the match, so the engine rides who the player picked. */
 function applyLineup(match: StoredMatch, squads: Record<Side, string[]>) {
-  const clubs = clubsOfMatch(match);
-  const clubId = { home: clubs.homeId, away: clubs.awayId };
+  if (match.heats.length > 0) throw new Error("The squad can only change before the first heat");
+  const { competitionId, ...pools } = poolsOf(match);
+  const { size, juniors } = squadRulesOf(competitionId);
+  const foreign = isNationCompetition(competitionId)
+    ? "Rider is not from this nation"
+    : "Rider is not in this club";
 
   for (const side of ["home", "away"] as const) {
     const ids = [...squads[side]];
-    if (ids.length !== 8) {
-      throw new Error(`Invalid squad for ${side}: expected 8 riders, got ${ids.length}`);
+    if (ids.length !== size) {
+      throw new Error(`Invalid squad for ${side}: expected ${size} riders, got ${ids.length}`);
     }
-    const club = clubRiders(clubId[side]);
-    const inClub = new Set(club.map((r) => r.id));
+    const pool = pools[side];
+    const inPool = new Set(pool.map((r) => r.id));
     for (const id of ids) {
-      if (!inClub.has(id)) throw new Error("Rider is not in this club");
+      if (!inPool.has(id)) throw new Error(foreign);
     }
-    const validation = validateSquad(ids, new Map(club.map((r) => [r.id, { age: r.age }])));
+    const validation = validateSquad(ids, new Map(pool.map((r) => [r.id, { age: r.age }])), juniors);
     if (!validation.ok) throw new Error(validation.reason);
     match.squads[side] = ids;
   }
-
-  if (match.heats.length > 0) throw new Error("The squad can only change before the first heat");
 }
 
 function applyDraft(match: StoredMatch, draft?: LineupDraft) {
   if (!draft) return;
-  const clubs = clubsOfMatch(match);
+  const { competitionId, ...pools } = poolsOf(match);
+  const { juniors } = squadRulesOf(competitionId);
+
   for (const side of ["home", "away"] as const) {
     const sideDraft = draft.squads?.[side];
 
     if (!sideDraft) continue;
-    const club = clubRiders(side === "home" ? clubs.homeId : clubs.awayId);
-    const riders = new Map(club.map((r) => [r.id, { age: r.age }]));
+    const riders = new Map(pools[side].map((r) => [r.id, { age: r.age }]));
     const ids = [...match.squads[side]];
     for (const [slot, riderId] of Object.entries(sideDraft)) {
       const slotIndex = Number(slot) - 1;
@@ -103,21 +120,23 @@ function applyDraft(match: StoredMatch, draft?: LineupDraft) {
       } else {
         next[slotIndex] = riderId;
       }
-      const validation = validateSquad(next, riders);
+      const validation = validateSquad(next, riders, juniors);
       if (!validation.ok) throw new Error(validation.reason);
       ids.splice(0, ids.length, ...next);
     }
     match.squads[side] = ids;
   }
 
-  match.substitutions ??= {};
-  for (const [heat, byGate] of Object.entries(draft.substitutions ?? {})) {
-    const heatNumber = Number(heat);
-    match.substitutions[heatNumber] ??= {};
-    for (const [gate, sub] of Object.entries(byGate)) {
-      const gateNumber = Number(gate);
-      match.substitutions[heatNumber][gateNumber] = { riderId: sub.riderId, kind: sub.kind };
-    }
+  applySubstitutions(match, draft.substitutions);
+}
+
+/** Applies the draft; a broken rule is an error result (shown to the player), not an exception. */
+function tryApplyDraft(match: StoredMatch, draft?: LineupDraft): ActionResult | null {
+  try {
+    applyDraft(match, draft);
+    return null;
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : "Invalid lineup" };
   }
 }
 
@@ -158,7 +177,8 @@ export async function startHeatAction(
   if (!opened.ok) return opened;
   const { match } = opened;
   if (isFinished(match)) return { ok: true };
-  applyDraft(match, lineup);
+  const invalid = tryApplyDraft(match, lineup);
+  if (invalid) return invalid;
   match.heats.push(playNextHeat(setupOf(match), match.heats));
   await saveMatch(match);
   refresh();
@@ -178,7 +198,8 @@ export async function setHeatAction(
   if (!opened.ok) return opened;
   const { match } = opened;
   if (isFinished(match)) return { ok: true };
-  applyDraft(match, lineup);
+  const invalid = tryApplyDraft(match, lineup);
+  if (invalid) return invalid;
   match.heats.push(setNextHeat(setupOf(match), match.heats, positions));
   await saveMatch(match);
   refresh();
@@ -212,7 +233,8 @@ export async function simulateMatchAction(
   const opened = await openMatch(fixtureId);
   if (!opened.ok) return opened;
   const { match } = opened;
-  applyDraft(match, lineup);
+  const invalid = tryApplyDraft(match, lineup);
+  if (invalid) return invalid;
   match.heats = finishMatch(setupOf(match), match.heats);
   await saveMatch(match);
   refresh();

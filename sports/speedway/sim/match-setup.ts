@@ -12,6 +12,7 @@ import { simLuck } from "./sim-config";
 import type { StoredMatch } from "./results-store";
 import { autoPickSquad, squadKindOf } from "./national-squad";
 import { participantOf } from "./participants";
+import { formatOfCompetition, squadRulesOf } from "./match-format";
 
 export type SeasonRider = (typeof RIDERS)[number];
 
@@ -48,9 +49,8 @@ export const nationSquadRiders = (competitionId: string, code: string, nationSqu
   (nationSquads?.[code] ?? autoPickSquad(code, squadKindOf(competitionId))).map((id) => RIDER_BY_ID.get(id)!);
 
 /**
- * Default squad of 8: rider ids by slot. A club picks from all its riders, a nation only from its national
- * squad of 10 (the junior one in Nation Junior).
- * TODO: 7 slots (zadanie 4); until then nations use the same 8 as clubs.
+ * Default squad: rider ids by slot. The size and the junior rule come from the competition's match format.
+ * A club picks from all its riders, a nation only from its national squad of 10 (the junior one in Nation Junior).
  */
 export function defaultSquadIds(competitionId: string, ref: string, nationSquads?: NationSquads) {
   const participant = participantOf(competitionId, ref);
@@ -59,7 +59,10 @@ export function defaultSquadIds(competitionId: string, ref: string, nationSquads
     participant.kind === "nation"
       ? nationSquadRiders(competitionId, participant.id, nationSquads)
       : clubRiders(participant.id);
-  return pickSquad(pool.map((r) => ({ ...toEngineRider(r), age: r.age }))).map((r) => r.id);
+  return pickSquad(
+    pool.map((r) => ({ ...toEngineRider(r), age: r.age })),
+    squadRulesOf(competitionId),
+  ).map((r) => r.id);
 }
 
 export type MatchClubs = { homeId: string; awayId: string };
@@ -72,7 +75,6 @@ export function clubsOfMatch(stored: Pick<StoredMatch, "fixtureId" | "homeId" | 
   return { homeId: fixture.homeId, awayId: fixture.awayId };
 }
 
-/** A match that has not been started: seed, weather and squads are fixed here. Not saved. */
 /** A match that has not been started: seed, weather and squads are fixed here. Not saved. */
 export function newStoredMatch(
   fixtureId: string,
@@ -116,6 +118,7 @@ export function setupOf(stored: StoredMatch): MatchSetup {
   return {
     seed: stored.seed,
     luck: stored.luck,
+    format: formatOfCompetition(fixture.competitionId),
     conditions: {
       trackLength: stadium.trackLength,
       surface: surfaceOf(stadium.surface),

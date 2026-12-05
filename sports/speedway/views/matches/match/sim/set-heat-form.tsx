@@ -36,7 +36,11 @@ export function SetHeatForm({
     const draft = lineupDraft(useLineupStore.getState(), fixtureId);
     startTransition(async () => {
       try {
-        await setHeatAction(fixtureId, positions, draft);
+        const result = await setHeatAction(fixtureId, positions, draft);
+        if (!result.ok) {
+          toast.error(result.error);
+          return;
+        }
         setOpen(false);
         setPositions([1, 2, 3, 4]);
       } catch (error) {

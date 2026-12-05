@@ -116,7 +116,7 @@ for (const nation of NATIONS) {
   rows.push(row);
 }
 
-// Match squads (step 11): the 8 of a national match come from the national squad (junior one in Nation Junior).
+// Match squads (step 11): the 7 of a national match come from the national squad (junior one in Nation Junior).
 for (const tag of ["nation-league", "nation-junior"]) {
   const kind = squadKindOf(tag);
   const fixture = SEASON_FIXTURES.find((f) => f.competitionId === tag)!;
@@ -125,9 +125,9 @@ for (const tag of ["nation-league", "nation-junior"]) {
     ["away", fixture.awayId],
   ] as const;
 
-  // Nobody saved a squad: the 8 come from the automatic 10.
+  // Nobody saved a squad: the 7 come from the automatic 10.
   const auto = newStoredMatch(fixture.id, 0);
-  // A saved squad (not the automatic one): the 8 come from it, not from the automatic 10.
+  // A saved squad (not the automatic one): the 7 come from it, not from the automatic 10.
   const custom = Object.fromEntries(
     sides.map(([, code]) => [code, eligibleRiders(code, kind).slice(2, 2 + NATIONAL_SQUAD_SIZE).map((r) => r.id)]),
   );
@@ -139,8 +139,8 @@ for (const tag of ["nation-league", "nation-junior"]) {
       ["saved", saved, custom[code]!],
     ] as const) {
       const squad = stored.squads[side];
-      assert.equal(squad.length, 8, `${fixture.id} ${label} ${side}: squad size`);
-      assert.equal(new Set(squad).size, 8, `${fixture.id} ${label} ${side}: duplicate rider`);
+      assert.equal(squad.length, 7, `${fixture.id} ${label} ${side}: squad size`);
+      assert.equal(new Set(squad).size, 7, `${fixture.id} ${label} ${side}: duplicate rider`);
       assert.ok(squad.every((id) => pool.includes(id)), `${fixture.id} ${label} ${side}: rider outside the national squad`);
       if (kind === "junior") {
         assert.ok(squad.every((id) => rider(id).age <= JUNIOR_MAX_AGE), `${fixture.id} ${label} ${side}: senior in Junior`);

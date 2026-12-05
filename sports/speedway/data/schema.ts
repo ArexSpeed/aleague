@@ -134,3 +134,21 @@ export type Club = z.infer<typeof clubSchema>;
 export type Rider = z.infer<typeof riderSchema>;
 export type Fixture = z.infer<typeof fixtureSchema>;
 export type Nation = z.infer<typeof nationSchema>;
+
+/** Junior rule of a competition, see SquadRules in engine/v1/squad.ts. */
+export const juniorRuleSchema = z.enum(["slots", "none", "only"]);
+
+export const competitionFormatSchema = z.object({
+  /** Id in the format registry (engine/v1/formats.ts). */
+  format: z.string().default("classic-15"),
+  juniors: juniorRuleSchema.default("slots"),
+});
+
+/** match-formats.json: the format of each competition tag. Missing data = classic-15 everywhere. */
+export const matchFormatsSchema = z.object({
+  note: z.string().optional(),
+  default: competitionFormatSchema.prefault({}),
+  competitions: z.record(z.string(), competitionFormatSchema).default({}),
+});
+
+export type CompetitionFormat = z.infer<typeof competitionFormatSchema>;

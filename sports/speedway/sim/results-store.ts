@@ -20,7 +20,7 @@ export type StoredMatch = {
    *  so a later change of the draw cannot swap the clubs under a started match. */
   homeId?: string;
   awayId?: string;
-  /** Rider ids by slot 1-8. */
+  /** Rider ids by slot (the format's squad size: 8 in the club league, 7 in Nation League). */
   squads: { home: string[]; away: string[] };
   /** Heats played so far, in order. 15 = the match is finished. */
   heats: PlayedHeat[];

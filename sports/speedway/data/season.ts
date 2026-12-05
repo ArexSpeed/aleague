@@ -9,6 +9,8 @@ import tournamentsJson from "./season-1/tournaments.json";
 import cupJson from "./season-1/cup.json";
 import individualJson from "./season-1/individual.json";
 import regioJson from "./season-1/regio.json";
+import matchFormatsJson from "./season-1/match-formats.json";
+import { getFormat } from "../engine/v1/formats";
 import { cupDefinitionSchema } from "../types/cup";
 import { individualDefinitionSchema } from "../types/individual";
 import { assertCupDefinition } from "../sim/cup/definition";
@@ -21,6 +23,7 @@ import { buildRegioGroups } from "../sim/regio/groups";
 import {
   clubSchema,
   fixtureSchema,
+  matchFormatsSchema,
   nationSchema,
   riderSchema,
   type Club,
@@ -40,6 +43,11 @@ export const RIDERS = z.array(riderSchema).parse(ridersJson);
 export const SEASON_FIXTURES = z.array(fixtureSchema).parse(fixturesJson);
 export const NATION_GAMES_FIXTURES = z.array(fixtureSchema).parse(nationGamesJson);
 export const TOURNAMENTS = z.array(tournamentDefSchema).parse(tournamentsJson);
+export const MATCH_FORMATS = matchFormatsSchema.parse(matchFormatsJson);
+// An unknown format id fails here with a clear error, not in the middle of a match.
+for (const entry of [MATCH_FORMATS.default, ...Object.values(MATCH_FORMATS.competitions)]) {
+  getFormat(entry.format);
+}
 
 export const TOURNAMENT_BY_ID = new Map<string, TournamentDef>(TOURNAMENTS.map((t) => [t.id, t]));
 

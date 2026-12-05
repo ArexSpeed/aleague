@@ -307,5 +307,6 @@ export function buildMatch(
     squads,
     roster,
     heats: buildHeats(fixture.id, squads, fixture.homeScore),
+    rules: { juniors: "slots", normalSubstituteSlots: [6, 7, 8], tacticalSlots: null },
   };
 }

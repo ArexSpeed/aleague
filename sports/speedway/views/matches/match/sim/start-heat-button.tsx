@@ -26,7 +26,8 @@ export function StartHeatButton({
     const lineup = lineupDraft(draft, fixtureId);
     startTransition(async () => {
       try {
-        await startHeatAction(fixtureId, lineup);
+        const result = await startHeatAction(fixtureId, lineup);
+        if (!result.ok) toast.error(result.error);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : "Could not start the heat");
       }
