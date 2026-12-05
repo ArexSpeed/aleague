@@ -36,7 +36,7 @@ W biegach 1-12 każdy z sześciu zawodników drużyny jedzie dokładnie 4 razy.
 ## Biegi nominowane (13-15)
 
 - Do biegów nominowanych automatycznie trafiają tylko zawodnicy z numerów 1-6 (rezerwowy 7 lub 15 tylko przez zmianę). Każda drużyna wystawia parę: w biegu 13 zawodników na miejscach 5 i 6 rankingu drużyny, w biegu 14 na miejscach 3 i 4, w biegu 15 na miejscach 1 i 2.
-- Ranking zawodników drużyny (miejsca 1-6): punkty zdobyte w tym meczu do danego momentu. Przy równej liczbie punktów decyduje kolejno liczba pierwszych miejsc, drugich, trzecich, czwartych, potem wykluczenia i inne statusy nieukończenia biegu (mniej jest lepiej), a przy dalszej równości zawodnik z niższym numerem jest wyżej.
+- Ranking zawodników drużyny (miejsca 1-6): punkty zdobyte w tym meczu w biegach 1-12 (ranking z biegów 1-12). Przy równej liczbie punktów decyduje kolejno liczba pierwszych miejsc, drugich, trzecich, czwartych, potem wykluczenia i inne statusy nieukończenia biegu (mniej jest lepiej), a przy dalszej równości zawodnik z niższym numerem jest wyżej.
 - Przydział torów: wyższe miejsce w rankingu dostaje tor wewnętrzny (A lub B), niższe zewnętrzny (C lub D). Domyślnie gospodarze jadą na A i C, goście na B i D (jak w biegu 1). Bieg 13: miejsce 5 na A (gospodarze) lub B (goście), miejsce 6 na C lub D. Bieg 14: miejsca 3 i 4. Bieg 15: miejsca 1 i 2.
 
 ## Zmiany zawodników
@@ -65,9 +65,9 @@ W biegach 1-12 każdy z sześciu zawodników drużyny jedzie dokładnie 4 razy.
 
 ## Status implementacji
 
-| Element                                        | Stan         |
-| ---------------------------------------------- | ------------ |
-| Format jako dane (rejestr formatów)            | do zrobienia |
-| Tabela biegowa, składy 7 zawodników            | do zrobienia |
-| Biegi nominowane                               | do zrobienia |
-| Zmiany zawodników (rezerwa zwykła i taktyczna) | do zrobienia |
+| Element                                        | Stan     |
+| ---------------------------------------------- | -------- |
+| Format jako dane (rejestr formatów)            | zrobione |
+| Tabela biegowa, składy 7 zawodników            | zrobione |
+| Biegi nominowane                               | zrobione |
+| Zmiany zawodników (rezerwa zwykła i taktyczna) | zrobione |

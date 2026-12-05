@@ -42,7 +42,7 @@ export const NATION_GROUPS = [
   { id: "league", label: "League" },
   { id: "junior", label: "Junior" },
   { id: "games", label: "Games" },
-  { id: "4teams", label: "4Teams" },
+  { id: "fours", label: "4Teams" },
   { id: "pairs", label: "Pairs" },
 ] as const;
 
@@ -189,3 +189,18 @@ export const CLUB_STATS_SOURCE_LABELS: Record<ClubStatsSource, string> = {
   cup: "Cup",
   tournaments: "Tournaments",
 };
+
+/** What the nation aside counts: the nation competition whose matches feed its Stats, Games and Riders tabs. */
+export const NATION_STATS_SOURCES = ["league", "junior", "games", "fours", "pairs"] as const;
+export type NationStatsSource = (typeof NATION_STATS_SOURCES)[number];
+
+/** Labels of the nation aside selector. */
+export const NATION_STATS_SOURCE_LABELS: Record<NationStatsSource, string> = {
+  league: "League",
+  junior: "Junior",
+  games: "Games",
+  fours: "4Teams",
+  pairs: "Pairs",
+};
+
+export type AsideSource = ClubStatsSource | NationStatsSource;

@@ -8,6 +8,7 @@ import { TableRow } from "@/components/table/table-row";
 import type { MatchRider, MatchTeam, Side } from "@/sports/speedway/types/match";
 import { SideHeader } from "../tabs/squads/side-header";
 import { useLineup, useResolvedSquad } from "./lineup-provider";
+import { matchCapabilities, SIM_UNAVAILABLE_HINT } from "@/sports/speedway/sim/match-capabilities";
 
 const HIGH_SKILL = 92;
 
@@ -47,10 +48,23 @@ export function LineupEditor({
 }) {
   const { matchId, openSlot } = useLineup();
   const riders = useResolvedSquad(matchId, side, squad);
+  const { editLineup } = matchCapabilities(matchId);
 
   return (
     <section className="rounded-2xl border border-line p-2">
-      <SideHeader team={team} side={side} badge={<span className="text-[11px] font-bold text-brand">Tap to change</span>} />
+      <SideHeader
+        team={team}
+        side={side}
+        badge={
+          editLineup ? (
+            <span className="text-[11px] font-bold text-brand">Tap to change</span>
+          ) : (
+            <span className="text-[11px] font-bold text-fg-faint" title={SIM_UNAVAILABLE_HINT}>
+              Locked
+            </span>
+          )
+        }
+      />
       <TableHeader
         columns={COLUMNS}
         lead={
@@ -72,7 +86,11 @@ export function LineupEditor({
                 <PersonName first={rider.firstName} last={rider.lastName} />
               </>
             }
-            onClick={() => openSlot({ type: "squad", side, number: index + 1, currentId: rider.id })}
+            onClick={
+              editLineup
+                ? () => openSlot({ type: "squad", side, number: index + 1, currentId: rider.id })
+                : undefined
+            }
           />
         ))}
       </ol>

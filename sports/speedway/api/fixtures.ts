@@ -4,9 +4,15 @@ import { CLUBS, SEASON_FIXTURES } from "@/sports/speedway/data/season";
 import { matchScore } from "@/sports/speedway/engine/v1";
 import { readMatches, type StoredMatch } from "@/sports/speedway/sim/results-store";
 import { isFinished } from "@/sports/speedway/sim/stats";
-import { fixtureSchema, type Fixture, type FixtureWithTeams, type TeamRef } from "@/sports/speedway/types/fixtures";
+import {
+  fixtureSchema,
+  type Fixture,
+  type FixtureWithTeams,
+  type TeamRef,
+} from "@/sports/speedway/types/fixtures";
 import { resolveLeagueIds } from "./league";
 import { getCupFixture } from "./cup";
+import { getNationFixture } from "./nations";
 
 const KICKOFF_TIMES = ["16:30", "17:00", "18:00", "19:30"];
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -17,7 +23,14 @@ const CLUB_BY_ID = new Map(CLUBS.map((club) => [club.id, club]));
 const TEAM_REFS = new Map<string, TeamRef>(
   CLUBS.map((club) => [
     club.id,
-    { id: club.id, name: club.name, subName: club.subName, short: club.short, color: club.color, badgeIcon: club.icon },
+    {
+      id: club.id,
+      name: club.name,
+      subName: club.subName,
+      short: club.short,
+      color: club.color,
+      badgeIcon: club.icon,
+    },
   ]),
 );
 
@@ -62,7 +75,9 @@ function hydrate(fixtures: Fixture[], matches: Record<string, StoredMatch>): Fix
 
     const stored = matches[fixture.id];
     const score = stored && isFinished(stored) ? matchScore(stored.heats) : null;
-    return [{ ...fixture, homeScore: score?.home ?? null, awayScore: score?.away ?? null, home, away }];
+    return [
+      { ...fixture, homeScore: score?.home ?? null, awayScore: score?.away ?? null, home, away },
+    ];
   });
 }
 
@@ -75,8 +90,14 @@ export async function getMatchdayInfo(group?: string): Promise<{ current: number
   return { current: Math.min(...open.map((f) => f.matchday), total), total };
 }
 
-export async function getMatchdayFixtures(matchday: number, group?: string): Promise<FixtureWithTeams[]> {
-  return hydrate(inGroup(group).filter((f) => f.matchday === matchday), await readMatches());
+export async function getMatchdayFixtures(
+  matchday: number,
+  group?: string,
+): Promise<FixtureWithTeams[]> {
+  return hydrate(
+    inGroup(group).filter((f) => f.matchday === matchday),
+    await readMatches(),
+  );
 }
 
 /** All league fixtures of the group, with teams; the tab filters and groups them. */
@@ -86,12 +107,18 @@ export async function getFixtures(group?: string): Promise<FixtureWithTeams[]> {
 
 export async function getFixture(id: string): Promise<FixtureWithTeams | null> {
   if (id.startsWith("cup-")) return getCupFixture(id);
-  const [fixture] = hydrate(FIXTURES.filter((f) => f.id === id), await readMatches());
+  if (id.startsWith("nation-")) return getNationFixture(id);
+  const [fixture] = hydrate(
+    FIXTURES.filter((f) => f.id === id),
+    await readMatches(),
+  );
   return fixture ?? null;
 }
 
 /** Every league match of one club (home and away), by round. Regional matches join later. */
 export async function getTeamFixtures(teamId: string): Promise<FixtureWithTeams[]> {
-  const own = FIXTURES.filter((f) => f.homeId === teamId || f.awayId === teamId).sort((a, b) => a.matchday - b.matchday);
+  const own = FIXTURES.filter((f) => f.homeId === teamId || f.awayId === teamId).sort(
+    (a, b) => a.matchday - b.matchday,
+  );
   return hydrate(own, await readMatches());
 }

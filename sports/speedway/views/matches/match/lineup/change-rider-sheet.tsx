@@ -18,7 +18,7 @@ import {
   type ChangeKind,
 } from "@/sports/speedway/stores/match-lineup";
 import { isJuniorRider, isJuniorSlot } from "@/sports/speedway/sim/lineup-draft";
-import type { MatchRider, Side } from "@/sports/speedway/types/match";
+import type { Match, MatchRider, Side } from "@/sports/speedway/types/match";
 import { HELMETS } from "../shared/helmet";
 import type { Slot } from "./lineup-provider";
 
@@ -27,22 +27,25 @@ const KINDS: { id: ChangeKind; label: string }[] = [
   { id: "tactic", label: "Tactic (reserve)" },
 ];
 
+const CLASSIC_RULES: Match["rules"] = { juniors: "slots", normalSubstituteSlots: [6, 7, 8], tacticalSlots: null };
+
 type Props = {
   matchId: string;
   teams: Record<Side, { name: string; subName: string }>;
   roster: Record<Side, MatchRider[]>;
+  rules?: Match["rules"];
   slot: Slot | null;
   onClose: () => void;
 };
 
 /** Bottom sheet: pick a rider from the club roster for a squad slot or a single heat start. */
-export function ChangeRiderSheet({ matchId, teams, roster, slot, onClose }: Props) {
+export function ChangeRiderSheet({ matchId, teams, roster, rules = CLASSIC_RULES, slot, onClose }: Props) {
   const setSquad = useLineupStore((s) => s.setSquad);
   const setHeat = useLineupStore((s) => s.setHeat);
   const [kind, setKind] = useState<ChangeKind>("normal");
 
   const team = slot ? teams[slot.side] : null;
-  const juniorOnly = slot?.type === "squad" && isJuniorSlot(slot.number - 1);
+  const juniorOnly = slot?.type === "squad" && isJuniorSlot(slot.number - 1, rules.juniors);
 
   function pick(rider: MatchRider) {
     if (!slot) return;
@@ -54,10 +57,18 @@ export function ChangeRiderSheet({ matchId, teams, roster, slot, onClose }: Prop
     onClose();
   }
 
-  const eligibleNormalRider = (rider: MatchRider) => {
-    if (slot?.type !== "heat" || kind !== "normal") return true;
-    const allowed = slot.side === "home" ? [14, 15, 16] : [6, 7, 8];
-    return allowed.includes(rider.number);
+  /** Why this rider cannot be picked for the kind of change (null = he can). The server checks the rest. */
+  const blockedFor = (rider: MatchRider): string | null => {
+    if (slot?.type !== "heat") return null;
+    const at = roster[slot.side].findIndex((r) => r.id === rider.id) + 1;
+    if (kind === "normal") {
+      return rules.normalSubstituteSlots.includes(at)
+        ? null
+        : `Normal change: only slots ${rules.normalSubstituteSlots.join(", ")}`;
+    }
+    return rules.tacticalSlots === null || rules.tacticalSlots.includes(at)
+      ? null
+      : `Tactic: only riders 1-${Math.max(...rules.tacticalSlots)}`;
   };
 
   return (
@@ -120,8 +131,8 @@ export function ChangeRiderSheet({ matchId, teams, roster, slot, onClose }: Prop
               {(slot ? roster[slot.side] : []).map((rider) => {
                 const current = slot?.currentId === rider.id;
                 const invalidJunior = juniorOnly && !isJuniorRider(rider);
-                const invalidNormalHeat = slot?.type === "heat" && kind === "normal" && !eligibleNormalRider(rider);
-                const disabled = invalidJunior || invalidNormalHeat;
+                const blocked = blockedFor(rider);
+                const disabled = invalidJunior || blocked !== null;
                 return (
                   <li key={rider.id}>
                     <button
@@ -142,10 +153,10 @@ export function ChangeRiderSheet({ matchId, teams, roster, slot, onClose }: Prop
                         </span>
                         <span className="truncate text-[11px] font-semibold text-fg-faint">
                           {invalidJunior
-                            ? "Junior slot only"
-                            : invalidNormalHeat
-                              ? "Normal change: only 6-8 / 14-16"
-                              : rider.role}
+                            ? rules.juniors === "only"
+                              ? "Juniors only"
+                              : "Junior slot only"
+                            : (blocked ?? rider.role)}
                         </span>
                       </span>
                       <span className="rounded-md bg-fg/5 px-2 py-1 text-[11px] font-black text-fg-muted">

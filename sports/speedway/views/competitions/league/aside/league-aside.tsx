@@ -1,9 +1,18 @@
 import type { ReactNode } from "react";
 
+import { pickOne } from "@/lib/url-state";
 import { getLeagueTeam, getLeagueTeams } from "@/sports/speedway/api/league";
-import { getNationTeam } from "@/sports/speedway/api/nations";
-import { NationTeamPanel } from "@/sports/speedway/views/competitions/nations/nation-team-panel";
+import { getNationPanelData } from "@/sports/speedway/api/nation-panel";
+import {
+  CLUB_STATS_SOURCES,
+  NATION_STATS_SOURCE_LABELS,
+  NATION_STATS_SOURCES,
+  type NationStatsSource,
+} from "@/sports/speedway/competitions-config";
+import { NationDetails } from "@/sports/speedway/views/competitions/nations/nation-details";
+import { panelParts } from "@/sports/speedway/views/competitions/shared/aside/panel-tabs";
 import { TeamPanel } from "@/sports/speedway/views/competitions/shared/aside/team-panel";
+import { TeamPanelView } from "@/sports/speedway/views/competitions/shared/aside/team-panel-view";
 import { buildLeagueHref, type LeagueParams } from "../search-params";
 
 export type LeagueAside = {
@@ -14,22 +23,41 @@ export type LeagueAside = {
   closeHref: string;
 };
 
-export async function getLeagueAside(params: LeagueParams): Promise<LeagueAside> {
-  if (params.kind === "nation") {
-    const competitionValue = params.competition ?? "league";
-    if (competitionValue === "4teams" || competitionValue === "pairs") {
-      return { detail: null, open: false, closeHref: buildLeagueHref(params, { team: undefined }) };
-    }
-    const competition: "league" | "junior" | "games" = competitionValue;
+const NATION_SOURCE_OPTIONS = NATION_STATS_SOURCES.map((id) => ({
+  id,
+  label: NATION_STATS_SOURCE_LABELS[id],
+}));
 
-    const nationTeam = params.team
-      ? await getNationTeam(params.team, competition)
-      : await getNationTeam("ARK", competition);
+/** Sources that have a points table (Stats shows Bonus and Points); Fours and Pairs have classifications instead. */
+const NATION_POINTS_SOURCES: readonly NationStatsSource[] = ["league", "junior", "games"];
+
+/** Shown when no nation is selected. */
+const DEFAULT_NATION = "ARK";
+
+export async function getLeagueAside(params: LeagueParams): Promise<LeagueAside> {
+  const closeHref = buildLeagueHref(params, { team: undefined, panel: "stats" });
+
+  if (params.kind === "nation") {
+    const source = pickOne(NATION_STATS_SOURCES, params.source, params.competition ?? "league");
+    const parts = panelParts(params.panel);
+    const selected = params.team ? await getNationPanelData(params.team, source, parts) : null;
+    const data = selected ?? (await getNationPanelData(DEFAULT_NATION, source, parts));
 
     return {
-      detail: nationTeam ? <NationTeamPanel team={nationTeam} params={params} /> : null,
-      open: Boolean(params.team),
-      closeHref: buildLeagueHref(params, { team: undefined, panel: "stats" }),
+      detail: data ? (
+        <TeamPanelView
+          data={data}
+          sources={NATION_SOURCE_OPTIONS}
+          panel={params.panel}
+          venue={params.venue}
+          showLeaguePoints={NATION_POINTS_SOURCES.includes(source)}
+          gamesUnit={source === "league" || source === "junior" ? "rounds" : "matches"}
+          details={<NationDetails team={data.team} />}
+          hrefFor={(patch) => buildLeagueHref(params, patch)}
+        />
+      ) : null,
+      open: selected !== null,
+      closeHref,
     };
   }
 
@@ -40,13 +68,13 @@ export async function getLeagueAside(params: LeagueParams): Promise<LeagueAside>
     detail: team ? (
       <TeamPanel
         clubId={team.id}
-        source={params.source}
+        source={pickOne(CLUB_STATS_SOURCES, params.source, "league")}
         panel={params.panel}
         venue={params.venue}
         hrefFor={(patch) => buildLeagueHref(params, patch)}
       />
     ) : null,
     open: selected !== null,
-    closeHref: buildLeagueHref(params, { team: undefined, panel: "stats" }),
+    closeHref,
   };
 }

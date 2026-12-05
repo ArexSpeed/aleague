@@ -2,10 +2,11 @@ export { rollWeather, surfaceOf } from "./conditions";
 export { DEFAULT_LUCK, simulateHeat, simulateLaps } from "./heat";
 export {
   ENGINE_VERSION,
-  HEAT_PROGRAM,
   MATCH_HEATS,
   HELMET_BY_GATE,
+  helmetsOf,
   finishMatch,
+  formatOf,
   heatStarts,
   matchScore,
   playNextHeat,
@@ -14,6 +15,36 @@ export {
   withTotals,
 } from "./match";
 export type { HeatResult, HeatRiderResult, MatchSetup, PlayedHeat, Start } from "./match";
+export { heatCount, isNominatedHeat } from "./format";
+export type {
+  GateDef,
+  HeatDef,
+  MatchFormat,
+  NominatedHeatDef,
+  NominatedRule,
+  SubstitutionRules,
+} from "./format";
+export { riderPoints, validateSubstitution } from "./substitutions";
+export type { SubstitutionCheck } from "./substitutions";
+export {
+  CLASSIC_15,
+  DEFAULT_FORMAT_ID,
+  FORMATS,
+  HEAT_PROGRAM,
+  NATION_LEAGUE,
+  getFormat,
+} from "./formats";
 export { createRng } from "./rng";
-export { overall, pickSquad } from "./squad";
-export type { Conditions, EngineRider, Helmet, Side, Surface, Weather } from "./types";
+export { CLASSIC_SQUAD_RULES, overall, pickSquad } from "./squad";
+export type { SquadRules } from "./squad";
+export { RANKED_SLOTS, rankTeam } from "./nominated";
+export type {
+  Conditions,
+  EngineRider,
+  Helmet,
+  Side,
+  Substitution,
+  SubstitutionKind,
+  Surface,
+  Weather,
+} from "./types";

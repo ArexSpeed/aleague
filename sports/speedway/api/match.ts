@@ -1,20 +1,30 @@
-import { CLUB_BY_REF } from "@/sports/speedway/data/season";
 import {
+  isNationCompetition,
+  participantOf,
+  type Participant,
+} from "@/sports/speedway/sim/participants";
+import {
+  formatOf,
+  heatCount,
   heatStarts,
-  MATCH_HEATS,
+  helmetsOf,
   matchScore,
   overall,
   withTotals,
+  type Helmet,
+  type MatchFormat,
   type Weather,
 } from "@/sports/speedway/engine/v1";
+import { formatOfCompetition, squadRulesOf } from "@/sports/speedway/sim/match-format";
 import {
   newStoredMatch,
   RIDER_BY_ID,
   setupOf,
   toEngineRider,
-  clubRiders,
+  participantRiders,
   type SeasonRider,
 } from "@/sports/speedway/sim/match-setup";
+import { nationSquadsOf } from "@/sports/speedway/sim/national-squad-store";
 import { getRow, readMatches, type StoredMatch } from "@/sports/speedway/sim/results-store";
 import { computeRiderStats, isFinished, type RiderStats } from "@/sports/speedway/sim/stats";
 import {
@@ -36,18 +46,16 @@ const WEATHER: Record<Weather, Match["stadium"]["weather"]> = {
 const roleOf = (age: number, number: number) =>
   age <= 19 ? "Junior U19" : age <= 21 ? "Junior U21" : number === 1 ? "Senior • Leader" : "Senior";
 
-/** Shirt number of slot 1-8: away 1-8, home 9-16. The two riders left out are 9-10 / 17-18. */
-const shirt = (side: Side, index: number) => (side === "home" ? 9 : 1) + index;
-
 function toMatchRider(
   rider: SeasonRider,
   side: Side,
   index: number,
   stats: Map<string, RiderStats>,
+  format: MatchFormat,
 ): MatchRider {
   return {
     id: rider.id,
-    number: shirt(side, index),
+    number: format.shirtNumber(side, index + 1),
     firstName: rider.firstName,
     lastName: rider.lastName,
     role: roleOf(rider.age, index + 1),
@@ -63,22 +71,33 @@ function toMatchRider(
   };
 }
 
-/** The whole club: the squad of 8 first (slot order), then the rest by overall rating. */
+/**
+ * The whole roster of a participant: the squad first (slot order), then the rest by overall rating.
+ * A nation lists the riders of its national squad before the rest of the nation.
+ */
 function rosterOf(
-  clubId: string,
+  competitionId: string,
+  ref: string,
   squadIds: string[],
   side: Side,
   stats: Map<string, RiderStats>,
+  format: MatchFormat,
+  nationSquad: readonly string[] = [],
 ): MatchRider[] {
-  const rest = clubRiders(clubId)
+  const inNationSquad = new Set(nationSquad);
+  const rest = participantRiders(competitionId, ref)
     .filter((r) => !squadIds.includes(r.id))
-    .sort((a, b) => overall(toEngineRider(b)) - overall(toEngineRider(a)));
+    .sort(
+      (a, b) =>
+        Number(inNationSquad.has(b.id)) - Number(inNationSquad.has(a.id)) ||
+        overall(toEngineRider(b)) - overall(toEngineRider(a)),
+    );
   return [...squadIds.map((id) => RIDER_BY_ID.get(id)!), ...rest].map((r, i) =>
-    toMatchRider(r, side, i, stats),
+    toMatchRider(r, side, i, stats, format),
   );
 }
 
-/** Heats 1-15: run ones with their result, the rest as the planned lineup. */
+/** Every heat of the format: run ones with their result, the rest as the planned lineup. */
 function heatsOf(
   stored: StoredMatch,
   squads: Record<Side, MatchRider[]>,
@@ -91,6 +110,7 @@ function heatsOf(
     side: Side,
     start: { slot: number; substitute?: { rider: { id: string } } },
     gate: number,
+    helmet: Helmet,
     result?: (typeof played)[number]["riders"][number],
   ): HeatRider => {
     const actualRider =
@@ -107,20 +127,22 @@ function heatsOf(
       lastName: actualRider.lastName,
       side,
       gate,
-      helmet: (["red", "blue", "white", "yellow"] as const)[gate - 1]!,
+      helmet,
       time: result?.time ?? null,
       points: result?.points ?? null,
       bonus: result?.bonus ?? false,
     };
   };
 
-  return Array.from({ length: MATCH_HEATS }, (_, index): Heat => {
+  return Array.from({ length: heatCount(formatOf(setup)) }, (_, index): Heat => {
     const number = index + 1;
     const done = played[index];
     const starts = heatStarts(setup, stored.heats, number);
+    // Helmets follow the side (home red / blue, away white / yellow), not the gate.
+    const helmets = helmetsOf(starts.map((s) => s.side));
     const riders = starts.map((s, i) => {
       const result = done?.riders.find((r) => r.gate === i + 1);
-      return toStart(s.side, s, i + 1, result);
+      return toStart(s.side, s, i + 1, helmets[i]!, result);
     });
 
     return {
@@ -140,27 +162,65 @@ export async function getMatch(id: string): Promise<Match | null> {
   const fixture = await getFixture(id);
   if (!fixture) return null;
 
+  const host = participantOf(fixture.competitionId, fixture.homeId);
+  const guest = participantOf(fixture.competitionId, fixture.awayId);
+  if (!host || !guest) return null;
+
   const matches = await readMatches();
   const row = await getRow(id);
+  const nationSquads = await nationSquadsOf(fixture.competitionId, [
+    fixture.homeId,
+    fixture.awayId,
+  ]);
   const stored =
-    matches[id] ?? newStoredMatch(id, row.attempt, { homeId: fixture.homeId, awayId: fixture.awayId });
-  const stats = computeRiderStats(matches);
+    matches[id] ??
+    newStoredMatch(
+      id,
+      row.attempt,
+      { homeId: fixture.homeId, awayId: fixture.awayId },
+      nationSquads,
+    );
+  const format = formatOfCompetition(fixture.competitionId);
+  // A nation's riders are counted by the competition's tag (nation-league and nation-junior never mix, as in Cup).
+  const stats = computeRiderStats(
+    matches,
+    isNationCompetition(fixture.competitionId)
+      ? (f) => f.competitionId === fixture.competitionId
+      : undefined,
+  );
 
-  const homeClub = CLUB_BY_REF.get(fixture.homeId)!;
-  const awayClub = CLUB_BY_REF.get(fixture.awayId)!;
   const roster = {
-    home: rosterOf(fixture.homeId, stored.squads.home, "home", stats),
-    away: rosterOf(fixture.awayId, stored.squads.away, "away", stats),
+    home: rosterOf(
+      fixture.competitionId,
+      fixture.homeId,
+      stored.squads.home,
+      "home",
+      stats,
+      format,
+      nationSquads[fixture.homeId],
+    ),
+    away: rosterOf(
+      fixture.competitionId,
+      fixture.awayId,
+      stored.squads.away,
+      "away",
+      stats,
+      format,
+      nationSquads[fixture.awayId],
+    ),
   };
-  const squads = { home: roster.home.slice(0, 8), away: roster.away.slice(0, 8) };
+  const squads = {
+    home: roster.home.slice(0, format.squadSize),
+    away: roster.away.slice(0, format.squadSize),
+  };
   const score = stored.heats.length > 0 ? matchScore(stored.heats) : null;
-  const team = (club: typeof homeClub) => ({
-    id: club.id,
-    name: club.name,
-    subName: club.subName,
-    short: club.short,
-    color: club.color,
-    icon: club.icon,
+  const team = (p: Participant) => ({
+    id: p.id,
+    name: p.name,
+    subName: p.subName,
+    short: p.short,
+    color: p.color,
+    icon: p.icon,
   });
 
   return matchSchema.parse({
@@ -170,18 +230,25 @@ export async function getMatch(id: string): Promise<Match | null> {
     time: fixture.time || null,
     status: isFinished(stored) ? "finished" : stored.heats.length > 0 ? "live" : "scheduled",
     stadium: {
-      name: homeClub.stadium.name,
-      city: homeClub.city,
-      trackLength: homeClub.stadium.trackLength,
-      surface: homeClub.stadium.surface,
+      name: host.stadium.name,
+      city: host.stadium.city,
+      trackLength: host.stadium.trackLength,
+      surface: host.stadium.surface,
       weather: WEATHER[stored.weather],
     },
-    home: team(homeClub),
-    away: team(awayClub),
+    home: team(host),
+    away: team(guest),
     homeScore: score?.home ?? null,
     awayScore: score?.away ?? null,
     squads,
     roster,
     heats: heatsOf(stored, squads, roster),
+    rules: {
+      juniors: squadRulesOf(fixture.competitionId).juniors,
+      normalSubstituteSlots: [...format.normalSubstituteSlots],
+      tacticalSlots: format.substitutions
+        ? Array.from({ length: format.substitutions.reserveSlot - 1 }, (_, i) => i + 1)
+        : null,
+    },
   });
 }

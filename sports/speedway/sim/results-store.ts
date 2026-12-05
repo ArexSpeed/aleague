@@ -20,7 +20,7 @@ export type StoredMatch = {
    *  so a later change of the draw cannot swap the clubs under a started match. */
   homeId?: string;
   awayId?: string;
-  /** Rider ids by slot 1-8. */
+  /** Rider ids by slot (the format's squad size: 8 in the club league, 7 in Nation League). */
   squads: { home: string[]; away: string[] };
   /** Heats played so far, in order. 15 = the match is finished. */
   heats: PlayedHeat[];
@@ -32,6 +32,8 @@ export type MatchRow = { attempt: number; data: StoredMatch | null };
 
 const TABLE = "speedway_sim_matches";
 const INDIVIDUAL_PREFIX = "individual-";
+/** National squads (squadRecordId in national-squad.ts): saved here, but they are not matches. */
+const SQUAD_PREFIX = "squad-";
 /** Supabase returns at most 1000 rows per request. */
 const PAGE = 1000;
 
@@ -132,7 +134,9 @@ export async function clearMatches() {
   const { error } = await db
     .from(TABLE)
     .update({ data: null, attempt: Date.now() })
-    .not("data", "is", null);
+    .not("data", "is", null)
+    // A reset removes results; the squads a player picked stay.
+    .not("fixture_id", "like", `${SQUAD_PREFIX}%`);
   if (error) fail(error);
 }
 
@@ -154,6 +158,7 @@ export async function readMatches(): Promise<Record<string, StoredMatch>> {
         .select("fixture_id, data")
         .not("data", "is", null)
         .not("fixture_id", "like", `${INDIVIDUAL_PREFIX}%`)
+        .not("fixture_id", "like", `${SQUAD_PREFIX}%`)
         .order("fixture_id")
         .range(from, from + PAGE - 1);
       if (error) {

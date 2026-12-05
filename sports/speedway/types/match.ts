@@ -16,7 +16,7 @@ export const matchTeamSchema = z.object({
 
 export const matchRiderSchema = z.object({
   id: z.string(),
-  /** Shirt / squad number (home 9-18, away 1-10). Slots 1-8 of the squad are home 9-16, away 1-8. */
+  /** Shirt number, see MatchFormat.shirtNumber (club league: away 1-8, home 9-16. Nation League: home 1-7, away 9-15). */
   number: z.number(),
   firstName: z.string(),
   lastName: z.string(),
@@ -42,7 +42,7 @@ export const heatRiderSchema = z.object({
   firstName: z.string(),
   lastName: z.string(),
   side: sideSchema,
-  /** 1-4. Home rides on 1-2 (red, blue), away on 3-4 (white, yellow). */
+  /** 1-4 = tracks A-D. Helmets stay by gate. Which side rides a gate comes from the heat of the format. */
   gate: z.number().int().min(1).max(4),
   helmet: helmetSchema,
   /** null until the heat is run, and for a heat whose result was set by hand */
@@ -85,11 +85,19 @@ export const matchSchema = z.object({
   away: matchTeamSchema,
   homeScore: z.number().nullable(),
   awayScore: z.number().nullable(),
-  /** The 8 riders announced for the match (slots 1-8). */
+  /** The riders announced for the match (slots 1..squad size of the format). */
   squads: z.object({ home: z.array(matchRiderSchema), away: z.array(matchRiderSchema) }),
   /** The whole club roster: who can be picked as a substitute. */
   roster: z.object({ home: z.array(matchRiderSchema), away: z.array(matchRiderSchema) }),
   heats: z.array(heatSchema),
+  /** Lineup rules of the match's format, for the lineup editor. */
+  rules: z.object({
+    juniors: z.enum(["slots", "none", "only"]),
+    /** Squad slots (1-based) that can come in as a normal substitute. */
+    normalSubstituteSlots: z.array(z.number()),
+    /** Squad slots that can be a tactical substitute. null = any rider. */
+    tacticalSlots: z.array(z.number()).nullable(),
+  }),
 });
 
 export type Side = z.infer<typeof sideSchema>;

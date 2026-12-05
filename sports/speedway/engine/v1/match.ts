@@ -1,4 +1,7 @@
+import { heatCount, isNominatedHeat, type MatchFormat, type NominatedHeatDef } from "./format";
+import { CLASSIC_15 } from "./formats";
 import { simulateHeat } from "./heat";
+import { rankTeam } from "./nominated";
 import { createRng } from "./rng";
 import { overall } from "./squad";
 import type {
@@ -11,71 +14,18 @@ import type {
 } from "./types";
 
 export const ENGINE_VERSION = "v1";
-export const MATCH_HEATS = 15;
+/** Heats of the classic (club league) format, kept for compatibility. Other formats: `heatCount(format)`. */
+export const MATCH_HEATS = heatCount(CLASSIC_15);
 export const POINTS_BY_POSITION = [3, 2, 1, 0];
 
-/** Gates 1-2 = home (red, blue), 3-4 = away (white, yellow). */
+/** Helmets stay by gate (1-4 = tracks A-D). Which side rides a gate is decided by the heat of the format. */
 export const HELMET_BY_GATE: Helmet[] = ["red", "blue", "white", "yellow"];
 
-/**
- * The standard league programme. Numbers are slots inside the squad of 8:
- * the table's home 9-16 is slot 1-8, away 1-8 is slot 1-8. Slots 6-8 are the juniors.
- * [home pair, away pair] per heat. Heats 14 and 15 are nominated, see `nominated`.
- */
-export const HEAT_PROGRAM: [[number, number], [number, number]][] = [
-  [
-    [1, 2],
-    [1, 2],
-  ],
-  [
-    [6, 7],
-    [6, 7],
-  ],
-  [
-    [3, 4],
-    [3, 4],
-  ],
-  [
-    [5, 7],
-    [5, 7],
-  ],
-  [
-    [3, 4],
-    [1, 2],
-  ],
-  [
-    [5, 6],
-    [3, 4],
-  ],
-  [
-    [1, 2],
-    [5, 6],
-  ],
-  [
-    [5, 7],
-    [1, 2],
-  ],
-  [
-    [1, 2],
-    [3, 4],
-  ],
-  [
-    [3, 4],
-    [5, 7],
-  ],
-  [
-    [1, 5],
-    [2, 4],
-  ],
-  [
-    [3, 6],
-    [1, 6],
-  ],
-  [
-    [2, 4],
-    [3, 5],
-  ],
-];
+export function helmetsOf(sides: readonly Side[]): Helmet[] {
+  const byGate: Record<Side, Helmet[]> = { home: ["red", "blue"], away: ["white", "yellow"] };
+  const next = { home: 0, away: 0 };
+  return sides.map((side) => byGate[side][next[side]++]!);
+}
 
 export type MatchSetup = {
   /** Same seed = same match. */
@@ -83,14 +33,18 @@ export type MatchSetup = {
   conditions: Conditions;
   /** How much luck there is, see DEFAULT_LUCK. */
   luck?: number;
-  /** Eight riders each, index 0 = slot 1. */
+  /** Riders per side (format.squadSize), index 0 = slot 1. */
   home: EngineRider[];
   away: EngineRider[];
+  /** Match format. Missing = the classic (club league) format. */
+  format?: MatchFormat;
   /** heat number -> gate (1-4) -> rider who starts instead of the planned one. */
   substitutions?: Record<number, Record<number, Substitution>>;
 };
 
 export type Start = { side: Side; slot: number; substitute?: Substitution };
+
+export const formatOf = (setup: MatchSetup): MatchFormat => setup.format ?? CLASSIC_15;
 
 export type HeatRiderResult = {
   riderId: string;
@@ -163,39 +117,44 @@ function ranking(heats: PlayedHeat[], side: Side, squad: EngineRider[]): number[
     );
 }
 
-/**
- * Heat 14 = two best (overall) of the riders ranked 3rd-5th in the team's match classification;
- * heat 15 = the riders ranked 1st-2nd. Change here if the league's rule is different.
- */
-function nominated(rank: number[], squad: EngineRider[], heat: 14 | 15): [number, number] {
-  if (heat === 15) return [rank[0]!, rank[1]!];
-  const middle = rank.slice(2, 5).sort((a, b) => overall(squad[b - 1]!) - overall(squad[a - 1]!));
-  return [middle[0]!, middle[1]!];
+/** The nominated pair of a side: slots in rank order (0 = higher ranked), see NominatedHeatDef. */
+function nominatedPair(
+  format: MatchFormat,
+  def: NominatedHeatDef,
+  played: PlayedHeat[],
+  side: Side,
+  squad: EngineRider[],
+): [number, number] {
+  const heats = played.slice(0, def.rankAfter);
+  const rank =
+    format.nominated.rule === "nation-ranking"
+      ? rankTeam(heats, side, squad)
+      : ranking(heats, side, squad);
+  const pool = rank.slice(def.ranks[0] - 1, def.ranks[1]);
+  if (def.pick === "best-overall")
+    pool.sort((a, b) => overall(squad[b - 1]!) - overall(squad[a - 1]!));
+  return [pool[0]!, pool[1]!];
 }
 
 /**
- * Who starts heat `number` (1-15). Heats 14-15 depend on the played heats; before they are played
- * this is a projection from the heats played so far. Substitutions of that heat are applied by gate.
+ * Who starts heat `number` of the match's format. Nominated heats depend on the played heats; before they
+ * are played this is a projection from the heats played so far. Substitutions of that heat are applied by gate.
  */
 export function heatStarts(setup: MatchSetup, played: PlayedHeat[], number: number): Start[] {
-  let home: [number, number];
-  let away: [number, number];
+  const format = formatOf(setup);
+  const def = format.heats[number - 1];
+  if (!def) throw new Error(`Heat ${number} is not in format ${format.id}`);
 
-  if (number <= HEAT_PROGRAM.length) {
-    [home, away] = HEAT_PROGRAM[number - 1]!;
-  } else {
-    const regular = played.slice(0, HEAT_PROGRAM.length);
-    const before = number === 14 ? played.slice(0, 13) : regular;
-    home = nominated(ranking(before, "home", setup.home), setup.home, number as 14 | 15);
-    away = nominated(ranking(before, "away", setup.away), setup.away, number as 14 | 15);
-  }
+  const nominatedDef = format.nominated.heats[number];
+  const pairs = nominatedDef && {
+    home: nominatedPair(format, nominatedDef, played, "home", setup.home),
+    away: nominatedPair(format, nominatedDef, played, "away", setup.away),
+  };
 
-  const starts: Start[] = [
-    { side: "home", slot: home[0] },
-    { side: "home", slot: home[1] },
-    { side: "away", slot: away[0] },
-    { side: "away", slot: away[1] },
-  ];
+  const starts = def.map((gate): Start => {
+    if ("slot" in gate) return { side: gate.side, slot: gate.slot };
+    return { side: gate.side, slot: pairs![gate.side][gate.nominated] };
+  });
 
   const subs = setup.substitutions?.[number];
   if (!subs) return starts;
@@ -211,6 +170,7 @@ function buildHeat(
   finishes: Finish[],
   source: "sim" | "set",
 ): PlayedHeat {
+  const helmets = helmetsOf(starts.map((s) => s.side));
   const riders = finishes
     .map((f): HeatRiderResult => {
       const start = starts[f.gate - 1]!;
@@ -219,7 +179,7 @@ function buildHeat(
         side: start.side,
         slot: start.slot,
         gate: f.gate,
-        helmet: HELMET_BY_GATE[f.gate - 1]!,
+        helmet: helmets[f.gate - 1]!,
         substitution: start.substitute?.kind,
         laps: f.laps,
         time: f.time,
@@ -241,7 +201,7 @@ function buildHeat(
 
   return {
     number,
-    nominated: number > HEAT_PROGRAM.length,
+    nominated: isNominatedHeat(formatOf(setup), number),
     source,
     time: riders.find((r) => r.position === 1)!.time,
     homePoints,
@@ -253,7 +213,7 @@ function buildHeat(
 /** Runs the next heat (`played.length + 1`). Every heat has its own random numbers. */
 export function playNextHeat(setup: MatchSetup, played: PlayedHeat[]): PlayedHeat {
   const number = played.length + 1;
-  if (number > MATCH_HEATS) throw new Error("The match is over");
+  if (number > heatCount(formatOf(setup))) throw new Error("The match is over");
 
   const starts = heatStarts(setup, played, number);
   const rng = createRng(`${ENGINE_VERSION}:${setup.seed}:${number}`);
@@ -273,7 +233,7 @@ export function setNextHeat(
   positions: number[],
 ): PlayedHeat {
   const number = played.length + 1;
-  if (number > MATCH_HEATS) throw new Error("The match is over");
+  if (number > heatCount(formatOf(setup))) throw new Error("The match is over");
   if (positions.length !== 4 || [1, 2, 3, 4].some((p) => !positions.includes(p))) {
     throw new Error("Positions must be 1, 2, 3 and 4, each once");
   }
@@ -290,7 +250,8 @@ export function setNextHeat(
 /** Plays all the heats that are left. */
 export function finishMatch(setup: MatchSetup, played: PlayedHeat[] = []): PlayedHeat[] {
   const heats = [...played];
-  while (heats.length < MATCH_HEATS) heats.push(playNextHeat(setup, heats));
+  const total = heatCount(formatOf(setup));
+  while (heats.length < total) heats.push(playNextHeat(setup, heats));
   return heats;
 }
 

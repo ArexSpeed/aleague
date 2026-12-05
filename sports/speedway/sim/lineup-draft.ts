@@ -1,4 +1,6 @@
-import type { Side } from "@/sports/speedway/engine/v1";
+import type { Side, SquadRules } from "@/sports/speedway/engine/v1";
+
+export type JuniorRule = SquadRules["juniors"];
 
 export type LineupDraft = {
   /** slot (1-8) -> riderId, only before the first heat */
@@ -7,7 +9,13 @@ export type LineupDraft = {
   substitutions?: Record<number, Record<number, { riderId: string; kind: "normal" | "tactic" }>>;
 };
 
-export function isJuniorSlot(slotIndex: number): boolean {
+/**
+ * Is the slot (0-based) for juniors only? "slots": slots 6-8 (club league). "only": every slot (Nation Junior).
+ * "none": no junior rule (Nation League).
+ */
+export function isJuniorSlot(slotIndex: number, rule: JuniorRule = "slots"): boolean {
+  if (rule === "none") return false;
+  if (rule === "only") return true;
   return slotIndex >= 5 && slotIndex <= 7;
 }
 
@@ -20,6 +28,7 @@ export function isJuniorRider(rider?: { age?: number; role?: string } | null): b
 export function validateSquad(
   squad: string[],
   riders: Map<string, { age?: number; role?: string }>,
+  rule: JuniorRule = "slots",
 ): { ok: true } | { ok: false; reason: string } {
   const seen = new Set<string>();
 
@@ -31,10 +40,16 @@ export function validateSquad(
     }
     seen.add(riderId);
 
-    if (isJuniorSlot(slotIndex)) {
+    if (isJuniorSlot(slotIndex, rule)) {
       const rider = riders.get(riderId);
       if (!rider || !isJuniorRider(rider)) {
-        return { ok: false, reason: "Only junior riders can fill slots 6-8" };
+        return {
+          ok: false,
+          reason:
+            rule === "only"
+              ? "Only junior riders can play in this competition"
+              : "Only junior riders can fill slots 6-8",
+        };
       }
     }
   }
@@ -47,6 +62,7 @@ export function changeRider(
   slotIndex: number,
   riderId: string,
   riders: Map<string, { age?: number; role?: string }>,
+  rule: JuniorRule = "slots",
 ): { ok: true; squad: string[] } | { ok: false; reason: string } {
   const next = [...squad];
   const current = next[slotIndex];
@@ -59,7 +75,7 @@ export function changeRider(
     next[slotIndex] = riderId;
   }
 
-  const validation = validateSquad(next, riders);
+  const validation = validateSquad(next, riders, rule);
   if (!validation.ok) return { ok: false, reason: validation.reason };
   return { ok: true, squad: next };
 }

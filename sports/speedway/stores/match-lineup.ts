@@ -86,7 +86,7 @@ export function isDraftDirty(
 
   for (const side of ["home", "away"] as const) {
     const savedIds = saved[side].map((r) => r.id);
-    for (let slot = 1; slot <= 8; slot++) {
+    for (let slot = 1; slot <= saved[side].length; slot++) {
       const draftRider = draft[side]?.[slot]?.id ?? savedIds[slot - 1];
       if (draftRider !== savedIds[slot - 1]) return true;
     }
@@ -107,7 +107,7 @@ export function draftSquadsForMatch(
   const draft = matchDraftState(state, matchId);
 
   for (const side of ["home", "away"] as const) {
-    for (let slot = 1; slot <= 8; slot++) {
+    for (let slot = 1; slot <= saved[side].length; slot++) {
       const rider = draft[side]?.[slot];
       if (rider) next[side][slot - 1] = rider.id;
     }
