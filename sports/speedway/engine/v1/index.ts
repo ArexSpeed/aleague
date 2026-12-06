@@ -49,3 +49,7 @@ export type {
   Weather,
 } from "./types";
 export { rollDayForm } from "./day-form";
+export { planCoachMoves, applyCoachMoves, finishMatchWithCoach } from "./coach";
+export type { CoachMove } from "./coach";
+export { DEFAULT_COACH } from "./coach-config";
+export type { CoachProfile } from "./coach-config";

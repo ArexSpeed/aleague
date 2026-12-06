@@ -1,4 +1,4 @@
-import { heatCount, type MatchFormat } from "./format";
+import { heatCount, type MatchFormat, type SubstitutionRules } from "./format";
 import { heatStarts, matchScore, riderOf, type MatchSetup, type PlayedHeat } from "./match";
 import type { Substitution } from "./types";
 
@@ -13,7 +13,7 @@ const normalSubstituteError = (slots: readonly number[]) =>
     : `Only slots ${slots.join(", ")} can be a normal substitute`;
 
 /** The setup with the substitution of one gate replaced (null = removed). */
-function withSubstitution(
+export function withSubstitution(
   setup: MatchSetup,
   heat: number,
   gate: number,
@@ -32,7 +32,7 @@ const ridersOf = (setup: MatchSetup, played: PlayedHeat[], number: number): stri
     : heatStarts(setup, played, number).map((s) => riderOf(setup, s).id);
 
 /** Rode, or is planned to ride, as a tactical substitute. */
-function isTactical(setup: MatchSetup, played: PlayedHeat[], riderId: string): boolean {
+export function isTactical(setup: MatchSetup, played: PlayedHeat[], riderId: string): boolean {
   const planned = Object.values(setup.substitutions ?? {}).some((byGate) =>
     Object.values(byGate).some((s) => s.kind === "tactic" && s.rider.id === riderId),
   );
@@ -42,6 +42,32 @@ function isTactical(setup: MatchSetup, played: PlayedHeat[], riderId: string): b
       heat.riders.some((r) => r.riderId === riderId && r.substitution === "tactic"),
     )
   );
+}
+
+/** In how many heats the rider rides (or is planned to ride) in this setup. */
+export function ridesOf(
+  setup: MatchSetup,
+  played: PlayedHeat[],
+  total: number,
+  riderId: string,
+): number {
+  return Array.from({ length: total }, (_, i) => ridersOf(setup, played, i + 1)).filter((ids) =>
+    ids.includes(riderId),
+  ).length;
+}
+
+/** The most heats a rider may ride: the reserve has his own limit, a tactical rider one more than the rest. */
+export function heatLimit(
+  rules: SubstitutionRules,
+  setup: MatchSetup,
+  played: PlayedHeat[],
+  riderId: string,
+  slot: number,
+): number {
+  if (slot === rules.reserveSlot) return rules.reserveMaxHeats;
+  return isTactical(setup, played, riderId)
+    ? rules.maxHeatsPerRiderWithTactical
+    : rules.maxHeatsPerRider;
 }
 
 /**
@@ -72,10 +98,12 @@ export function validateSubstitution(
   const base = withSubstitution({ ...setup, format }, heatNumber, gate, null);
   const planned = heatStarts(base, played, heatNumber)[gate - 1]!;
   const squad = planned.side === "home" ? base.home : base.away;
-  const regular = rules.reserveSlot - 1;
+  const lastTactical = Math.max(...format.tacticalSlots);
   const rider = substitution.rider;
 
-  if (planned.slot > regular) return fail(`Only riders 1-${regular} can be replaced`);
+  if (!format.tacticalSlots.includes(planned.slot)) {
+    return fail(`Only riders 1-${lastTactical} can be replaced`);
+  }
   if (squad[planned.slot - 1]!.id === rider.id) return fail("A rider cannot replace himself");
 
   const slot = squad.findIndex((r) => r.id === rider.id) + 1; // 0 = not in this squad
@@ -83,8 +111,8 @@ export function validateSubstitution(
     if (!format.normalSubstituteSlots.includes(slot)) {
       return fail(normalSubstituteError(format.normalSubstituteSlots));
     }
-  } else if (slot < 1 || slot > regular) {
-    return fail(`Tactical substitute must be one of riders 1-${regular}`);
+  } else if (!format.tacticalSlots.includes(slot)) {
+    return fail(`Tactical substitute must be one of riders 1-${lastTactical}`);
   }
 
   const next = withSubstitution(base, heatNumber, gate, substitution);
@@ -105,17 +133,14 @@ export function validateSubstitution(
     }
   }
 
-  const rides = Array.from({ length: total }, (_, i) => ridersOf(next, played, i + 1)).filter(
-    (ids) => ids.includes(rider.id),
-  ).length;
-  if (slot === rules.reserveSlot) {
-    if (rides > rules.reserveMaxHeats)
-      return fail(`Reserve can ride at most ${rules.reserveMaxHeats} heats`);
-  } else {
-    const limit = isTactical(next, played, rider.id)
-      ? rules.maxHeatsPerRiderWithTactical
-      : rules.maxHeatsPerRider;
-    if (rides > limit) return fail(`Rider can ride at most ${limit} heats`);
+  const rides = ridesOf(next, played, total, rider.id);
+  const limit = heatLimit(rules, next, played, rider.id, slot);
+  if (rides > limit) {
+    return fail(
+      slot === rules.reserveSlot
+        ? `Reserve can ride at most ${limit} heats`
+        : `Rider can ride at most ${limit} heats`,
+    );
   }
 
   return { ok: true };

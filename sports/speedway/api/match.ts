@@ -246,9 +246,7 @@ export async function getMatch(id: string): Promise<Match | null> {
     rules: {
       juniors: squadRulesOf(fixture.competitionId).juniors,
       normalSubstituteSlots: [...format.normalSubstituteSlots],
-      tacticalSlots: format.substitutions
-        ? Array.from({ length: format.substitutions.reserveSlot - 1 }, (_, i) => i + 1)
-        : null,
+      tacticalSlots: format.substitutions ? [...format.tacticalSlots] : null,
     },
   });
 }

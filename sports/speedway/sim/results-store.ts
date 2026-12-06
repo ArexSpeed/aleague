@@ -24,7 +24,10 @@ export type StoredMatch = {
   squads: { home: string[]; away: string[] };
   /** Heats played so far, in order. 15 = the match is finished. */
   heats: PlayedHeat[];
-  substitutions?: Record<number, Record<number, { riderId: string; kind: "normal" | "tactic" }>>;
+  substitutions?: Record<
+    number,
+    Record<number, { riderId: string; kind: "normal" | "tactic"; auto?: boolean }>
+  >;
 };
 
 /** What the table holds for a fixture. No row = `{ attempt: 0, data: null }`. */

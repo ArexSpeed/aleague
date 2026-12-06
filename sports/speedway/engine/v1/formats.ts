@@ -105,6 +105,7 @@ export const CLASSIC_15: MatchFormat = {
     tacticalPointsMultiplier: 1,
   },
   normalSubstituteSlots: [6, 7, 8],
+  tacticalSlots: [1, 2, 3, 4, 5, 6, 7, 8],
 };
 
 /**
@@ -174,6 +175,7 @@ export const NATION_LEAGUE: MatchFormat = {
     tacticalPointsMultiplier: 1,
   },
   normalSubstituteSlots: [7],
+  tacticalSlots: [1, 2, 3, 4, 5, 6],
 };
 
 export const DEFAULT_FORMAT_ID = CLASSIC_15.id;

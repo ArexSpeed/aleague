@@ -81,6 +81,7 @@ assert.deepEqual(
   "classic-15 substitution rules",
 );
 assert.deepEqual([...CLASSIC_15.normalSubstituteSlots], [6, 7, 8], "normal substitute slots");
+assert.deepEqual([...CLASSIC_15.tacticalSlots], [1, 2, 3, 4, 5, 6, 7, 8], "tactical slots");
 
 // ---------- Playing heats by hand ----------
 
@@ -143,11 +144,7 @@ const leads = (side: Side): [Side, Margin][] => [
 {
   const setup = setupOf();
   reject(check(setup, [], 1, 1, H(3), "tactic"), DEFICIT, "no deficit at 0:0");
-  reject(
-    check(setup, [], 1, 1, H(8), "tactic"),
-    "Tactical substitute must be one of riders 1-7",
-    "the reserve cannot be tactical",
-  );
+  reject(check(setup, [], 1, 1, H(8), "tactic"), DEFICIT, "slot 8 is checked for the deficit too");
 
   const one = ride(setup, [["away", "5:1"]]);
   reject(check(setup, one, 2, 1, H(1), "tactic"), DEFICIT, "4 points is not enough");
@@ -155,6 +152,7 @@ const leads = (side: Side): [Side, Margin][] => [
   const two = ride(setup, leads("away"));
   accept(check(setup, two, 3, 1, H(1), "tactic"), "exactly 6 points is enough");
   accept(check(setup, two, 3, 1, H(7), "tactic"), "a junior can be tactical too");
+  accept(check(setup, two, 3, 1, H(8), "tactic"), "the junior 8 can be tactical too");
   reject(
     check(setup, two, 4, 1, H(1), "tactic"),
     "Tactical substitution can be set only for the next heat",
@@ -165,6 +163,25 @@ const leads = (side: Side): [Side, Margin][] => [
   const awayTrails = ride(setup, leads("home"));
   accept(check(setup, awayTrails, 3, 3, A(1), "tactic"), "away trails by 6");
   reject(check(setup, awayTrails, 3, 1, H(1), "tactic"), DEFICIT, "the leader cannot");
+}
+
+// ---------- Tactical substitution: a junior for a junior, two at once ----------
+
+{
+  const setup = setupOf();
+  const three = ride(setup, [...leads("away"), ["away", "5:1"]]);
+  // Heat 4: home gate 2 is the junior H7.
+  accept(check(setup, three, 4, 2, H(8), "tactic"), "a junior comes in for a junior");
+
+  // The double tactic: both home gates of heat 3 in one go.
+  const two = ride(setup, leads("away"));
+  const first = setupOf({ 3: { 1: sub("tactic", H(8)) } });
+  accept(check(first, two, 3, 2, H(7), "tactic"), "the second tactical rider of the heat");
+  reject(
+    check(first, two, 3, 2, H(8), "tactic"),
+    "Rider already rides in this heat",
+    "the same rider cannot take both gates",
+  );
 }
 
 // ---------- Tactical substitution: once per rider ----------

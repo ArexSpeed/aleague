@@ -62,6 +62,11 @@ export type MatchFormat = {
   substitutions: SubstitutionRules | null;
   /** Slots (1-based) that can come in as a normal substitute. Club league: the juniors 6-8. Nation League: the reserve. */
   normalSubstituteSlots: readonly number[];
+  /**
+   * Slots (1-based) that can be replaced and that can come in as a tactical substitute.
+   * Club league: 1-8 (a junior can be tactical, also for a junior). Nation League: 1-6, not the reserve.
+   */
+  tacticalSlots: readonly number[];
 };
 
 export const heatCount = (format: MatchFormat) => format.heats.length;
