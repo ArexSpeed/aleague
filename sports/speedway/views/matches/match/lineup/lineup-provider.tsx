@@ -39,12 +39,15 @@ export function LineupProvider({
   teams,
   roster,
   rules,
+  canEditRatings = false,
   children,
 }: {
   matchId: string;
   teams: Record<Side, { name: string; subName: string }>;
   roster: Record<Side, MatchRider[]>;
   rules?: Match["rules"];
+  /** Test tool: the skills of a rider can be edited. */
+  canEditRatings?: boolean;
   children: ReactNode;
 }) {
   const [slot, setSlot] = useState<Slot | null>(null);
@@ -62,6 +65,7 @@ export function LineupProvider({
         teams={teams}
         roster={roster}
         rules={rules}
+        canEditRatings={canEditRatings && editLineup}
         slot={slot}
         onClose={() => setSlot(null)}
       />

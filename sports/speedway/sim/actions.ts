@@ -7,7 +7,15 @@ import { finishMatch, MATCH_HEATS, playNextHeat, setNextHeat } from "@/sports/sp
 import { resolveLeagueIds } from "@/sports/speedway/api/league";
 import type { Side } from "@/sports/speedway/types/match";
 import type { LineupDraft } from "./lineup-draft";
-import { clubsOfMatch, FIXTURE_BY_ID, newStoredMatch, participantRiders, setupOf } from "./match-setup";
+import {
+  clubsOfMatch,
+  FIXTURE_BY_ID,
+  newStoredMatch,
+  participantRiders,
+  RIDER_BY_ID,
+  setupOf,
+} from "./match-setup";
+import { riderRatingsSchema, type RiderRatings } from "@/sports/speedway/types/rider-ratings";
 import { squadRulesOf } from "./match-format";
 import { isNationCompetition } from "./participants";
 import { applySubstitutions } from "./substitution-draft";
@@ -163,6 +171,31 @@ export async function saveLineupAction(
       error: error instanceof Error ? error.message : "Could not save the lineup",
     };
   }
+}
+
+/**
+ * Sets the skills and the form of one rider for this match (test tool). Heats already ridden stay as they
+ * are, the next ones use the new values. The coach sees them too, like any other rider's skills.
+ */
+export async function saveRiderRatingsAction(
+  fixtureId: string,
+  riderId: string,
+  ratings: RiderRatings,
+): Promise<ActionResult> {
+  guard();
+  const blocked = locked(fixtureId, "editLineup");
+  if (blocked) return blocked;
+  if (!RIDER_BY_ID.has(riderId)) return { ok: false, error: "Unknown rider" };
+  const parsed = riderRatingsSchema.safeParse(ratings);
+  if (!parsed.success) return { ok: false, error: "Skills must be whole numbers from 30 to 100" };
+
+  const opened = await openMatch(fixtureId);
+  if (!opened.ok) return opened;
+  const { match } = opened;
+  match.riderOverrides = { ...match.riderOverrides, [riderId]: parsed.data };
+  await saveMatch(match);
+  refresh();
+  return { ok: true };
 }
 
 /** Start: run the next heat of the match. */

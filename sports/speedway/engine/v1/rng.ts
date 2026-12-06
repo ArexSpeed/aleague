@@ -16,4 +16,12 @@ export function createRng(seed: string): Rng {
   };
 }
 
-export const between = (rng: Rng, min: number, max: number) => min + rng() * (max - min);
+/**
+ * A value spread evenly around the middle of [min, max]. `scale` widens (above 1) or narrows (below 1)
+ * only the spread: the middle stays where it is.
+ */
+export const scatter = (rng: Rng, min: number, max: number, scale = 1) => {
+  const middle = (min + max) / 2;
+  const halfWidth = ((max - min) / 2) * scale;
+  return middle + (rng() * 2 - 1) * halfWidth;
+};

@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { MasterDetail } from "@/components/layout/master-detail";
 import { getMatch } from "@/sports/speedway/api/match";
 import { parseIndividualFixtureId } from "@/sports/speedway/sim/individual/fixtures";
+import { matchCapabilities } from "@/sports/speedway/sim/match-capabilities";
+import { isSimEnabled } from "@/sports/speedway/sim/sim-config";
 import type { MatchViewProps } from "@/sports/types";
 import { IndividualTournamentPage } from "../individual-tournament/tournament-page";
 import { MatchAside } from "./aside/match-aside";
@@ -38,6 +40,7 @@ async function MatchContent({ sport, matchId, basePath, searchParams }: MatchVie
       }}
       roster={match.roster}
       rules={match.rules}
+      canEditRatings={isSimEnabled() && matchCapabilities(match.id).editLineup}
     >
       <MasterDetail
         scrollMaster={false}

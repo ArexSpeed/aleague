@@ -13,7 +13,7 @@ import type {
   SubstitutionKind,
 } from "./types";
 
-export const ENGINE_VERSION = "v1";
+export const ENGINE_VERSION = "v1.1";
 /** Heats of the classic (club league) format, kept for compatibility. Other formats: `heatCount(format)`. */
 export const MATCH_HEATS = heatCount(CLASSIC_15);
 export const POINTS_BY_POSITION = [3, 2, 1, 0];

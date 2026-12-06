@@ -1,4 +1,4 @@
-import { heatCount, type MatchFormat } from "./format";
+import { heatCount, type MatchFormat, type SubstitutionRules } from "./format";
 import { heatStarts, matchScore, riderOf, type MatchSetup, type PlayedHeat } from "./match";
 import type { Substitution } from "./types";
 
@@ -6,8 +6,14 @@ export type SubstitutionCheck = { ok: true } | { ok: false; error: string };
 
 const fail = (error: string): SubstitutionCheck => ({ ok: false, error });
 
+/** Nation League has one reserve, the club league the juniors 6-8. */
+const normalSubstituteError = (slots: readonly number[]) =>
+  slots.length === 1
+    ? "Only the reserve can be a normal substitute"
+    : `Only slots ${slots.join(", ")} can be a normal substitute`;
+
 /** The setup with the substitution of one gate replaced (null = removed). */
-function withSubstitution(
+export function withSubstitution(
   setup: MatchSetup,
   heat: number,
   gate: number,
@@ -26,14 +32,42 @@ const ridersOf = (setup: MatchSetup, played: PlayedHeat[], number: number): stri
     : heatStarts(setup, played, number).map((s) => riderOf(setup, s).id);
 
 /** Rode, or is planned to ride, as a tactical substitute. */
-function isTactical(setup: MatchSetup, played: PlayedHeat[], riderId: string): boolean {
+export function isTactical(setup: MatchSetup, played: PlayedHeat[], riderId: string): boolean {
   const planned = Object.values(setup.substitutions ?? {}).some((byGate) =>
     Object.values(byGate).some((s) => s.kind === "tactic" && s.rider.id === riderId),
   );
   return (
     planned ||
-    played.some((heat) => heat.riders.some((r) => r.riderId === riderId && r.substitution === "tactic"))
+    played.some((heat) =>
+      heat.riders.some((r) => r.riderId === riderId && r.substitution === "tactic"),
+    )
   );
+}
+
+/** In how many heats the rider rides (or is planned to ride) in this setup. */
+export function ridesOf(
+  setup: MatchSetup,
+  played: PlayedHeat[],
+  total: number,
+  riderId: string,
+): number {
+  return Array.from({ length: total }, (_, i) => ridersOf(setup, played, i + 1)).filter((ids) =>
+    ids.includes(riderId),
+  ).length;
+}
+
+/** The most heats a rider may ride: the reserve has his own limit, a tactical rider one more than the rest. */
+export function heatLimit(
+  rules: SubstitutionRules,
+  setup: MatchSetup,
+  played: PlayedHeat[],
+  riderId: string,
+  slot: number,
+): number {
+  if (slot === rules.reserveSlot) return rules.reserveMaxHeats;
+  return isTactical(setup, played, riderId)
+    ? rules.maxHeatsPerRiderWithTactical
+    : rules.maxHeatsPerRider;
 }
 
 /**
@@ -64,21 +98,26 @@ export function validateSubstitution(
   const base = withSubstitution({ ...setup, format }, heatNumber, gate, null);
   const planned = heatStarts(base, played, heatNumber)[gate - 1]!;
   const squad = planned.side === "home" ? base.home : base.away;
-  const regular = rules.reserveSlot - 1;
+  const lastTactical = Math.max(...format.tacticalSlots);
   const rider = substitution.rider;
 
-  if (planned.slot > regular) return fail(`Only riders 1-${regular} can be replaced`);
+  if (!format.tacticalSlots.includes(planned.slot)) {
+    return fail(`Only riders 1-${lastTactical} can be replaced`);
+  }
   if (squad[planned.slot - 1]!.id === rider.id) return fail("A rider cannot replace himself");
 
   const slot = squad.findIndex((r) => r.id === rider.id) + 1; // 0 = not in this squad
   if (substitution.kind === "normal") {
-    if (slot !== rules.reserveSlot) return fail("Only the reserve can be a normal substitute");
-  } else if (slot < 1 || slot > regular) {
-    return fail(`Tactical substitute must be one of riders 1-${regular}`);
+    if (!format.normalSubstituteSlots.includes(slot)) {
+      return fail(normalSubstituteError(format.normalSubstituteSlots));
+    }
+  } else if (!format.tacticalSlots.includes(slot)) {
+    return fail(`Tactical substitute must be one of riders 1-${lastTactical}`);
   }
 
   const next = withSubstitution(base, heatNumber, gate, substitution);
-  if (new Set(ridersOf(next, played, heatNumber)).size < 4) return fail("Rider already rides in this heat");
+  if (new Set(ridersOf(next, played, heatNumber)).size < 4)
+    return fail("Rider already rides in this heat");
 
   if (substitution.kind === "tactic") {
     if (heatNumber !== played.length + 1) {
@@ -94,16 +133,14 @@ export function validateSubstitution(
     }
   }
 
-  const rides = Array.from({ length: total }, (_, i) => ridersOf(next, played, i + 1)).filter((ids) =>
-    ids.includes(rider.id),
-  ).length;
-  if (slot === rules.reserveSlot) {
-    if (rides > rules.reserveMaxHeats) return fail(`Reserve can ride at most ${rules.reserveMaxHeats} heats`);
-  } else {
-    const limit = isTactical(next, played, rider.id)
-      ? rules.maxHeatsPerRiderWithTactical
-      : rules.maxHeatsPerRider;
-    if (rides > limit) return fail(`Rider can ride at most ${limit} heats`);
+  const rides = ridesOf(next, played, total, rider.id);
+  const limit = heatLimit(rules, next, played, rider.id, slot);
+  if (rides > limit) {
+    return fail(
+      slot === rules.reserveSlot
+        ? `Reserve can ride at most ${limit} heats`
+        : `Rider can ride at most ${limit} heats`,
+    );
   }
 
   return { ok: true };
@@ -113,7 +150,10 @@ export function validateSubstitution(
  * Points of every rider in his own score: a tactical substitute's points are multiplied by
  * `tacticalPointsMultiplier`. `matchScore` (the team's score) is not affected: it stays the sum of the heat points.
  */
-export function riderPoints(format: MatchFormat, heats: readonly PlayedHeat[]): Map<string, number> {
+export function riderPoints(
+  format: MatchFormat,
+  heats: readonly PlayedHeat[],
+): Map<string, number> {
   const multiplier = format.substitutions?.tacticalPointsMultiplier ?? 1;
   const points = new Map<string, number>();
   for (const heat of heats) {
