@@ -48,3 +48,4 @@ export type {
   Surface,
   Weather,
 } from "./types";
+export { rollDayForm } from "./day-form";

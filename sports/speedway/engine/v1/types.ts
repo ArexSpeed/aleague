@@ -7,6 +7,8 @@ export type EngineRider = Skills & {
   id: string;
   /** Current form in percent (100 = full base skills). */
   form: number;
+  /** Hidden form of the day in percent, set only by the engine's callers for one match (missing = 100). */
+  dayForm?: number;
 };
 
 export type Surface = "soft" | "medium" | "hard";

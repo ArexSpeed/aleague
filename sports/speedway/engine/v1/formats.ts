@@ -96,7 +96,14 @@ export const CLASSIC_15: MatchFormat = {
   },
   /** Slots 1-8: away 1-8, home 9-16. */
   shirtNumber: (side, slot) => (side === "home" ? 9 : 1) + slot - 1,
-  substitutions: null,
+  substitutions: {
+    reserveSlot: 8,
+    reserveMaxHeats: 5,
+    tactical: { trailingBy: 6, oncePerRider: true },
+    maxHeatsPerRider: 5,
+    maxHeatsPerRiderWithTactical: 6,
+    tacticalPointsMultiplier: 1,
+  },
   normalSubstituteSlots: [6, 7, 8],
 };
 

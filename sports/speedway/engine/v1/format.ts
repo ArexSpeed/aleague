@@ -24,7 +24,10 @@ export type NominatedRule = "league-overall" | "nation-ranking";
 
 /** Rules of changing riders. */
 export type SubstitutionRules = {
-  /** Slot of the reserve rider (7). Riders in slots 1..reserveSlot-1 are the regular ones. */
+  /**
+   * Slot of the pure reserve, who never rides a regular heat (Nation League 7, club league 8).
+   * Riders in slots 1..reserveSlot-1 are the regular ones and can be replaced or come in as tactical.
+   */
   reserveSlot: number;
   /** The reserve may ride at most this many heats. */
   reserveMaxHeats: number;
@@ -55,7 +58,7 @@ export type MatchFormat = {
   };
   /** Number printed on the shirt of a slot. A label for the UI, the engine only knows slots. */
   shirtNumber: (side: Side, slot: number) => number;
-  /** null = the format does not validate substitutions (club league: they are only saved, as before). */
+  /** null = the format does not validate substitutions, they are only saved (no format uses this now). */
   substitutions: SubstitutionRules | null;
   /** Slots (1-based) that can come in as a normal substitute. Club league: the juniors 6-8. Nation League: the reserve. */
   normalSubstituteSlots: readonly number[];

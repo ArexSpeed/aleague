@@ -3,6 +3,7 @@ import {
   createRng,
   ENGINE_VERSION,
   pickSquad,
+  rollDayForm,
   rollWeather,
   surfaceOf,
   type EngineRider,
@@ -45,8 +46,14 @@ export function participantRiders(competitionId: string, ref: string) {
 export type NationSquads = Record<string, readonly string[]>;
 
 /** The 10 riders a nation fields in a competition: its saved squad, otherwise the automatic pick. */
-export const nationSquadRiders = (competitionId: string, code: string, nationSquads?: NationSquads) =>
-  (nationSquads?.[code] ?? autoPickSquad(code, squadKindOf(competitionId))).map((id) => RIDER_BY_ID.get(id)!);
+export const nationSquadRiders = (
+  competitionId: string,
+  code: string,
+  nationSquads?: NationSquads,
+) =>
+  (nationSquads?.[code] ?? autoPickSquad(code, squadKindOf(competitionId))).map((id) =>
+    RIDER_BY_ID.get(id)!,
+  );
 
 /**
  * Default squad: rider ids by slot. The size and the junior rule come from the competition's match format.
@@ -68,7 +75,9 @@ export function defaultSquadIds(competitionId: string, ref: string, nationSquads
 export type MatchClubs = { homeId: string; awayId: string };
 
 /** The clubs of a stored match: the ones fixed at its start (cup), otherwise the fixture's own. */
-export function clubsOfMatch(stored: Pick<StoredMatch, "fixtureId" | "homeId" | "awayId">): MatchClubs {
+export function clubsOfMatch(
+  stored: Pick<StoredMatch, "fixtureId" | "homeId" | "awayId">,
+): MatchClubs {
   if (stored.homeId && stored.awayId) return { homeId: stored.homeId, awayId: stored.awayId };
   const fixture = FIXTURE_BY_ID.get(stored.fixtureId);
   if (!fixture) throw new Error(`Unknown fixture ${stored.fixtureId}`);
@@ -88,7 +97,8 @@ export function newStoredMatch(
   // Cup fixtures have no clubs of their own: the draw gives them, and the match keeps them.
   const fromDraw = !fixture.homeId || !fixture.awayId;
   const { homeId, awayId } = drawn ?? { homeId: fixture.homeId, awayId: fixture.awayId };
-  if (!homeId || !awayId) throw new Error(`Fixture ${fixtureId} has no participants yet (waiting for the draw)`);
+  if (!homeId || !awayId)
+    throw new Error(`Fixture ${fixtureId} has no participants yet (waiting for the draw)`);
 
   const seed = attempt === 0 ? fixtureId : `${fixtureId}:${attempt}`;
   return {
@@ -113,7 +123,12 @@ export function setupOf(stored: StoredMatch): MatchSetup {
   const host = participantOf(fixture.competitionId, clubsOfMatch(stored).homeId);
   if (!host) throw new Error(`Unknown home participant in ${stored.fixtureId}`);
   const stadium = host.stadium;
-  const riders = (ids: string[]) => ids.map((id) => toEngineRider(RIDER_BY_ID.get(id)!));
+  // The form of the day is hidden: only the engine reads it, it never reaches the API or the UI.
+  const withDayForm = (rider: SeasonRider): EngineRider => ({
+    ...toEngineRider(rider),
+    dayForm: rollDayForm(stored.seed, rider.id),
+  });
+  const riders = (ids: string[]) => ids.map((id) => withDayForm(RIDER_BY_ID.get(id)!));
 
   return {
     seed: stored.seed,
@@ -132,7 +147,7 @@ export function setupOf(stored: StoredMatch): MatchSetup {
         Object.fromEntries(
           Object.entries(byGate).map(([gate, s]) => [
             gate,
-            { kind: s.kind, rider: toEngineRider(RIDER_BY_ID.get(s.riderId)!) },
+            { kind: s.kind, rider: withDayForm(RIDER_BY_ID.get(s.riderId)!) },
           ]),
         ),
       ]),
