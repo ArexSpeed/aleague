@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { connection } from "next/server";
 
 import type { PlayedHeat, Weather } from "@/sports/speedway/engine/v1";
+import type { RiderRatings } from "@/sports/speedway/types/rider-ratings";
 
 /**
  * Match results of the test version, kept in one Supabase table: `sim_matches`,
@@ -24,6 +25,8 @@ export type StoredMatch = {
   squads: { home: string[]; away: string[] };
   /** Heats played so far, in order. 15 = the match is finished. */
   heats: PlayedHeat[];
+  /** Skills and form set by hand for this match (test tool). They replace the season values of that rider. */
+  riderOverrides?: Record<string, RiderRatings>;
   substitutions?: Record<
     number,
     Record<number, { riderId: string; kind: "normal" | "tactic"; auto?: boolean }>

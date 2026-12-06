@@ -126,6 +126,7 @@ export function setupOf(stored: StoredMatch): MatchSetup {
   // The form of the day is hidden: only the engine reads it, it never reaches the API or the UI.
   const withDayForm = (rider: SeasonRider): EngineRider => ({
     ...toEngineRider(rider),
+    ...stored.riderOverrides?.[rider.id],
     dayForm: rollDayForm(stored.seed, rider.id),
   });
   const riders = (ids: string[]) => ids.map((id) => withDayForm(RIDER_BY_ID.get(id)!));

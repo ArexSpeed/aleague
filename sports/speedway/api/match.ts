@@ -46,13 +46,31 @@ const WEATHER: Record<Weather, Match["stadium"]["weather"]> = {
 const roleOf = (age: number, number: number) =>
   age <= 19 ? "Junior U19" : age <= 21 ? "Junior U21" : number === 1 ? "Senior • Leader" : "Senior";
 
+/** Heats and points (a bonus counts, like in the Stats tables) of a rider in this match. */
+function matchTally(stored: StoredMatch, riderId: string) {
+  let heats = 0;
+  let points = 0;
+  for (const heat of stored.heats) {
+    for (const r of heat.riders) {
+      if (r.riderId !== riderId) continue;
+      heats += 1;
+      points += r.points + (r.bonus ? 1 : 0);
+    }
+  }
+  return { heats, points };
+}
+
 function toMatchRider(
-  rider: SeasonRider,
+  season: SeasonRider,
   side: Side,
   index: number,
   stats: Map<string, RiderStats>,
   format: MatchFormat,
+  stored: StoredMatch,
 ): MatchRider {
+  // Skills set by hand for this match replace the season ones (sim/results-store.ts).
+  const rider = { ...season, ...stored.riderOverrides?.[season.id] };
+  const tally = matchTally(stored, rider.id);
   return {
     id: rider.id,
     number: format.shirtNumber(side, index + 1),
@@ -68,6 +86,7 @@ function toMatchRider(
       condition: rider.condition,
     },
     form: rider.form,
+    ...(tally.heats > 0 ? { matchHeats: tally.heats, matchPoints: tally.points } : {}),
   };
 }
 
@@ -82,6 +101,7 @@ function rosterOf(
   side: Side,
   stats: Map<string, RiderStats>,
   format: MatchFormat,
+  stored: StoredMatch,
   nationSquad: readonly string[] = [],
 ): MatchRider[] {
   const inNationSquad = new Set(nationSquad);
@@ -93,7 +113,7 @@ function rosterOf(
         overall(toEngineRider(b)) - overall(toEngineRider(a)),
     );
   return [...squadIds.map((id) => RIDER_BY_ID.get(id)!), ...rest].map((r, i) =>
-    toMatchRider(r, side, i, stats, format),
+    toMatchRider(r, side, i, stats, format, stored),
   );
 }
 
@@ -197,6 +217,7 @@ export async function getMatch(id: string): Promise<Match | null> {
       "home",
       stats,
       format,
+      stored,
       nationSquads[fixture.homeId],
     ),
     away: rosterOf(
@@ -206,6 +227,7 @@ export async function getMatch(id: string): Promise<Match | null> {
       "away",
       stats,
       format,
+      stored,
       nationSquads[fixture.awayId],
     ),
   };

@@ -33,6 +33,9 @@ export const matchRiderSchema = z.object({
   }),
   /** Current form in percent. */
   form: z.number(),
+  /** Heats and points (a bonus counts) of this rider in this match so far. Missing before his first heat. */
+  matchHeats: z.number().optional(),
+  matchPoints: z.number().optional(),
 });
 
 export const heatRiderSchema = z.object({
