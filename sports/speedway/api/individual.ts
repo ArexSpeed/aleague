@@ -346,10 +346,15 @@ export type TournamentHeatView = {
 
 export type TournamentStandingView = TournamentStanding & { firstName: string; lastName: string };
 
+/** Riders that ride a stage together, e.g. one semi-final ("Final", "Semi-final 1", ...). */
+export type TournamentGroup = { label: string; riderIds: string[] };
+
 export type IndividualTournamentData = {
   id: string;
+  /** country = a national cycle tournament, gp = a Grand Prix round, gpe = the GP qualifier. */
+  competition: "country" | "gp" | "gpe";
   nation: { code: string; name: string };
-  /** Lower case, like the `country` filter. */
+  /** Lower case, like the `country` filter. For GP and GPE the filter value "gp" / "gpe". */
   country: string;
   division: IndividualDivision;
   tournament: number;
@@ -365,6 +370,8 @@ export type IndividualTournamentData = {
   regularDone: boolean;
   /** After the regular round: who rides the final directly and who the semi-final (ids). */
   qualified: { direct: string[]; semifinal: string[] };
+  /** Same information as a list of stages, for formats with more than one semi-final. */
+  groups: TournamentGroup[];
   weather: Weather;
   track: { trackLength: number; surface: Surface };
   /** By start number. */
@@ -376,7 +383,7 @@ export type IndividualTournamentData = {
   complete: boolean;
 };
 
-function personOf(riderId: string): TournamentPerson {
+export function personOf(riderId: string): TournamentPerson {
   const rider = RIDER_BY_ID.get(riderId);
   if (!rider) throw new Error(`Unknown rider ${riderId}`);
   return {
@@ -489,6 +496,7 @@ export async function getIndividualTournament(
 
   return {
     id,
+    competition: "country",
     nation: { code: nation.code, name: nation.name },
     country,
     division,
@@ -506,6 +514,10 @@ export async function getIndividualTournament(
     started: heatsPlayed > 0,
     regularDone: progress.regularDone,
     qualified: { direct: progress.direct, semifinal: progress.semifinal },
+    groups: [
+      { label: "Final", riderIds: progress.direct },
+      { label: "Semi-final", riderIds: progress.semifinal },
+    ],
     weather: stored.weather,
     track: { ...INDIVIDUAL_16.conditions },
     riders: stored.startOrder.map((riderId, i) => ({ ...personOf(riderId), startNumber: i + 1 })),
@@ -517,4 +529,25 @@ export async function getIndividualTournament(
     })),
     complete: result.complete,
   };
+}
+
+// --- For the Grand Prix -----------------------------------------------------------------------
+
+/**
+ * Final order of a national cycle (best first) and whether every tournament of it is finished.
+ * The Grand Prix takes the champion (1st) and the GPE riders (2nd, 3rd) from here.
+ */
+export async function getCycleStanding(
+  country: string,
+  division: IndividualDivision,
+  options: { requireComplete?: boolean } = {},
+): Promise<{ complete: boolean; riderIds: string[] }> {
+  const { tournaments } = await readCycleData(country, division);
+  const complete = Array.from({ length: DEFINITION.tournaments }, (_, i) =>
+    tournaments.get(i + 1),
+  ).every((tournament) => tournament && tournament.heats.length >= INDIVIDUAL_16.heatsTotal);
+  if (!complete && options.requireComplete) return { complete, riderIds: [] };
+
+  const table = await getIndividualTable(country, division);
+  return { complete, riderIds: table.rows.map((row) => row.riderId) };
 }

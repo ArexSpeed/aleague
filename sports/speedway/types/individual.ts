@@ -8,6 +8,19 @@ export const INDIVIDUAL_DIVISIONS = ["junior", "open"] as const;
 export const individualDivisionSchema = z.enum(INDIVIDUAL_DIVISIONS);
 export type IndividualDivision = z.infer<typeof individualDivisionSchema>;
 
+/** Heat points and which stages count: shared by the country cycle and the Grand Prix. */
+export const individualScoringSchema = z.object({
+  /** Points for places 1-4 in every heat: regular, semi-final and final. */
+  heatPoints: z.tuple([
+    z.number().int().nonnegative(),
+    z.number().int().nonnegative(),
+    z.number().int().nonnegative(),
+    z.number().int().nonnegative(),
+  ]),
+  /** Which stages add to the tournament points (the semi-final does not, like in SEC). */
+  counts: z.object({ regular: z.boolean(), semifinal: z.boolean(), final: z.boolean() }),
+});
+
 /** Key of one cycle in `override`: "<nation code, lower case>-<division>", e.g. "ark-junior". */
 export const cycleKeySchema = z.string().regex(/^[a-z]{3}-(junior|open)$/);
 
@@ -45,17 +58,7 @@ export const individualDefinitionSchema = z
     override: z.record(cycleKeySchema, z.array(z.string().min(1))).default({}),
     /** Base seed; start numbers use `<seed>-<nation>-<division>-t<n>`, see `startNumberSeed`. */
     seed: z.string().min(1),
-    scoring: z.object({
-      /** Points for places 1-4 in every heat: regular, semi-final and final. */
-      heatPoints: z.tuple([
-        z.number().int().nonnegative(),
-        z.number().int().nonnegative(),
-        z.number().int().nonnegative(),
-        z.number().int().nonnegative(),
-      ]),
-      /** Which stages add to the tournament points (the semi-final does not, like in SEC). */
-      counts: z.object({ regular: z.boolean(), semifinal: z.boolean(), final: z.boolean() }),
-    }),
+    scoring: individualScoringSchema,
     notes: z.array(z.string()).default([]),
   })
   .superRefine((def, ctx) => {

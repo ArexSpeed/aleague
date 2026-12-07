@@ -23,7 +23,7 @@ function columnsFor(tournaments: number): Column<IndividualTableRow>[] {
 }
 
 export function IndividualTableView({ view, params }: { view: IndividualTableData; params: IndividualParams }) {
-  const columns = columnsFor(view.rows[0]?.perTournament.length ?? 3);
+  const columns = columnsFor(view.rows[0]?.perTournament.length ?? 0);
   const started = view.played.length > 0;
   const ageOf = new Map(view.cycle.riders.map((rider) => [rider.id, rider.age]));
 

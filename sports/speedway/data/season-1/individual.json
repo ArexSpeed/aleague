@@ -1,7 +1,7 @@
 {
   "id": "individual-country",
   "format": "individual-16",
-  "tournaments": 3,
+  "tournaments": 5,
   "ridersPerTournament": 16,
   "divisions": ["junior", "open"],
   "selection": {

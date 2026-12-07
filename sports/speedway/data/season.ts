@@ -8,11 +8,14 @@ import nationGamesJson from "./season-1/nation-games.json";
 import tournamentsJson from "./season-1/tournaments.json";
 import cupJson from "./season-1/cup.json";
 import individualJson from "./season-1/individual.json";
+import grandPrixJson from "./season-1/grand-prix.json";
 import regioJson from "./season-1/regio.json";
 import matchFormatsJson from "./season-1/match-formats.json";
 import { getFormat } from "../engine/v1/formats";
 import { cupDefinitionSchema } from "../types/cup";
 import { individualDefinitionSchema } from "../types/individual";
+import { grandPrixDefinitionSchema } from "../types/grand-prix";
+import { generateGrandPrixFixtures } from "../sim/grand-prix/ids";
 import { assertCupDefinition } from "../sim/cup/definition";
 import { assertIndividualDefinition } from "../sim/individual/definition";
 import { generateIndividualFixtures } from "../sim/individual/fixtures";
@@ -71,6 +74,10 @@ export const INDIVIDUAL_FIXTURES = generateIndividualFixtures(
   INDIVIDUAL_DEFINITION,
   NATIONS.map((nation) => nation.code),
 );
+
+/** Individual > GP and GPE: the season definition and its generated tournaments (no static file). */
+export const GRAND_PRIX_DEFINITION = grandPrixDefinitionSchema.parse(grandPrixJson);
+export const GRAND_PRIX_FIXTURES = generateGrandPrixFixtures(GRAND_PRIX_DEFINITION);
 
 /**
  * Regio: 8 groups of 6 clubs by region, four-team matches. Not part of MATCH_FIXTURES: those have two clubs

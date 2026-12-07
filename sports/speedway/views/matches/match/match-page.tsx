@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { MasterDetail } from "@/components/layout/master-detail";
 import { getMatch } from "@/sports/speedway/api/match";
 import { parseIndividualFixtureId } from "@/sports/speedway/sim/individual/fixtures";
+import { parseGrandPrixId } from "@/sports/speedway/sim/grand-prix/ids";
 import { matchCapabilities } from "@/sports/speedway/sim/match-capabilities";
 import { isSimEnabled } from "@/sports/speedway/sim/sim-config";
 import type { MatchViewProps } from "@/sports/types";
@@ -15,7 +16,7 @@ import { MatchView } from "./match-view";
 
 async function MatchContent({ sport, matchId, basePath, searchParams }: MatchViewProps) {
   // An individual tournament has no home and away: it has its own page (same route).
-  if (parseIndividualFixtureId(matchId)) {
+  if (parseIndividualFixtureId(matchId) || parseGrandPrixId(matchId)) {
     return (
       <IndividualTournamentPage
         sport={sport}

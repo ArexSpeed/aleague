@@ -57,6 +57,14 @@ export const COUNTRY_OPTIONS = [
   { id: "got", label: "GOT" },
 ] as const;
 
+/** Last filter line of Individual: the 8 national cycles, then the Grand Prix qualifier and the GP. */
+export const GRAND_PRIX_FIELDS = [
+  { id: "gpe", label: "GPE" },
+  { id: "gp", label: "GP" },
+] as const;
+
+export const INDIVIDUAL_FIELD_OPTIONS = [...COUNTRY_OPTIONS, ...GRAND_PRIX_FIELDS] as const;
+
 const leagueLines = (
   options: readonly CompetitionFilterOption[],
 ): readonly CompetitionFilterLine[] => [{ parameter: "group", label: "Group", options }];
@@ -100,6 +108,15 @@ export const COMPETITION_KINDS = [
     label: "Individual",
     lines: [
       {
+        parameter: "competition",
+        label: "Competition",
+        options: [
+          { id: "country", label: "Country" },
+          { id: "gpe", label: "GPE" },
+          { id: "gp", label: "GP" },
+        ],
+      },
+      {
         parameter: "division",
         label: "Division",
         dependsOn: "competition",
@@ -113,7 +130,7 @@ export const COMPETITION_KINDS = [
         parameter: "country",
         label: "Country",
         dependsOn: "competition",
-        options: COUNTRY_OPTIONS,
+        options: INDIVIDUAL_FIELD_OPTIONS,
         onlyWhen: "country",
       },
       {

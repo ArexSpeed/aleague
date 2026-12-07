@@ -9,23 +9,34 @@ import type {
   PlayedIndividualHeat,
   StoredTournament,
 } from "@/sports/speedway/types/individual";
-import { formatHeat, helmetOfGate, INDIVIDUAL_16, regularHeats, type HeatSource } from "./format";
+import {
+  formatHeat,
+  INDIVIDUAL_16,
+  regularHeats,
+  type HeatSource,
+  type IndividualFormat,
+} from "./format";
 import { qualify, rankRegular, type RegularRow } from "./tournament";
 
 type Played = Pick<StoredTournament, "heats">;
 
-/** The heat to ride next (heats are ridden in order), or null when the tournament is over. */
-export const nextHeatNumber = (stored: Played): number | null =>
-  stored.heats.length < INDIVIDUAL_16.heatsTotal ? stored.heats.length + 1 : null;
+export type IndividualRules = Pick<IndividualDefinition, "scoring">;
 
-export const isTournamentFinished = (stored: Played) => nextHeatNumber(stored) === null;
+/** The heat to ride next (heats are ridden in order), or null when the tournament is over. */
+export const nextHeatNumber = (
+  stored: Played,
+  format: IndividualFormat = INDIVIDUAL_16,
+): number | null => (stored.heats.length < format.heatsTotal ? stored.heats.length + 1 : null);
+
+export const isTournamentFinished = (stored: Played, format: IndividualFormat = INDIVIDUAL_16) =>
+  nextHeatNumber(stored, format) === null;
 
 /** All regular heats are ridden: the ranking is final and the semi-final can start. */
-export const isRegularDone = (stored: Played) =>
-  stored.heats.filter((heat) => heat.stage === "regular").length >= regularHeats().length;
+export const isRegularDone = (stored: Played, format: IndividualFormat = INDIVIDUAL_16) =>
+  stored.heats.filter((heat) => heat.stage === "regular").length >= regularHeats(format).length;
 
 /** Ranking of the regular round. A projection from the heats ridden so far until it is done. */
-export const regularRanking = (stored: StoredTournament, def: IndividualDefinition): RegularRow[] =>
+export const regularRanking = (stored: StoredTournament, def: IndividualRules): RegularRow[] =>
   rankRegular(stored.heats, stored.startOrder, def.scoring.heatPoints);
 
 export type TournamentProgress = {
@@ -60,15 +71,20 @@ export type LineupEntry = {
  */
 export function heatLineup(
   stored: StoredTournament,
-  def: IndividualDefinition,
+  def: IndividualRules,
   number: number,
+  format: IndividualFormat = INDIVIDUAL_16,
 ): LineupEntry[] {
-  const heat = formatHeat(number);
+  const heat = formatHeat(number, format);
   if (!heat) throw new Error(`Unknown heat ${number}`);
 
   const ranking = heat.stage === "regular" ? [] : regularRanking(stored, def);
-  const semifinal = stored.heats.find((played) => played.stage === "semifinal");
-  const placed = semifinal ? [...semifinal.riders].sort((a, b) => a.position - b.position) : [];
+  const placedIn = (semifinalHeat: number | undefined) => {
+    const semifinal = stored.heats.find((played) =>
+      semifinalHeat === undefined ? played.stage === "semifinal" : played.number === semifinalHeat,
+    );
+    return semifinal ? [...semifinal.riders].sort((a, b) => a.position - b.position) : [];
+  };
 
   return heat.gates.map((source, i) => ({
     gate: i + 1,
@@ -78,7 +94,7 @@ export function heatLineup(
         ? (stored.startOrder[source.number - 1] ?? null)
         : source.kind === "regular-rank"
           ? (ranking[source.rank - 1]?.riderId ?? null)
-          : (placed[source.place - 1]?.riderId ?? null),
+          : (placedIn(source.heat)[source.place - 1]?.riderId ?? null),
   }));
 }
 
@@ -88,37 +104,38 @@ function buildHeat(
   number: number,
   finishes: Finish[],
   source: PlayedIndividualHeat["source"],
+  format: IndividualFormat,
 ): PlayedIndividualHeat {
   return {
     number,
-    stage: formatHeat(number)!.stage,
+    stage: formatHeat(number, format)!.stage,
     source,
     riders: finishes
       .map((finish) => ({
         riderId: finish.riderId,
         position: finish.position,
         gate: finish.gate,
-        helmet: helmetOfGate(finish.gate)!,
+        helmet: format.helmetByGate[finish.gate - 1]!,
         time: finish.time,
-        points: INDIVIDUAL_16.heatPoints[finish.position - 1] ?? 0,
+        points: format.heatPoints[finish.position - 1] ?? 0,
       }))
       .sort((a, b) => a.gate - b.gate),
   };
 }
 
 /** The riders of the next heat, or an error when somebody is not known yet. */
-function nextLineup(stored: StoredTournament, def: IndividualDefinition) {
-  const number = nextHeatNumber(stored);
+function nextLineup(stored: StoredTournament, def: IndividualRules, format: IndividualFormat) {
+  const number = nextHeatNumber(stored, format);
   if (number === null) throw new Error("The tournament is finished");
-  const lineup = heatLineup(stored, def, number);
+  const lineup = heatLineup(stored, def, number, format);
   const ids = lineup.map((entry) => entry.riderId);
   if (ids.some((id) => id === null))
     throw new Error(`Heat ${number}: the riders are not known yet`);
   return { number, lineup: lineup as (LineupEntry & { riderId: string })[] };
 }
 
-const conditionsOf = (stored: StoredTournament): Conditions => ({
-  ...INDIVIDUAL_16.conditions,
+const conditionsOf = (stored: StoredTournament, format: IndividualFormat): Conditions => ({
+  ...format.conditions,
   weather: stored.weather,
 });
 
@@ -128,14 +145,15 @@ const conditionsOf = (stored: StoredTournament): Conditions => ({
  */
 export function playNextIndividualHeat(
   stored: StoredTournament,
-  def: IndividualDefinition,
+  def: IndividualRules,
   riderOf: (riderId: string) => EngineRider,
+  format: IndividualFormat = INDIVIDUAL_16,
 ): PlayedIndividualHeat {
-  const { number, lineup } = nextLineup(stored, def);
-  const rng = createRng(`${INDIVIDUAL_16.id}:${stored.seed}:${number}`);
+  const { number, lineup } = nextLineup(stored, def, format);
+  const rng = createRng(`${format.id}:${stored.seed}:${number}`);
   const runs = simulateHeat(
     lineup.map((entry) => ({ rider: riderOf(entry.riderId), gate: entry.gate })),
-    conditionsOf(stored),
+    conditionsOf(stored, format),
     rng,
     stored.luck,
   );
@@ -148,19 +166,21 @@ export function playNextIndividualHeat(
       time: run.time,
     })),
     "sim",
+    format,
   );
 }
 
 /** Sets the next heat by hand: `positions[gate - 1]` is the finishing position (1-4) of that gate. */
 export function setNextIndividualHeat(
   stored: StoredTournament,
-  def: IndividualDefinition,
+  def: IndividualRules,
   positions: readonly number[],
+  format: IndividualFormat = INDIVIDUAL_16,
 ): PlayedIndividualHeat {
   if (positions.length !== 4 || [1, 2, 3, 4].some((place) => !positions.includes(place))) {
     throw new Error("Positions must be 1, 2, 3 and 4, each once");
   }
-  const { number, lineup } = nextLineup(stored, def);
+  const { number, lineup } = nextLineup(stored, def, format);
   return buildHeat(
     number,
     lineup.map((entry) => ({
@@ -170,18 +190,20 @@ export function setNextIndividualHeat(
       time: null,
     })),
     "set",
+    format,
   );
 }
 
 /** Rides every heat that is left (the semi-final and the final get their riders on the way). */
 export function finishIndividualTournament(
   stored: StoredTournament,
-  def: IndividualDefinition,
+  def: IndividualRules,
   riderOf: (riderId: string) => EngineRider,
+  format: IndividualFormat = INDIVIDUAL_16,
 ): PlayedIndividualHeat[] {
   const current: StoredTournament = { ...stored, heats: [...stored.heats] };
-  while (nextHeatNumber(current) !== null) {
-    current.heats.push(playNextIndividualHeat(current, def, riderOf));
+  while (nextHeatNumber(current, format) !== null) {
+    current.heats.push(playNextIndividualHeat(current, def, riderOf, format));
   }
   return current.heats;
 }

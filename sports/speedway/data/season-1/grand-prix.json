@@ -1,0 +1,32 @@
+{
+  "id": "grand-prix",
+  "rounds": 8,
+  "ridersPerRound": 16,
+  "divisions": ["junior", "open"],
+  "qualification": {
+    "championPlace": 1,
+    "qualifierPlaces": [2, 3],
+    "requireFinished": true
+  },
+  "previousTop": { "junior": [], "open": [] },
+  "roundPoints": [20, 18, 16, 14, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+  "scoring": {
+    "heatPoints": [3, 2, 1, 0],
+    "counts": { "regular": true, "semifinal": false, "final": true }
+  },
+  "seed": "gp-s1",
+  "venues": [
+    { "id": "gp-1", "name": "TBD", "city": null },
+    { "id": "gp-2", "name": "TBD", "city": null },
+    { "id": "gp-3", "name": "TBD", "city": null },
+    { "id": "gp-4", "name": "TBD", "city": null },
+    { "id": "gp-5", "name": "TBD", "city": null },
+    { "id": "gp-6", "name": "TBD", "city": null },
+    { "id": "gp-7", "name": "TBD", "city": null },
+    { "id": "gp-8", "name": "TBD", "city": null }
+  ],
+  "notes": [
+    "First season: previousTop is empty, so the 8 free places go to the GPE.",
+    "Set qualification.requireFinished to false to test the GP without finishing every national cycle."
+  ]
+}

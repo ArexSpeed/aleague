@@ -7,13 +7,16 @@ import {
 } from "../sports/speedway/data/season";
 import { parseIndividualFixtureId } from "../sports/speedway/sim/individual/fixtures";
 
-// 8 nations x 2 divisions x 3 tournaments (acceptance criteria).
-assert.equal(INDIVIDUAL_FIXTURES.length, 48);
-assert.equal(new Set(INDIVIDUAL_FIXTURES.map((f) => f.id)).size, 48);
+// 8 nations x 2 divisions x `tournaments` tournaments (5 since the Grand Prix was added).
+const EXPECTED = NATIONS.length * INDIVIDUAL_DEFINITION.divisions.length * INDIVIDUAL_DEFINITION.tournaments;
+assert.equal(INDIVIDUAL_DEFINITION.tournaments, 5);
+assert.equal(INDIVIDUAL_FIXTURES.length, EXPECTED);
+assert.equal(INDIVIDUAL_FIXTURES.length, 80);
+assert.equal(new Set(INDIVIDUAL_FIXTURES.map((f) => f.id)).size, EXPECTED);
 
 for (const f of INDIVIDUAL_FIXTURES) {
   assert.equal(f.competitionId, "individual-country");
-  assert.match(f.id, /^individual-country-[a-z]{3}-(junior|open)-t[1-3]$/);
+  assert.match(f.id, /^individual-country-[a-z]{3}-(junior|open)-t[1-5]$/);
   assert.deepEqual(parseIndividualFixtureId(f.id), {
     competitionId: f.competitionId,
     country: f.country,
