@@ -170,9 +170,12 @@ assert.equal(points.get(ranking[15]!.riderId)!.total, 0);
 
 // Cycle table: the sum of the tournaments, ties by tournament wins, not ridden = null.
 const t = (entries: Record<string, number>) => new Map(Object.entries(entries));
+/** Places by finishing order. */
+const o = (...order: string[]) => new Map(order.map((id, i) => [id, i + 1]));
 const cycle = cycleTable(
   ["a", "b", "c"],
   [t({ a: 8, b: 10, c: 4 }), t({ a: 8, b: 10, c: 4 }), t({ a: 8, b: 4, c: 2 })],
+  [o("b", "a", "c"), o("b", "a", "c"), o("a", "b", "c")],
 );
 assert.deepEqual(
   cycle.map((row) => [row.riderId, row.total, row.wins, row.rank]),
@@ -191,5 +194,19 @@ assert.deepEqual(
   ],
 );
 assert.equal(partial[0]!.riderId, "b");
+
+// Wins come from the place, not from the points; an unfinished tournament has none.
+const finals = cycleTable(
+  ["a", "b"],
+  [t({ a: 14, b: 12 }), t({ a: 3, b: 1 })],
+  [o("b", "a"), null],
+);
+assert.deepEqual(
+  finals.map((row) => [row.riderId, row.wins, row.podiums, row.places]),
+  [
+    ["a", 0, 1, [2, null]],
+    ["b", 1, 1, [1, null]],
+  ],
+);
 
 console.log("individual rules ok");

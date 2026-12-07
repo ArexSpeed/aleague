@@ -1,4 +1,4 @@
-import { INDIVIDUAL_DEFINITION, NATIONS, RIDERS } from "@/sports/speedway/data/season";
+import { CLUB_BY_REF, INDIVIDUAL_DEFINITION, NATIONS, RIDERS } from "@/sports/speedway/data/season";
 import type { Surface, Weather } from "@/sports/speedway/engine/v1";
 import { cycleTable, type CycleRow } from "@/sports/speedway/sim/individual/cycle";
 import {
@@ -51,6 +51,8 @@ export type IndividualRiderView = {
   id: string;
   name: string;
   age: number;
+  nation: { code: string; name: string };
+  club: { id: string; name: string };
   skills: {
     strength: number;
     technique: number;
@@ -76,6 +78,8 @@ export type IndividualTableView = {
   rows: IndividualTableRow[];
   /** Tournaments (T1..Tn) with at least one heat ridden. */
   played: number[];
+  /** Page ids of T1..Tn. */
+  tournamentIds: string[];
 };
 
 const toNameOrId = (id: string) => {
@@ -83,14 +87,19 @@ const toNameOrId = (id: string) => {
   return rider ? riderName(rider) : id;
 };
 
-const toView = (riderIds: readonly string[]): IndividualRiderView[] =>
+export const toView = (riderIds: readonly string[]): IndividualRiderView[] =>
   riderIds.map((id) => {
     const rider = RIDER_BY_ID.get(id);
     if (!rider) throw new Error(`Unknown rider ${id}`);
+    const code = rider.nation ?? "";
+    const nation = NATIONS.find((item) => item.code === code);
+    const club = CLUB_BY_REF.get(rider.clubId);
     return {
       id,
       name: riderName(rider),
       age: rider.age,
+      nation: { code, name: nation?.name ?? code },
+      club: { id: club?.id ?? rider.clubId, name: club?.fullName ?? rider.club },
       skills: {
         strength: rider.strength,
         technique: rider.technique,
@@ -204,14 +213,20 @@ export async function getIndividualTable(
   const locked = isCycleLocked([...tournaments.values()]);
   const riderIds = record?.riderIds ?? (await pick(country, division));
 
-  const perTournament = Array.from({ length: DEFINITION.tournaments }, (_, i) => {
+  const results = Array.from({ length: DEFINITION.tournaments }, (_, i) => {
     const tournament = tournaments.get(i + 1);
     if (!tournament || tournament.heats.length === 0) return null;
-    const { standings } = tournament.result ?? tournamentResult(tournament, DEFINITION);
-    return new Map(standings.map((row) => [row.riderId, row.total]));
+    return tournament.result ?? tournamentResult(tournament, DEFINITION);
   });
+  const perTournament = results.map((result) =>
+    result ? new Map(result.standings.map((row) => [row.riderId, row.total])) : null,
+  );
+  // Places count only once the tournament is finished, before that they are a projection.
+  const places = results.map((result) =>
+    result?.complete ? new Map(result.standings.map((row) => [row.riderId, row.place])) : null,
+  );
 
-  const rows = cycleTable(riderIds, perTournament).map((row) => ({
+  const rows = cycleTable(riderIds, perTournament, places).map((row) => ({
     ...row,
     name: toNameOrId(row.riderId),
   }));
@@ -225,6 +240,9 @@ export async function getIndividualTable(
     },
     rows,
     played: perTournament.flatMap((points, i) => (points ? [i + 1] : [])),
+    tournamentIds: results.map((_, i) =>
+      individualFixtureId(DEFINITION.id, country.toLowerCase(), division, i + 1),
+    ),
   };
 }
 
