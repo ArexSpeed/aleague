@@ -7,7 +7,11 @@ import {
   pickOne,
   type FilterValues,
 } from "@/lib/url-state";
-import { COUNTRY_OPTIONS, getCompetitionKind } from "@/sports/speedway/competitions-config";
+import {
+  GRAND_PRIX_FIELDS,
+  INDIVIDUAL_FIELD_OPTIONS,
+  getCompetitionKind,
+} from "@/sports/speedway/competitions-config";
 import { INDIVIDUAL_DIVISIONS, type IndividualDivision } from "@/sports/speedway/types/individual";
 import type { RawSearchParams } from "@/sports/types";
 
@@ -26,7 +30,11 @@ export const RIDER_PANEL_TABS = ["stats", "tournaments", "details"] as const;
 export type RiderPanelTab = (typeof RIDER_PANEL_TABS)[number];
 
 const COMPETITIONS = ["country", "helmet", "gpe", "gp"] as const;
-const COUNTRIES = COUNTRY_OPTIONS.map((option) => option.id);
+/** The last filter line: a nation code (national cycle) or gpe / gp (Grand Prix). */
+const COUNTRIES = INDIVIDUAL_FIELD_OPTIONS.map((option) => option.id);
+export type GrandPrixField = (typeof GRAND_PRIX_FIELDS)[number]["id"];
+export const isGrandPrixField = (value: string): value is GrandPrixField =>
+  GRAND_PRIX_FIELDS.some((field) => field.id === value);
 
 export type IndividualParams = FilterValues<typeof INDIVIDUAL_FILTERS> & {
   competition: (typeof COMPETITIONS)[number];

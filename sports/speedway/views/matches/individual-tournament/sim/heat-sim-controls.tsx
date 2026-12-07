@@ -5,10 +5,18 @@ import type {
 import { INDIVIDUAL_16 } from "@/sports/speedway/sim/individual/format";
 import {
   resetIndividualTournamentAction,
+  setIndividualHeatAction,
   simulateIndividualTournamentAction,
   startIndividualHeatAction,
   undoIndividualHeatAction,
 } from "@/sports/speedway/sim/individual/actions";
+import {
+  resetGrandPrixTournamentAction,
+  setGrandPrixHeatAction,
+  simulateGrandPrixTournamentAction,
+  startGrandPrixHeatAction,
+  undoGrandPrixHeatAction,
+} from "@/sports/speedway/sim/grand-prix/actions";
 import { isSimEnabled } from "@/sports/speedway/sim/sim-config";
 import { SimButton } from "@/sports/speedway/views/sim/sim-button";
 import { gateLabel } from "../format";
@@ -27,6 +35,21 @@ export function HeatSimControls({
   heat: TournamentHeatView;
 }) {
   if (!isSimEnabled()) return null;
+  const actions = tournament.competition === "country"
+    ? {
+        start: startIndividualHeatAction,
+        set: setIndividualHeatAction,
+        simulate: simulateIndividualTournamentAction,
+        undo: undoIndividualHeatAction,
+        reset: resetIndividualTournamentAction,
+      }
+    : {
+        start: startGrandPrixHeatAction,
+        set: setGrandPrixHeatAction,
+        simulate: simulateGrandPrixTournamentAction,
+        undo: undoGrandPrixHeatAction,
+        reset: resetGrandPrixTournamentAction,
+      };
 
   const isNext = heat.number === tournament.nextHeat;
   const finished = tournament.nextHeat === null;
@@ -37,11 +60,12 @@ export function HeatSimControls({
 
       {isNext ? (
         <div className="mt-2 flex flex-wrap items-start gap-2">
-          <SimButton tone="primary" action={startIndividualHeatAction.bind(null, tournament.id)}>
+          <SimButton tone="primary" action={actions.start.bind(null, tournament.id)}>
             Start
           </SimButton>
           <SetIndividualHeatForm
             fixtureId={tournament.id}
+            action={actions.set}
             heatPoints={[...INDIVIDUAL_16.heatPoints]}
             starts={heat.riders.map((start) => ({
               gate: start.gate,
@@ -63,16 +87,16 @@ export function HeatSimControls({
 
       <div className="mt-2 flex flex-wrap gap-2">
         {finished ? null : (
-          <SimButton action={simulateIndividualTournamentAction.bind(null, tournament.id)}>
+          <SimButton action={actions.simulate.bind(null, tournament.id)}>
             Simulate tournament
           </SimButton>
         )}
         {tournament.heatsPlayed > 0 ? (
           <>
-            <SimButton action={undoIndividualHeatAction.bind(null, tournament.id)}>
+            <SimButton action={actions.undo.bind(null, tournament.id)}>
               Undo last heat
             </SimButton>
-            <SimButton tone="danger" action={resetIndividualTournamentAction.bind(null, tournament.id)}>
+            <SimButton tone="danger" action={actions.reset.bind(null, tournament.id)}>
               Reset tournament
             </SimButton>
           </>

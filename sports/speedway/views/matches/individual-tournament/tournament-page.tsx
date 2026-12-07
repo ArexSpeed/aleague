@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { MasterDetail } from "@/components/layout/master-detail";
 import { getIndividualTournament } from "@/sports/speedway/api/individual";
+import { getGrandPrixTournament } from "@/sports/speedway/api/grand-prix";
 import type { MatchViewProps } from "@/sports/types";
 import { TournamentAside } from "./aside/tournament-aside";
 import { TournamentView } from "./tournament-view";
@@ -21,7 +22,8 @@ export async function IndividualTournamentPage({
   basePath,
   searchParams,
 }: MatchViewProps) {
-  const tournament = await getIndividualTournament(matchId);
+  const tournament =
+    (await getGrandPrixTournament(matchId)) ?? (await getIndividualTournament(matchId));
   if (!tournament) notFound();
 
   const params = parseTournamentParams(await searchParams, basePath, sport, matchId);

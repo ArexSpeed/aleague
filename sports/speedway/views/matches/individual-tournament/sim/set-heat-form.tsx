@@ -4,7 +4,6 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
-import { setIndividualHeatAction } from "@/sports/speedway/sim/individual/actions";
 import { HelmetDot } from "../../match/shared/helmet";
 import type { Helmet } from "@/sports/speedway/types/match";
 
@@ -13,10 +12,15 @@ type Start = { gate: number; label: string; helmet: Helmet; name: string };
 /** Set: choose the finishing position of every gate by hand, then save. Points follow the format (3-2-1-0). */
 export function SetIndividualHeatForm({
   fixtureId,
+  action,
   starts,
   heatPoints,
 }: {
   fixtureId: string;
+  action: (
+    fixtureId: string,
+    positions: number[],
+  ) => Promise<{ ok: true } | { ok: false; error: string }>;
   starts: Start[];
   heatPoints: number[];
 }) {
@@ -28,7 +32,7 @@ export function SetIndividualHeatForm({
 
   function save() {
     startTransition(async () => {
-      const result = await setIndividualHeatAction(fixtureId, positions);
+      const result = await action(fixtureId, positions);
       if (!result.ok) {
         toast.error(result.error);
         return;

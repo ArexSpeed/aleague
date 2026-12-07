@@ -204,7 +204,7 @@ assert.equal(heatTitle(1), "Heat 1");
 assert.equal(heatTitle(regular.length), `Heat ${regular.length}`);
 assert.equal(heatTitle(semifinal.number), "Semi-final");
 assert.equal(heatTitle(final.number), "Final");
-assert.deepEqual([1, semifinal.number, final.number].map((number) => heatShort(number)), ["1", "SF", "F"]);
+assert.deepEqual([1, semifinal.number, final.number].map((n) => heatShort(n)), ["1", "SF", "F"]);
 assert.equal(sourceLabel({ kind: "regular-rank", rank: 3 }), `3rd after heat ${regular.length}`);
 assert.equal(sourceLabel({ kind: "semifinal-place", place: 1 }), "Winner of Semi-final");
 assert.equal(sourceLabel({ kind: "semifinal-place", place: 2 }), "2nd of Semi-final");

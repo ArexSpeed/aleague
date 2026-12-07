@@ -6,6 +6,7 @@ import { buildTournamentHref, heatHref, riderHref, type TournamentParams } from 
 import { DIVISION_LABEL, STATUS_LABEL, surfaceLabel, WEATHER_LABEL } from "../format";
 
 type StageRow = { label: string; state: string; heat: number };
+const KICKER = { country: "Country", gp: "GP", gpe: "GPE" } as const;
 
 /** Info tab: which tournament it is, the state of every round and, once finished, the podium. */
 export function InfoTab({
@@ -18,17 +19,19 @@ export function InfoTab({
   const nameOf = new Map(tournament.riders.map((rider) => [rider.id, rider]));
   const regular = tournament.heats.filter((heat) => heat.stage === "regular");
   const regularPlayed = regular.filter((heat) => heat.played).length;
-  const semifinal = tournament.heats.find((heat) => heat.stage === "semifinal")!;
-  const final = tournament.heats.find((heat) => heat.stage === "final")!;
-
   const stages: StageRow[] = [
     {
       label: "Regular round",
       state: tournament.regularDone ? "Done" : `${regularPlayed} / ${regular.length} heats`,
       heat: Math.min(regularPlayed + 1, regular.length),
     },
-    { label: semifinal.title, state: semifinal.played ? "Done" : "Not ridden", heat: semifinal.number },
-    { label: final.title, state: final.played ? "Done" : "Not ridden", heat: final.number },
+    ...tournament.heats
+      .filter((heat) => heat.stage !== "regular")
+      .map((heat) => ({
+        label: heat.title,
+        state: heat.played ? "Done" : "Not ridden",
+        heat: heat.number,
+      })),
   ];
 
   const names = (ids: string[]) => ids.flatMap((id) => nameOf.get(id) ?? []);
@@ -38,7 +41,7 @@ export function InfoTab({
       <section className="rounded-2xl border border-line bg-surface p-4">
         <p className="flex items-center gap-2 text-[10px] font-black tracking-widest text-brand uppercase">
           <span className="size-2 rounded-full bg-brand" aria-hidden />
-          Individual · Country
+          Individual · {KICKER[tournament.competition]}
         </p>
         <div className="mt-2 flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -46,7 +49,9 @@ export function InfoTab({
               {tournament.nation.name} {DIVISION_LABEL[tournament.division]}
             </h1>
             <p className="text-sm font-semibold text-fg-muted">
-              Tournament {tournament.tournament} of {tournament.tournaments}
+              {tournament.competition === "gpe"
+                ? "Qualifier for the Grand Prix"
+                : `${tournament.competition === "gp" ? "Round" : "Tournament"} ${tournament.tournament} of ${tournament.tournaments}`}
             </p>
           </div>
           <span className="shrink-0 rounded-md bg-fg/5 px-2 py-1 text-[11px] font-bold text-fg-muted">
@@ -82,16 +87,14 @@ export function InfoTab({
           ))}
         </ul>
 
-        {tournament.regularDone ? (
+        {tournament.regularDone && tournament.groups.length > 0 ? (
           <div className="space-y-1 pt-2 text-xs font-semibold text-fg-muted">
-            <p>
-              <span className="font-black text-fg">Final:</span>{" "}
-              {names(tournament.qualified.direct).map((rider) => rider.lastName).join(", ")}
-            </p>
-            <p>
-              <span className="font-black text-fg">Semi-final:</span>{" "}
-              {names(tournament.qualified.semifinal).map((rider) => rider.lastName).join(", ")}
-            </p>
+            {tournament.groups.map((group) => (
+              <p key={group.label}>
+                <span className="font-black text-fg">{group.label}:</span>{" "}
+                {names(group.riderIds).map((rider) => rider.lastName).join(", ")}
+              </p>
+            ))}
           </div>
         ) : null}
       </section>
