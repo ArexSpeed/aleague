@@ -18,7 +18,7 @@ import {
   type Club,
   type Fixture,
 } from "../sports/speedway/data/schema";
-import { doubleRoundRobin, mergeGroups } from "../sports/speedway/sim/schedule";
+import { doubleRoundRobin, mergeGroups, weekOf } from "../sports/speedway/sim/schedule";
 
 const DIR = path.join(process.cwd(), "sports/speedway/data/season-1");
 const read = <T extends z.ZodType>(file: string, schema: T): z.infer<T>[] =>
@@ -108,19 +108,6 @@ const sources: Source[] = [
   })),
 ];
 
-/** Every Nth week is a regional week; matchday k of its kind gets the k-th week of that kind. */
-const every = config.calendar.regionalEvery;
-const isRegionalWeek = (week: number) => week % every === 0;
-function weekOf(kind: Source["kind"], matchday: number): number {
-  let week = 0;
-  let seen = 0;
-  while (seen < matchday) {
-    week++;
-    if (isRegionalWeek(week) === (kind === "regional")) seen++;
-  }
-  return week;
-}
-
 const fixtures: Fixture[] = [];
 for (const source of sources) {
   const groups = source.stage.groups.map((g) => ({
@@ -145,7 +132,7 @@ for (const source of sources) {
         stage: source.stage.id,
         group: groups.find((g) => g.teamIds.includes(p.home))!.id,
         matchday: k + 1,
-        week: weekOf(source.kind, k + 1),
+        week: weekOf(source.kind, k + 1, config.calendar.regionalEvery),
         homeId: p.home,
         awayId: p.away,
       });

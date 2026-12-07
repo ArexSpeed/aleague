@@ -152,3 +152,38 @@ export const matchFormatsSchema = z.object({
 });
 
 export type CompetitionFormat = z.infer<typeof competitionFormatSchema>;
+
+/** competitions.json: the stages of every club league. Other keys of the file are ignored here. */
+const leagueStageSchema = z.discriminatedUnion("type", [
+  z.object({
+    id: z.string(),
+    type: z.literal("double-round-robin"),
+    groups: z.array(z.object({ id: z.string(), size: z.number() })),
+  }),
+  z.object({
+    id: z.string(),
+    type: z.literal("split"),
+    from: z.string(),
+    /** Which regular season results count in the final groups. */
+    carry: z.enum(["all", "head-to-head", "none"]),
+    groups: z.array(
+      z.object({
+        id: z.string(),
+        take: z.array(z.object({ group: z.string(), ranks: z.tuple([z.number(), z.number()]) })),
+      }),
+    ),
+  }),
+]);
+
+export const leagueSeasonSchema = z.object({
+  competitions: z.array(
+    z.object({ id: z.string(), level: z.number(), stages: z.array(leagueStageSchema) }),
+  ),
+  /** Promotion and relegation; `ranks` are places in the whole league. */
+  movement: z.array(
+    z.object({ from: z.string(), to: z.string(), ranks: z.tuple([z.number(), z.number()]) }),
+  ),
+  calendar: z.object({ regionalEvery: z.number() }),
+});
+
+export type LeagueSeason = z.infer<typeof leagueSeasonSchema>;

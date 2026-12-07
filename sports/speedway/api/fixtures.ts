@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-import { CLUBS, SEASON_FIXTURES } from "@/sports/speedway/data/season";
+import { CLUBS, LEAGUE_FINAL_FIXTURES, SEASON_FIXTURES } from "@/sports/speedway/data/season";
 import { matchScore } from "@/sports/speedway/engine/v1";
+import { resolveLeagueStages } from "@/sports/speedway/sim/league/resolve";
 import { readMatches, type StoredMatch } from "@/sports/speedway/sim/results-store";
 import { isFinished } from "@/sports/speedway/sim/stats";
 import {
@@ -41,29 +42,46 @@ const TEAM_REFS = new Map<string, TeamRef>(
  */
 const slots = new Map<string, number>();
 const FIXTURES: Fixture[] = z.array(fixtureSchema).parse(
-  SEASON_FIXTURES.filter((f) => !f.competitionId.startsWith("regional-")).map((f) => {
-    const key = `${f.competitionId}:${f.matchday}`;
-    const slot = slots.get(key) ?? 0;
-    slots.set(key, slot + 1);
-    return {
-      id: f.id,
-      competitionId: f.competitionId,
-      matchday: f.matchday,
-      date: new Date(FIRST_WEEK + (f.week - 1) * 7 * DAY_MS).toISOString().slice(0, 10),
-      time: KICKOFF_TIMES[slot % KICKOFF_TIMES.length]!,
-      homeId: f.homeId,
-      awayId: f.awayId,
-      stadium: CLUB_BY_ID.get(f.homeId)?.stadium.name ?? "",
-      homeScore: null,
-      awayScore: null,
-    };
-  }),
+  [...SEASON_FIXTURES, ...LEAGUE_FINAL_FIXTURES]
+    .filter((f) => !f.competitionId.startsWith("regional-"))
+    .map((f) => {
+      const key = `${f.competitionId}:${f.matchday}`;
+      const slot = slots.get(key) ?? 0;
+      slots.set(key, slot + 1);
+      return {
+        id: f.id,
+        competitionId: f.competitionId,
+        matchday: f.matchday,
+        date: new Date(FIRST_WEEK + (f.week - 1) * 7 * DAY_MS).toISOString().slice(0, 10),
+        time: KICKOFF_TIMES[slot % KICKOFF_TIMES.length]!,
+        homeId: f.homeId,
+        awayId: f.awayId,
+        stadium: CLUB_BY_ID.get(f.homeId)?.stadium.name ?? "",
+        homeScore: null,
+        awayScore: null,
+      };
+    }),
 );
 
 /** `group` is the League sub-filter (all-league, gold-west, ...); unknown values mean all leagues. */
 function inGroup(group?: string): Fixture[] {
   const leagueIds = resolveLeagueIds(group);
   return FIXTURES.filter((f) => leagueIds.includes(f.competitionId));
+}
+
+/**
+ * Final stage fixtures get their clubs from the results. Those whose clubs are not known yet
+ * are left out, so the lists never show empty cards.
+ */
+function withClubs(fixtures: Fixture[], matches: Record<string, StoredMatch>): Fixture[] {
+  const { participants } = resolveLeagueStages(matches);
+  return fixtures.flatMap((fixture) => {
+    if (fixture.homeId && fixture.awayId) return [fixture];
+    const clubs = participants.get(fixture.id);
+    if (!clubs) return [];
+    const stadium = CLUB_BY_ID.get(clubs.homeId)?.stadium.name ?? "";
+    return [{ ...fixture, ...clubs, stadium }];
+  });
 }
 
 /** Teams and, for finished matches, the final score. */
@@ -84,7 +102,7 @@ function hydrate(fixtures: Fixture[], matches: Record<string, StoredMatch>): Fix
 /** `current` = the first matchday that still has a match to play; `total` = the longest league in the group. */
 export async function getMatchdayInfo(group?: string): Promise<{ current: number; total: number }> {
   const matches = await readMatches();
-  const fixtures = inGroup(group);
+  const fixtures = withClubs(inGroup(group), matches);
   const total = Math.max(1, ...fixtures.map((f) => f.matchday));
   const open = fixtures.filter((f) => !(matches[f.id] && isFinished(matches[f.id]!)));
   return { current: Math.min(...open.map((f) => f.matchday), total), total };
@@ -94,31 +112,41 @@ export async function getMatchdayFixtures(
   matchday: number,
   group?: string,
 ): Promise<FixtureWithTeams[]> {
-  return hydrate(
-    inGroup(group).filter((f) => f.matchday === matchday),
-    await readMatches(),
-  );
+  const matches = await readMatches();
+  const fixtures = inGroup(group).filter((f) => f.matchday === matchday);
+  return hydrate(withClubs(fixtures, matches), matches);
 }
 
 /** All league fixtures of the group, with teams; the tab filters and groups them. */
 export async function getFixtures(group?: string): Promise<FixtureWithTeams[]> {
-  return hydrate(inGroup(group), await readMatches());
+  const matches = await readMatches();
+  return hydrate(withClubs(inGroup(group), matches), matches);
+}
+
+/** Why the final stage of the selected league is not there yet; null when nothing is pending. */
+export async function getFinalStageNotice(group?: string): Promise<string | null> {
+  const [leagueId, ...others] = resolveLeagueIds(group);
+  if (!leagueId || others.length > 0) return null;
+  const state = resolveLeagueStages(await readMatches()).finals.get(leagueId);
+  if (state?.status !== "pending") return null;
+  const unit = state.missing === 1 ? "match" : "matches";
+  return `Final stage starts after round ${state.lastRound} (${state.missing} ${unit} left)`;
 }
 
 export async function getFixture(id: string): Promise<FixtureWithTeams | null> {
   if (id.startsWith("cup-")) return getCupFixture(id);
   if (id.startsWith("nation-")) return getNationFixture(id);
-  const [fixture] = hydrate(
-    FIXTURES.filter((f) => f.id === id),
-    await readMatches(),
-  );
+  const matches = await readMatches();
+  const fixtures = FIXTURES.filter((f) => f.id === id);
+  const [fixture] = hydrate(withClubs(fixtures, matches), matches);
   return fixture ?? null;
 }
 
 /** Every league match of one club (home and away), by round. Regional matches join later. */
 export async function getTeamFixtures(teamId: string): Promise<FixtureWithTeams[]> {
-  const own = FIXTURES.filter((f) => f.homeId === teamId || f.awayId === teamId).sort(
-    (a, b) => a.matchday - b.matchday,
-  );
-  return hydrate(own, await readMatches());
+  const matches = await readMatches();
+  const own = withClubs(FIXTURES, matches)
+    .filter((f) => f.homeId === teamId || f.awayId === teamId)
+    .sort((a, b) => a.matchday - b.matchday);
+  return hydrate(own, matches);
 }

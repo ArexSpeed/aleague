@@ -37,7 +37,7 @@ export function doubleRoundRobin(teams: readonly string[]): Round[] {
     for (let i = 0; i < m; i++) {
       const j = (((r - i) % m) + m) % m;
       if (i >= j) continue;
-      const lowHosts = (r % 2 === 0) === (j - i <= m / 2);
+      const lowHosts = (r % 2 === 0) === j - i <= m / 2;
       round.push(lowHosts ? pair(teams, i, j) : pair(teams, j, i));
     }
     first.push(round);
@@ -67,4 +67,22 @@ export function takeRanks(
   return take.flatMap(({ group, ranks: [from, to] }) =>
     (standings[group] ?? []).slice(from - 1, to).map((row) => row.teamId),
   );
+}
+
+/**
+ * Calendar week of a matchday. Every Nth week is a regional week;
+ * matchday k of its kind gets the k-th week of that kind.
+ */
+export function weekOf(
+  kind: "league" | "regional",
+  matchday: number,
+  regionalEvery: number,
+): number {
+  let week = 0;
+  let seen = 0;
+  while (seen < matchday) {
+    week++;
+    if ((week % regionalEvery === 0) === (kind === "regional")) seen++;
+  }
+  return week;
 }

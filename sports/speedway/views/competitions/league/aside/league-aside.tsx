@@ -62,7 +62,7 @@ export async function getLeagueAside(params: LeagueParams): Promise<LeagueAside>
   }
 
   const selected = params.team ? await getLeagueTeam(params.team) : null;
-  const team = selected ?? (await getLeagueTeams()).sort((a, b) => a.pos - b.pos)[0] ?? null;
+  const team = selected ?? (await getLeagueTeams(params.group))[0] ?? null;
 
   return {
     detail: team ? (

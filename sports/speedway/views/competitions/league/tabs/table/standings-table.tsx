@@ -5,13 +5,26 @@ import { getStandingsColumns } from "./standings-columns";
 import { StandingsRow } from "./standings-row";
 
 /** The header sticks to the top of the scroll area; rows scroll under it. */
-export function StandingsTable({ teams, params }: { teams: LeagueTeam[]; params: LeagueParams }) {
+export function StandingsTable({
+  title,
+  teams,
+  params,
+}: {
+  title: string | null;
+  teams: LeagueTeam[];
+  params: LeagueParams;
+}) {
   const sorted = [...teams].sort((a, b) => a.pos - b.pos);
   const columns = getStandingsColumns(params.venue);
 
   return (
     <div>
       <div className="sticky top-0 z-10 bg-main">
+        {title ? (
+          <h3 className="px-2 pt-2 pb-1 text-[11px] font-black tracking-wider text-fg-muted uppercase">
+            {title}
+          </h3>
+        ) : null}
         <TableHeader
           columns={columns}
           lead={
