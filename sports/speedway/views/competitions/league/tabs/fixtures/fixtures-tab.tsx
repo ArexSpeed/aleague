@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { FixtureList } from "@/components/fixtures/fixture-list";
 import { todayIso } from "@/lib/format";
-import { getFixtures } from "@/sports/speedway/api/fixtures";
+import { getFinalStageNotice, getFixtures } from "@/sports/speedway/api/fixtures";
 import { getNationJuniorFixtures, getNationLeagueFixtures } from "@/sports/speedway/api/nations";
 import type { FixtureWithTeams } from "@/sports/speedway/types/fixtures";
 import { isPlayed, toGroups } from "../../fixture-cards";
@@ -27,6 +27,7 @@ export async function FixturesTab({ params }: { params: LeagueParams }) {
       : params.kind === "nation" && params.competition === "junior"
         ? await getNationJuniorFixtures()
         : await getFixtures(params.group);
+  const notice = params.kind === "league" ? await getFinalStageNotice(params.group) : null;
   await connection();
   const today = todayIso();
   const groups = toGroups(applyFilter(fixtures, params.schedule), params, today);
@@ -41,6 +42,7 @@ export async function FixturesTab({ params }: { params: LeagueParams }) {
       <FixturesToolbar params={params} />
       {!isNationCompetition ? <RoundSimBar group={params.group} matchday={nextRound} /> : null}
       <FixtureList groups={groups} empty="Brak meczów" />
+      {notice ? <p className="py-1 text-xs font-semibold text-fg-faint">{notice}</p> : null}
     </div>
   );
 }

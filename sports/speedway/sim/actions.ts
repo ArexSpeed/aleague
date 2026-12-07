@@ -2,7 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 
-import { SEASON_FIXTURES, CUP_FIXTURES } from "@/sports/speedway/data/season";
+import {
+  SEASON_FIXTURES,
+  LEAGUE_FINAL_FIXTURES,
+  CUP_FIXTURES,
+} from "@/sports/speedway/data/season";
 import { finishMatch, MATCH_HEATS, playNextHeat, setNextHeat } from "@/sports/speedway/engine/v1";
 import { resolveLeagueIds } from "@/sports/speedway/api/league";
 import type { Side } from "@/sports/speedway/types/match";
@@ -20,7 +24,9 @@ import { squadRulesOf } from "./match-format";
 import { isNationCompetition } from "./participants";
 import { applySubstitutions } from "./substitution-draft";
 import { nationSquadsOf } from "./national-squad-store";
-import { canRewind, resolveFixture, getCupRuntime } from "./cup/resolve-fixture";
+import { getCupRuntime } from "./cup/resolve-fixture";
+import { resolveLeagueStages } from "./league/resolve";
+import { canRewind, resolveFixture } from "./resolve-fixture";
 import { validateSquad } from "./lineup-draft";
 import {
   clearMatches,
@@ -29,6 +35,7 @@ import {
   removeMatch,
   saveMatch,
   saveMatches,
+  readMatchesByPrefix,
   type StoredMatch,
 } from "./results-store";
 import { isSimEnabled } from "./sim-config";
@@ -97,7 +104,11 @@ function applyLineup(match: StoredMatch, squads: Record<Side, string[]>) {
     for (const id of ids) {
       if (!inPool.has(id)) throw new Error(foreign);
     }
-    const validation = validateSquad(ids, new Map(pool.map((r) => [r.id, { age: r.age }])), juniors);
+    const validation = validateSquad(
+      ids,
+      new Map(pool.map((r) => [r.id, { age: r.age }])),
+      juniors,
+    );
     if (!validation.ok) throw new Error(validation.reason);
     match.squads[side] = ids;
   }
@@ -290,8 +301,12 @@ export async function resetMatchAction(fixtureId: string): Promise<ActionResult>
 export async function simulateRoundAction(group: string, matchday: number) {
   guard();
   const leagues = resolveLeagueIds(group || undefined);
-  const fixtures = SEASON_FIXTURES.filter(
+  const fixtures = [...SEASON_FIXTURES, ...LEAGUE_FINAL_FIXTURES].filter(
     (f) => f.matchday === matchday && leagues.includes(f.competitionId),
+  );
+  // Clubs of the final stages come from the regular season tables.
+  const { participants } = resolveLeagueStages(
+    await readMatchesByPrefix(leagues.map((league) => `${league}-`)),
   );
 
   // One read for the whole round, one write for everything that changed.
@@ -299,7 +314,10 @@ export async function simulateRoundAction(group: string, matchday: number) {
   const changed: StoredMatch[] = [];
   for (const fixture of fixtures) {
     const row = rows.get(fixture.id);
-    const match = row?.data ?? newStoredMatch(fixture.id, row?.attempt ?? 0);
+    const clubs = participants.get(fixture.id);
+    // A final stage match whose clubs are not known yet.
+    if (!row?.data && !fixture.homeId && !clubs) continue;
+    const match = row?.data ?? newStoredMatch(fixture.id, row?.attempt ?? 0, clubs);
     if (match.heats.length >= MATCH_HEATS) continue;
     match.heats = finishMatch(setupOf(match), match.heats);
     changed.push(match);

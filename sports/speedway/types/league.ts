@@ -31,6 +31,8 @@ export const leagueTeamSchema = z.object({
   colorGradient: z.string(),
   badgeIcon: z.string(),
   pos: z.number(),
+  /** Promotion / relegation place of a club league; missing in tables without movement data. */
+  zone: z.enum(["promotion", "relegation", "none"]).optional(),
   games: z.number(),
   pointsPlus: z.number(),
   pointsMinus: z.number(),

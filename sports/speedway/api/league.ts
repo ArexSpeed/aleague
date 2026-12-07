@@ -1,16 +1,16 @@
 import { z } from "zod";
 
 import type { Club } from "@/sports/speedway/data/schema";
-import { CLUB_BY_REF, CLUBS, RIDERS } from "@/sports/speedway/data/season";
+import { CLUB_BY_REF, RIDERS } from "@/sports/speedway/data/season";
 import { readMatches } from "@/sports/speedway/sim/results-store";
 import {
   computeRiderStats,
-  computeTeamStats,
-  emptyTeamStats,
   emptyTelemetry,
   type RiderStats,
   type TeamStats,
 } from "@/sports/speedway/sim/stats";
+import { resolveLeagueStages } from "@/sports/speedway/sim/league/resolve";
+import { leagueTable, type Zone } from "@/sports/speedway/sim/league/table";
 import {
   leagueRiderSchema,
   leagueTeamSchema,
@@ -19,7 +19,6 @@ import {
   type LeagueTeam,
   type RiderSkills,
 } from "@/sports/speedway/types/league";
-import { compareTable } from "@/sports/speedway/sim/standings";
 
 type RawRider = (typeof RIDERS)[number];
 
@@ -31,7 +30,7 @@ const LEAGUE_IDS_BY_GROUP: Record<string, string | undefined> = {
   "silver-east": "east-silver",
 };
 
-function mapClubToLeagueTeam(club: Club, pos: number, stats: TeamStats): LeagueTeam {
+function mapClubToLeagueTeam(club: Club, pos: number, zone: Zone, stats: TeamStats): LeagueTeam {
   return {
     id: club.id,
     name: club.name,
@@ -41,6 +40,7 @@ function mapClubToLeagueTeam(club: Club, pos: number, stats: TeamStats): LeagueT
     colorGradient: "from-slate-500 to-slate-700",
     badgeIcon: club.icon,
     pos,
+    zone,
     ...stats,
   };
 }
@@ -57,20 +57,29 @@ export function resolveLeagueIds(group: string | undefined): string[] {
   return leagueId ? [leagueId] : LEAGUE_IDS;
 }
 
+export type LeagueTableGroup = { id: string; title: string | null; teams: LeagueTeam[] };
+
 /**
- * API layer. The table is calculated from the season's results (2 points for a win, 1 for a draw,
- * 1 bonus point for the better result over the two legs), then ordered by points, small-points
- * difference and small points scored. `pos` counts inside the returned group.
+ * API layer. Tables are calculated from the season's results (2 points for a win, 1 for a draw,
+ * 1 bonus point for the better result over the two legs). Grouping and places: sim/league/table.ts.
  */
+export async function getLeagueTables(group?: string): Promise<LeagueTableGroup[]> {
+  const matches = await readMatches();
+  const stages = resolveLeagueStages(matches);
+
+  return resolveLeagueIds(group).flatMap((leagueId) =>
+    leagueTable(leagueId, matches, { stages }).map((table) => ({
+      id: `${leagueId}-${table.id}`,
+      title: table.title,
+      teams: z
+        .array(leagueTeamSchema)
+        .parse(table.rows.map((r) => mapClubToLeagueTeam(r.club, r.pos, r.zone, r.stats))),
+    })),
+  );
+}
+
 export async function getLeagueTeams(group?: string): Promise<LeagueTeam[]> {
-  const leagueIds = resolveLeagueIds(group);
-  const stats = computeTeamStats(await readMatches());
-
-  const teams = CLUBS.filter((club) => leagueIds.includes(club.leagueId))
-    .map((club) => ({ club, stats: stats.get(club.id) ?? emptyTeamStats() }))
-    .sort((a, b) => compareTable(a.stats, b.stats));
-
-  return z.array(leagueTeamSchema).parse(teams.map((t, index) => mapClubToLeagueTeam(t.club, index + 1, t.stats)));
+  return (await getLeagueTables(group)).flatMap((table) => table.teams);
 }
 
 /** `pos` is the place inside the club's own league, not inside all 48 clubs. */

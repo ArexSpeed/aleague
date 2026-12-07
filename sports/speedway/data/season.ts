@@ -25,6 +25,7 @@ import { generateRegioFixtures } from "../sim/regio/fixtures";
 import { buildRegioGroups } from "../sim/regio/groups";
 import {
   clubSchema,
+  leagueSeasonSchema,
   fixtureSchema,
   matchFormatsSchema,
   nationSchema,
@@ -35,6 +36,8 @@ import {
 import { tournamentDefSchema, type TournamentDef } from "../types/tournaments";
 import { generateCupFixtures } from "../sim/cup/fixtures";
 import { buildCupPlan } from "../sim/cup/plan";
+import competitionsJson from "./season-1/competitions.json";
+import { generateLeagueFinalFixtures } from "../sim/league/fixtures";
 
 /**
  * Season 1 data, read and validated once. The only place that knows the data comes from
@@ -45,6 +48,10 @@ export const NATIONS = z.array(nationSchema).parse(nationsJson);
 export const RIDERS = z.array(riderSchema).parse(ridersJson);
 export const SEASON_FIXTURES = z.array(fixtureSchema).parse(fixturesJson);
 export const NATION_GAMES_FIXTURES = z.array(fixtureSchema).parse(nationGamesJson);
+export const LEAGUE_SEASON = leagueSeasonSchema.parse(competitionsJson);
+/** Final stages of the leagues: no clubs of their own, see sim/league/resolve.ts. */
+export const { fixtures: LEAGUE_FINAL_FIXTURES, slots: LEAGUE_FINAL_SLOTS } =
+  generateLeagueFinalFixtures(LEAGUE_SEASON, SEASON_FIXTURES);
 export const TOURNAMENTS = z.array(tournamentDefSchema).parse(tournamentsJson);
 export const MATCH_FORMATS = matchFormatsSchema.parse(matchFormatsJson);
 // An unknown format id fails here with a clear error, not in the middle of a match.
@@ -91,6 +98,7 @@ export const REGIO_FIXTURES = generateRegioFixtures(REGIO_DEFINITION, REGIO_GROU
 /** Every fixture a match can be opened from: league, nations (league, junior, games) and cup. */
 export const MATCH_FIXTURES: Fixture[] = [
   ...SEASON_FIXTURES,
+  ...LEAGUE_FINAL_FIXTURES,
   ...NATION_GAMES_FIXTURES,
   ...CUP_FIXTURES,
 ];

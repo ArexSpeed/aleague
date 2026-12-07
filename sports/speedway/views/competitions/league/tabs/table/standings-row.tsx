@@ -23,7 +23,7 @@ export function StandingsRow({ team, totalTeams, columns, selected, href, densit
       density={density}
       lead={
         <>
-          <PositionBadge value={team.pos} className={positionBadgeClass(team.pos, totalTeams)} />
+          <PositionBadge value={team.pos} className={positionBadgeClass(team.pos, totalTeams, team.zone)} />
           <ColorDot color={team.color} />
           <RowName primary={team.name.split(" ")[0]} secondary={team.subName} />
         </>
