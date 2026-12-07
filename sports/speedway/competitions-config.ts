@@ -100,6 +100,15 @@ export const COMPETITION_KINDS = [
     label: "Individual",
     lines: [
       {
+        parameter: "competition",
+        label: "Competition",
+        options: [
+          { id: "country", label: "Country" },
+          { id: "gpe", label: "GPE" },
+          { id: "gp", label: "GP" },
+        ],
+      },
+      {
         parameter: "division",
         label: "Division",
         dependsOn: "competition",

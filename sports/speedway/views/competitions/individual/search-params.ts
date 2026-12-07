@@ -25,7 +25,7 @@ export const INDIVIDUAL_FILTERS = defineFilters({
 export const RIDER_PANEL_TABS = ["stats", "tournaments", "details"] as const;
 export type RiderPanelTab = (typeof RIDER_PANEL_TABS)[number];
 
-const COMPETITIONS = ["country", "helmet", "gp"] as const;
+const COMPETITIONS = ["country", "helmet", "gpe", "gp"] as const;
 const COUNTRIES = COUNTRY_OPTIONS.map((option) => option.id);
 
 export type IndividualParams = FilterValues<typeof INDIVIDUAL_FILTERS> & {

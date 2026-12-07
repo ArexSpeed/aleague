@@ -13,8 +13,11 @@ export type HeatSource =
   | { kind: "start-number"; number: number }
   /** The rider on this place of the regular-round ranking (a projection until heat 20 is ridden). */
   | { kind: "regular-rank"; rank: number }
-  /** The rider on this place of the semi-final (a projection until heat 21 is ridden). */
-  | { kind: "semifinal-place"; place: number };
+  /**
+   * The rider on this place of the semi-final (a projection until it is ridden). `heat` names the
+   * semi-final when a format has more than one (Grand Prix); without it there is only one.
+   */
+  | { kind: "semifinal-place"; place: number; heat?: number };
 
 /** Four sources, one per gate A, B, C, D (red, blue, white, yellow). */
 export type FormatHeat = {
@@ -52,8 +55,13 @@ const REGULAR_TABLE: readonly (readonly [number, number, number, number])[] = [
 const byNumber = (number: number): HeatSource => ({ kind: "start-number", number });
 const byRank = (rank: number): HeatSource => ({ kind: "regular-rank", rank });
 const bySemifinal = (place: number): HeatSource => ({ kind: "semifinal-place", place });
+const bySemifinalOf = (heat: number, place: number): HeatSource => ({
+  kind: "semifinal-place",
+  place,
+  heat,
+});
 
-const REGULAR_HEATS: FormatHeat[] = REGULAR_TABLE.map(([a, b, c, d], i) => ({
+export const REGULAR_HEATS: FormatHeat[] = REGULAR_TABLE.map(([a, b, c, d], i) => ({
   number: i + 1,
   stage: "regular",
   gates: [byNumber(a), byNumber(b), byNumber(c), byNumber(d)],
@@ -95,11 +103,75 @@ export const INDIVIDUAL_16 = {
   heatsTotal: HEATS.length,
 } as const;
 
-export const regularHeats = () => INDIVIDUAL_16.heats.filter((heat) => heat.stage === "regular");
+/** Everything the engine needs to know about a format (see INDIVIDUAL_16, GRAND_PRIX_16, ...). */
+export type IndividualFormat = Omit<typeof INDIVIDUAL_16, "id" | "heats"> & {
+  id: string;
+  heats: readonly FormatHeat[];
+};
+
+export const regularHeats = (format: IndividualFormat = INDIVIDUAL_16) =>
+  format.heats.filter((heat) => heat.stage === "regular");
 
 /** The format's heat by number (1..heatsTotal). */
-export const formatHeat = (number: number): FormatHeat | undefined =>
-  INDIVIDUAL_16.heats.find((heat) => heat.number === number);
+export const formatHeat = (
+  number: number,
+  format: IndividualFormat = INDIVIDUAL_16,
+): FormatHeat | undefined => format.heats.find((heat) => heat.number === number);
 
 /** Helmet of a gate 1-4. */
 export const helmetOfGate = (gate: number) => INDIVIDUAL_16.helmetByGate[gate - 1];
+
+// --- Grand Prix (docs/competitions/grand-prix.md) ---------------------------------------------
+
+const GP_REGULAR_COUNT = REGULAR_HEATS.length;
+
+const grandPrixSemifinal = (index: number, ranks: readonly [number, number, number, number]) =>
+  ({
+    number: GP_REGULAR_COUNT + index,
+    stage: "semifinal",
+    gates: [byRank(ranks[0]), byRank(ranks[1]), byRank(ranks[2]), byRank(ranks[3])],
+  }) satisfies FormatHeat;
+
+const GP_SEMIFINAL_1 = grandPrixSemifinal(1, [1, 4, 5, 8]);
+const GP_SEMIFINAL_2 = grandPrixSemifinal(2, [2, 3, 6, 7]);
+
+const GP_FINAL: FormatHeat = {
+  number: GP_REGULAR_COUNT + 3,
+  stage: "final",
+  gates: [
+    bySemifinalOf(GP_SEMIFINAL_1.number, 1),
+    bySemifinalOf(GP_SEMIFINAL_2.number, 1),
+    bySemifinalOf(GP_SEMIFINAL_1.number, 2),
+    bySemifinalOf(GP_SEMIFINAL_2.number, 2),
+  ],
+};
+
+const GP_HEATS: readonly FormatHeat[] = [
+  ...REGULAR_HEATS,
+  GP_SEMIFINAL_1,
+  GP_SEMIFINAL_2,
+  GP_FINAL,
+];
+
+const SHARED = {
+  riders: INDIVIDUAL_16.riders,
+  helmetByGate: INDIVIDUAL_16.helmetByGate,
+  conditions: INDIVIDUAL_16.conditions,
+  heatPoints: INDIVIDUAL_16.heatPoints,
+  countInTournament: INDIVIDUAL_16.countInTournament,
+  regularTieBreak: INDIVIDUAL_16.regularTieBreak,
+} as const;
+
+export const GRAND_PRIX_16: IndividualFormat = {
+  ...SHARED,
+  id: "grand-prix-16",
+  heats: GP_HEATS,
+  heatsTotal: GP_HEATS.length,
+};
+
+export const GRAND_PRIX_QUALIFIER_16: IndividualFormat = {
+  ...SHARED,
+  id: "grand-prix-qualifier-16",
+  heats: REGULAR_HEATS,
+  heatsTotal: REGULAR_HEATS.length,
+};

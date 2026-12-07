@@ -14,6 +14,8 @@ import { IndividualSquadEditor } from "./individual-squad-editor";
 import { IndividualTableView } from "./individual-table-view";
 import { IndividualToolbar } from "./individual-toolbar";
 import { parseIndividualParams } from "./search-params";
+import { getGrandPrixQualified, getGrandPrixRounds } from "@/sports/speedway/api/grand-prix";
+import { GrandPrixView } from "./grand-prix/grand-prix-view";
 
 /**
  * Speedway > Competitions > Individual. Country is the only competition defined so far.
@@ -41,6 +43,21 @@ async function IndividualContent({ searchParams, sport }: CompetitionViewProps) 
       {content}
     </CompetitionSkeleton>
   );
+
+  if (params.competition === "gpe" || params.competition === "gp") {
+    const [rounds, qualified] = await Promise.all([
+      getGrandPrixRounds(params.division),
+      getGrandPrixQualified(params.division),
+    ]);
+    return page(
+      <GrandPrixView
+        competition={params.competition}
+        division={params.division}
+        rounds={rounds}
+        qualified={qualified}
+      />,
+    );
+  }
 
   if (params.competition !== "country") {
     return page(
