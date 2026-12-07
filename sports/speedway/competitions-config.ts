@@ -108,51 +108,17 @@ export const COMPETITION_KINDS = [
     label: "Individual",
     lines: [
       {
-        parameter: "competition",
-        label: "Competition",
-        options: [
-          { id: "country", label: "Country" },
-          { id: "gpe", label: "GPE" },
-          { id: "gp", label: "GP" },
-        ],
-      },
-      {
         parameter: "division",
         label: "Division",
-        dependsOn: "competition",
         options: [
           { id: "junior", label: "Junior" },
           { id: "open", label: "Open" },
         ],
-        onlyWhen: "country",
       },
       {
         parameter: "country",
         label: "Country",
-        dependsOn: "competition",
         options: INDIVIDUAL_FIELD_OPTIONS,
-        onlyWhen: "country",
-      },
-      {
-        parameter: "category",
-        label: "Helmet",
-        dependsOn: "competition",
-        options: [
-          { id: "brown", label: "Brown" },
-          { id: "silver", label: "Silver" },
-          { id: "gold", label: "Gold" },
-        ],
-        onlyWhen: "helmet",
-      },
-      {
-        parameter: "division",
-        label: "Division",
-        dependsOn: "competition",
-        options: [
-          { id: "junior", label: "Junior" },
-          { id: "senior", label: "Senior" },
-        ],
-        onlyWhen: "helmet",
       },
     ],
     tabs: COMMON_TABS,

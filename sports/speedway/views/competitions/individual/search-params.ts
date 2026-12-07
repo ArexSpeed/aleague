@@ -29,7 +29,6 @@ export const INDIVIDUAL_FILTERS = defineFilters({
 export const RIDER_PANEL_TABS = ["stats", "tournaments", "details"] as const;
 export type RiderPanelTab = (typeof RIDER_PANEL_TABS)[number];
 
-const COMPETITIONS = ["country", "helmet", "gpe", "gp"] as const;
 /** The last filter line: a nation code (national cycle) or gpe / gp (Grand Prix). */
 const COUNTRIES = INDIVIDUAL_FIELD_OPTIONS.map((option) => option.id);
 export type GrandPrixField = (typeof GRAND_PRIX_FIELDS)[number]["id"];
@@ -37,7 +36,6 @@ export const isGrandPrixField = (value: string): value is GrandPrixField =>
   GRAND_PRIX_FIELDS.some((field) => field.id === value);
 
 export type IndividualParams = FilterValues<typeof INDIVIDUAL_FILTERS> & {
-  competition: (typeof COMPETITIONS)[number];
   tab: string;
   country: (typeof COUNTRIES)[number];
   division: IndividualDivision;
@@ -52,7 +50,6 @@ export function parseIndividualParams(raw: RawSearchParams): IndividualParams {
 
   return {
     ...parseFilters(INDIVIDUAL_FILTERS, raw),
-    competition: pickOne(COMPETITIONS, firstParam(raw.competition), "country"),
     tab: kind.tabs.some((item) => item.id === tab) ? tab! : kind.defaultParams.tab!,
     country: pickOne(COUNTRIES, firstParam(raw.country), "ark"),
     division: pickOne(INDIVIDUAL_DIVISIONS, firstParam(raw.division), "open"),
@@ -71,7 +68,6 @@ export function buildIndividualHref(
   return competitionsHref({
     sport: "speedway",
     kind: "individual",
-    competition: next.competition,
     country: next.country,
     division: next.division,
     tab: next.tab,

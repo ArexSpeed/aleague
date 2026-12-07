@@ -18,7 +18,6 @@ export function BackLink({
       href={competitionsHref({
         sport,
         kind: "individual",
-        competition: "country",
         country: tournament.country,
         division: tournament.division,
         tab: "fixtures",

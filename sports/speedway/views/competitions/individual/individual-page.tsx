@@ -34,14 +34,6 @@ async function IndividualContent({ searchParams, sport }: CompetitionViewProps) 
     </CompetitionSkeleton>
   );
 
-  if (params.competition !== "country") {
-    return page(
-      <div className="flex flex-1 items-center justify-center text-sm font-semibold text-fg-faint">
-        Not defined yet
-      </div>,
-    );
-  }
-
   if (isGrandPrixField(params.country)) {
     if (params.tab !== "table" && params.tab !== "fixtures") return page();
     return page(<GrandPrixView field={params.country} params={params} />);
