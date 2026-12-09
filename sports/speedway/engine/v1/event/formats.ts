@@ -62,6 +62,7 @@ export const FOUR_TEAM: EventFormat = {
   ],
   pointsByPosition: [3, 2, 1, 0],
   tableHeats: 20,
+  tieBreak: "leaders-heat",
   substitutions: {
     reserveMaxHeats: 5,
     tactical: { trailingBy: 6, fromHeat: 5, oncePerRider: true },
@@ -126,6 +127,7 @@ export const PAIRS_8: EventFormat = {
   heats: [...plannedHeats(2, PAIRS_8_TABLE), extraHeat(3, 4), extraHeat(1, 2)],
   pointsByPosition: [4, 3, 2, 0],
   tableHeats: 28,
+  tieBreak: "direct-meetings",
   substitutions: {
     reserveMaxHeats: 5,
     tactical: null,

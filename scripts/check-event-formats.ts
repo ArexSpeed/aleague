@@ -132,6 +132,8 @@ letters.forEach((line, i) => {
     `four-team heat ${17 + i} teams`,
   );
 });
+assert.equal(FOUR_TEAM.tieBreak, "leaders-heat");
+assert.equal(PAIRS_8.tieBreak, "direct-meetings");
 assert.equal(FOUR_TEAM.substitutions.tactical?.trailingBy, 6);
 assert.equal(FOUR_TEAM.substitutions.tactical?.fromHeat, 5);
 

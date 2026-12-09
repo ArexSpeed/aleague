@@ -54,6 +54,14 @@ export type EventFormat = {
   pointsByPosition: readonly [number, number, number, number];
   /** Heats that count for the team table, 1..tableHeats. The rest are extra heats decided by that table. */
   tableHeats: number;
+  /**
+   * How teams with equal points are ordered.
+   * - "leaders-heat" (fours): more 3s, 2s, 1s, then fewer 0s and exclusions of the team's riders, then the
+   *   position of the team's rider in the last heat, then the team letter.
+   * - "direct-meetings" (pairs): points in the heats between the tied pairs, then more 1st, 2nd and 3rd
+   *   places, then the lower pair number.
+   */
+  tieBreak: "leaders-heat" | "direct-meetings";
   substitutions: EventSubstitutionRules;
 };
 
