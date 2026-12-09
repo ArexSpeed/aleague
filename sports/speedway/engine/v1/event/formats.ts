@@ -1,0 +1,152 @@
+import type { EventFormat, EventGate, EventHeatDef } from "./format";
+
+/** Shirt numbers of the gates A-D of one heat. */
+type ShirtRow = readonly [number, number, number, number];
+
+/** A planned rider from a shirt number: starters are numbered team by team. */
+const seat =
+  (startersPerTeam: number) =>
+  (shirt: number): EventGate => ({
+    team: Math.floor((shirt - 1) / startersPerTeam),
+    slot: ((shirt - 1) % startersPerTeam) + 1,
+  });
+
+const plannedHeats = (startersPerTeam: number, rows: readonly ShirtRow[]): EventHeatDef[] =>
+  rows.map((row) => ({
+    gates: row.map(seat(startersPerTeam)) as unknown as EventHeatDef["gates"],
+  }));
+
+/**
+ * docs/match-format/four-team.md, heats 1-16. Four teams A-D (index 0-3) with 4 starters each:
+ * shirts 1-4 = A, 5-8 = B, 9-12 = C, 13-16 = D.
+ */
+const FOUR_TEAM_TABLE: readonly ShirtRow[] = [
+  [2, 1, 3, 4],
+  [6, 5, 7, 8],
+  [10, 9, 11, 12],
+  [14, 13, 15, 16],
+  [15, 11, 1, 5],
+  [9, 2, 6, 16],
+  [3, 14, 10, 8],
+  [13, 7, 12, 4],
+  [11, 3, 16, 6],
+  [1, 13, 8, 10],
+  [12, 5, 14, 2],
+  [7, 15, 4, 9],
+  [8, 12, 2, 13],
+  [16, 10, 5, 3],
+  [4, 6, 9, 14],
+  [1, 11, 7, 15],
+];
+
+/** Heats 17-20: the rider ranked 4th, 3rd, 2nd and 1st inside each team after heat 16. Team index per gate. */
+const rankedHeat = (
+  rank: number,
+  teams: readonly [number, number, number, number],
+): EventHeatDef => ({
+  rankAfter: 16,
+  gates: teams.map((team) => ({ team, rank })) as unknown as EventHeatDef["gates"],
+});
+
+/** Four teams of four riders and a reserve, 20 heats. Nation Fours, Nation Junior Fours (later club Fours and Regio). */
+export const FOUR_TEAM: EventFormat = {
+  id: "four-team",
+  teams: 4,
+  startersPerTeam: 4,
+  heats: [
+    ...plannedHeats(4, FOUR_TEAM_TABLE),
+    rankedHeat(4, [0, 3, 2, 1]),
+    rankedHeat(3, [1, 2, 3, 0]),
+    rankedHeat(2, [2, 1, 0, 3]),
+    rankedHeat(1, [3, 0, 1, 2]),
+  ],
+  pointsByPosition: [3, 2, 1, 0],
+  tableHeats: 20,
+  substitutions: {
+    reserveMaxHeats: 5,
+    tactical: { trailingBy: 6, fromHeat: 5, oncePerRider: true },
+    maxHeatsPerRider: 5,
+    maxHeatsPerRiderWithTactical: 6,
+    tacticalPointsMultiplier: 1,
+  },
+};
+
+/**
+ * docs/match-format/pairs-8.md, heats 1-28. Eight pairs (index 0-7) with 2 starters each:
+ * pair n has shirts 2n-1 and 2n, reserves are 17-24. Pair order in a heat: tracks A and C the first pair,
+ * B and D the second.
+ */
+const PAIRS_8_TABLE: readonly ShirtRow[] = [
+  [1, 3, 2, 4],
+  [5, 7, 6, 8],
+  [9, 11, 10, 12],
+  [13, 15, 14, 16],
+  [7, 1, 8, 2],
+  [3, 5, 4, 6],
+  [15, 9, 16, 10],
+  [11, 13, 12, 14],
+  [1, 5, 2, 6],
+  [7, 3, 8, 4],
+  [9, 13, 10, 14],
+  [15, 11, 16, 12],
+  [9, 1, 10, 2],
+  [3, 11, 4, 12],
+  [13, 5, 14, 6],
+  [7, 15, 8, 16],
+  [1, 11, 2, 12],
+  [9, 3, 10, 4],
+  [5, 15, 6, 16],
+  [13, 7, 14, 8],
+  [13, 1, 14, 2],
+  [3, 15, 4, 16],
+  [5, 9, 6, 10],
+  [11, 7, 12, 8],
+  [1, 15, 2, 16],
+  [13, 3, 14, 4],
+  [11, 5, 12, 6],
+  [7, 9, 8, 10],
+];
+
+/** An extra heat of two pairs from the table after heat 28: the higher placed pair on tracks A and C. */
+const extraHeat = (higher: number, lower: number): EventHeatDef => ({
+  rankAfter: 28,
+  gates: [
+    { place: higher, slot: 1 },
+    { place: lower, slot: 1 },
+    { place: higher, slot: 2 },
+    { place: lower, slot: 2 },
+  ],
+});
+
+/** Eight pairs, 28 heats (every pair meets every other once) and two extra heats: for 3rd and for 1st place. */
+export const PAIRS_8: EventFormat = {
+  id: "pairs-8",
+  teams: 8,
+  startersPerTeam: 2,
+  heats: [...plannedHeats(2, PAIRS_8_TABLE), extraHeat(3, 4), extraHeat(1, 2)],
+  pointsByPosition: [4, 3, 2, 0],
+  tableHeats: 28,
+  substitutions: {
+    reserveMaxHeats: 5,
+    tactical: null,
+    // 7 table heats and an extra heat.
+    maxHeatsPerRider: 8,
+    maxHeatsPerRiderWithTactical: 8,
+    tacticalPointsMultiplier: 1,
+  },
+};
+
+export const EVENT_FORMATS: Record<string, EventFormat> = {
+  [FOUR_TEAM.id]: FOUR_TEAM,
+  [PAIRS_8.id]: PAIRS_8,
+};
+
+export function getEventFormat(id: string): EventFormat {
+  const format = EVENT_FORMATS[id];
+  if (!format) {
+    throw new Error(
+      `Unknown event format "${id}". Known formats: ${Object.keys(EVENT_FORMATS).join(", ")}`,
+    );
+  }
+  return format;
+}

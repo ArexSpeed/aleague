@@ -16,12 +16,15 @@ export type SquadValidation = { ok: true } | { ok: false; error: string };
 
 type SquadRider = (typeof RIDERS)[number];
 
-/** Nation Junior plays with the junior squad, every other nation competition with the open one. */
+const JUNIOR_TAGS = new Set(["nation-junior", "nation-junior-fours", "nation-junior-pairs"]);
+
+/** The junior competitions play with the junior squad, every other nation competition with the open one. */
 export const squadKindOf = (competitionId: string): SquadKind =>
-  competitionId === "nation-junior" ? "junior" : "open";
+  JUNIOR_TAGS.has(competitionId) ? "junior" : "open";
 
 /** Strongest first by the engine's overall rating; a tie goes to the lower id (same rule as pickSquad). */
-const byOverall = (a: SquadRider, b: SquadRider) => overall(b) - overall(a) || a.id.localeCompare(b.id);
+const byOverall = (a: SquadRider, b: SquadRider) =>
+  overall(b) - overall(a) || a.id.localeCompare(b.id);
 
 const RIDER_BY_ID = new Map(RIDERS.map((rider) => [rider.id, rider]));
 

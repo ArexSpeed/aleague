@@ -7,7 +7,10 @@ import {
   type FilterValues,
   type RawSearchParams,
 } from "@/lib/url-state";
-import { PANEL_TABS, type PanelTab } from "@/sports/speedway/views/competitions/shared/aside/panel-tabs";
+import {
+  PANEL_TABS,
+  type PanelTab,
+} from "@/sports/speedway/views/competitions/shared/aside/panel-tabs";
 import {
   CLUB_STATS_SOURCES,
   NATION_STATS_SOURCES,
@@ -49,6 +52,14 @@ export type Schedule = FilterState["schedule"];
 export type Metrics = FilterState["metrics"];
 export type LeagueTab = (typeof LEAGUE_TAB_IDS)[number];
 
+/** Third filter line of Nations 4Teams and Pairs. */
+export const EVENT_CATEGORIES = ["senior", "junior"] as const;
+export type EventCategory = (typeof EVENT_CATEGORIES)[number];
+
+/** Competitions that have the Seniors / Juniors line. */
+export const hasCategory = (kind: CompetitionKind, competition?: NationStatsSource) =>
+  kind === "nation" && (competition === "fours" || competition === "pairs");
+
 export const VENUES = FILTERS.venue.values;
 export const SCHEDULE_MODES = FILTERS.schedule.values;
 export const VIEW_MODES = FILTERS.view.values;
@@ -82,6 +93,8 @@ function defaultSource(kind: CompetitionKind, competition?: NationStatsSource): 
 export type LeagueParams = FilterState & {
   kind: CompetitionKind;
   competition?: NationStatsSource;
+  /** Only for Nations 4Teams and Pairs, otherwise "senior" and not in the URL. */
+  category: EventCategory;
   tab: LeagueTab;
   group: string;
   team?: string;
@@ -119,6 +132,9 @@ export function parseLeagueParams(raw: RawSearchParams, base: string, sport: str
     ...filters,
     kind,
     competition,
+    category: hasCategory(kind, competition)
+      ? pickOne(EVENT_CATEGORIES, firstParam(raw.category), "senior")
+      : "senior",
     tab: pickOne(LEAGUE_TAB_IDS, firstParam(raw.tab), defaultTab),
     panel: pickOne(PANEL_TABS, firstParam(raw.panel), "stats"),
     source,
@@ -155,6 +171,9 @@ export function buildLeagueHref(params: LeagueParams, patch: LeaguePatch = {}): 
   const qs = new URLSearchParams();
   qs.set("kind", next.kind);
   if (next.kind === "nation" && next.competition) qs.set("competition", next.competition);
+  if (hasCategory(next.kind, next.competition) && next.category !== "senior") {
+    qs.set("category", next.category);
+  }
   if (next.tab !== "table") qs.set("tab", next.tab);
   for (const [key, value] of filterEntries(FILTERS, next, next.tab)) qs.set(key, value);
   if (next.kind !== "nation" && next.group !== defaultGroup(next.kind)) qs.set("group", next.group);

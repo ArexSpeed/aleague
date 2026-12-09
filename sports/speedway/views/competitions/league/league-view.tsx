@@ -12,6 +12,14 @@ import { FixturesTab } from "./tabs/fixtures/fixtures-tab";
 import { StandingsTab } from "./tabs/table/standings-tab";
 import { StatsTab } from "./tabs/stats/stats-tab";
 import { NationGamesView } from "../nations/nation-games-view";
+import { EventsFixturesView } from "../nations/events/events-fixtures-view";
+import { EventsTableView } from "../nations/events/events-table-view";
+
+/** Nation 4Teams and Pairs: multi-nation matches with their own views. */
+function eventCompetition(params: LeagueParams): "fours" | "pairs" | null {
+  if (params.kind !== "nation") return null;
+  return params.competition === "fours" || params.competition === "pairs" ? params.competition : null;
+}
 
 function ComingSoon({ label }: { label: string }) {
   return (
@@ -23,24 +31,25 @@ function ComingSoon({ label }: { label: string }) {
 
 /** What each master tab renders. A new tab = one entry here + one id in LEAGUE_TABS. */
 const TAB_CONTENT: Record<LeagueTab, (params: LeagueParams) => ReactNode> = {
-  table: (params) =>
-    params.kind === "nation" && !["league", "junior"].includes(params.competition ?? "") ? (
-      <ComingSoon label="Table" />
+  table: (params) => {
+    const event = eventCompetition(params);
+    return event ? (
+      <EventsTableView params={params} competition={event} />
     ) : (
       <StandingsTab params={params} />
-    ),
-  fixtures: (params) =>
-    params.kind === "nation" && !["league", "junior"].includes(params.competition ?? "") ? (
-      <ComingSoon label="Fixtures" />
+    );
+  },
+  fixtures: (params) => {
+    const event = eventCompetition(params);
+    return event ? (
+      <EventsFixturesView params={params} competition={event} />
     ) : (
       <FixturesTab params={params} />
-    ),
+    );
+  },
+  // TODO: Nation Fours and Pairs stats come with the stats task.
   stats: (params) =>
-    params.kind === "nation" && !["league", "junior"].includes(params.competition ?? "") ? (
-      <ComingSoon label="Stats" />
-    ) : (
-      <StatsTab params={params} />
-    ),
+    eventCompetition(params) ? <ComingSoon label="Stats" /> : <StatsTab params={params} />,
   history: () => <ComingSoon label="History" />,
   groups: (params) => <NationGamesView activeTab="groups" params={params} />,
   final: (params) => <NationGamesView activeTab="final" params={params} />,

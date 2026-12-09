@@ -2,13 +2,14 @@ import { cn } from "@/lib/utils";
 import { SegmentedControl } from "@/components/toggle/segmented-control";
 import {
   buildLeagueHref,
+  hasCategory,
   SUB_FILTERS,
   type LeagueParams,
 } from "@/sports/speedway/views/competitions/league/search-params";
 import { competitionsHref } from "@/lib/paths";
 import { COMPETITION_KINDS as COMPETITION_KIND_CONFIG } from "@/sports/speedway/competitions-config";
 
-/** Shared by every league/regio/nation tab: kind and kind-dependent group. */
+/** Shared by every league/regio/nation tab: kind, kind-dependent group, and Seniors / Juniors for 4Teams and Pairs. */
 export function LeagueFilters({ params }: { params: LeagueParams }) {
   return (
     <div className="mt-1 mb-0.5 flex shrink-0 flex-col gap-1">
@@ -33,10 +34,14 @@ export function LeagueFilters({ params }: { params: LeagueParams }) {
           variant="brand"
           options={SUB_FILTERS[params.kind].map((filter) => ({
             key: filter.id,
-            active: params.kind === "nation" ? params.competition === filter.id : params.group === filter.id,
-            href: params.kind === "nation"
-              ? buildLeagueHref(params, { competition: filter.id as LeagueParams["competition"] })
-              : buildLeagueHref(params, { group: filter.id }),
+            active:
+              params.kind === "nation"
+                ? params.competition === filter.id
+                : params.group === filter.id,
+            href:
+              params.kind === "nation"
+                ? buildLeagueHref(params, { competition: filter.id as LeagueParams["competition"] })
+                : buildLeagueHref(params, { group: filter.id }),
             label: (
               <>
                 {filter.dot ? (
@@ -48,6 +53,23 @@ export function LeagueFilters({ params }: { params: LeagueParams }) {
           }))}
         />
       </div>
+
+      {hasCategory(params.kind, params.competition) ? (
+        <div className="min-w-0 py-0.5">
+          <SegmentedControl
+            label="Category"
+            variant="brand"
+            options={[
+              { key: "senior", label: "Seniors" },
+              { key: "junior", label: "Juniors" },
+            ].map((option) => ({
+              ...option,
+              active: params.category === option.key,
+              href: buildLeagueHref(params, { category: option.key as LeagueParams["category"] }),
+            }))}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
