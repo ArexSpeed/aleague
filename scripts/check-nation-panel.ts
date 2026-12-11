@@ -10,8 +10,13 @@ import {
 import fixturesJson from "../sports/speedway/data/season-1/fixtures.json";
 import gamesJson from "../sports/speedway/data/season-1/nation-games.json";
 import { JUNIOR_MAX_AGE } from "../sports/speedway/engine/v1/squad";
-import { nationFixtureLabel, nationFixtures } from "../sports/speedway/sim/nation-panel";
-import { eligibleRiders } from "../sports/speedway/sim/national-squad";
+import {
+  isMultiNation,
+  nationFixtureLabel,
+  nationFixtures,
+  NATION_SOURCE_TAGS,
+} from "../sports/speedway/sim/nation-panel";
+import { eligibleRiders, squadKindOf } from "../sports/speedway/sim/national-squad";
 
 /** Aside of a nation (sim/nation-panel.ts) against the season JSON. Pure: no api/*, no stored matches. */
 
@@ -20,6 +25,12 @@ const rawFixtures = [...fixturesJson, ...gamesJson] as unknown as RawFixture[];
 const fixtures = [...SEASON_FIXTURES, ...NATION_GAMES_FIXTURES];
 
 const TAGS = { league: "nation-league", junior: "nation-junior", games: "nation-games" } as const;
+const EVENT_TAGS = {
+  fours: "nation-fours",
+  "junior-fours": "nation-junior-fours",
+  pairs: "nation-pairs",
+  "junior-pairs": "nation-junior-pairs",
+} as const;
 const LABEL = {
   league: /^R\d+$/,
   junior: /^R\d+$/,
@@ -41,8 +52,9 @@ for (const nation of NATIONS) {
   for (const source of NATION_STATS_SOURCES) {
     const list = nationFixtures(source, nation.code, fixtures);
 
-    if (source === "fours" || source === "pairs") {
+    if (isMultiNation(source)) {
       assert.equal(list.length, 0, `${nation.code} ${source}: expected no matches`);
+      assert.equal(NATION_SOURCE_TAGS[source], EVENT_TAGS[source]);
       row[source] = 0;
       continue;
     }
@@ -85,6 +97,20 @@ for (const nation of NATIONS) {
   row.juniors = juniors.length;
   rows.push(row);
 }
+
+// Every source has a tag and the squad of the right kind (juniors play with the junior squad).
+assert.equal(
+  new Set(NATION_STATS_SOURCES.map((source) => NATION_SOURCE_TAGS[source])).size,
+  NATION_STATS_SOURCES.length,
+);
+for (const source of NATION_STATS_SOURCES) {
+  const junior = source === "junior" || source.startsWith("junior-");
+  assert.equal(squadKindOf(NATION_SOURCE_TAGS[source]), junior ? "junior" : "open", `${source}: squad kind`);
+}
+assert.deepEqual(
+  [...NATION_STATS_SOURCES],
+  ["league", "junior", "games", "fours", "junior-fours", "pairs", "junior-pairs"],
+);
 
 console.table(rows);
 console.log("check-nation-panel: OK");

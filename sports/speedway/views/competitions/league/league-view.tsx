@@ -14,6 +14,7 @@ import { StatsTab } from "./tabs/stats/stats-tab";
 import { NationGamesView } from "../nations/nation-games-view";
 import { EventsFixturesView } from "../nations/events/events-fixtures-view";
 import { EventsTableView } from "../nations/events/events-table-view";
+import { EventsStatsView } from "../nations/events/events-stats-view";
 
 /** Nation 4Teams and Pairs: multi-nation matches with their own views. */
 function eventCompetition(params: LeagueParams): "fours" | "pairs" | null {
@@ -47,9 +48,14 @@ const TAB_CONTENT: Record<LeagueTab, (params: LeagueParams) => ReactNode> = {
       <FixturesTab params={params} />
     );
   },
-  // TODO: Nation Fours and Pairs stats come with the stats task.
-  stats: (params) =>
-    eventCompetition(params) ? <ComingSoon label="Stats" /> : <StatsTab params={params} />,
+  stats: (params) => {
+    const event = eventCompetition(params);
+    return event ? (
+      <EventsStatsView params={params} competition={event} />
+    ) : (
+      <StatsTab params={params} />
+    );
+  },
   history: () => <ComingSoon label="History" />,
   groups: (params) => <NationGamesView activeTab="groups" params={params} />,
   final: (params) => <NationGamesView activeTab="final" params={params} />,

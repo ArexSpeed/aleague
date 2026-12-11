@@ -173,8 +173,26 @@ export const CLUB_STATS_SOURCE_LABELS: Record<ClubStatsSource, string> = {
   tournaments: "Tournaments",
 };
 
-/** What the nation aside counts: the nation competition whose matches feed its Stats, Games and Riders tabs. */
-export const NATION_STATS_SOURCES = ["league", "junior", "games", "fours", "pairs"] as const;
+/**
+ * Competitions of the Nations page (?competition=). Seniors and juniors of 4Teams and Pairs are one
+ * competition here, the Seniors / Juniors line (?category=) tells them apart.
+ */
+export const NATION_COMPETITIONS = ["league", "junior", "games", "fours", "pairs"] as const;
+export type NationCompetition = (typeof NATION_COMPETITIONS)[number];
+
+/**
+ * What the nation aside counts: the nation competition whose matches feed its Stats, Games and Riders tabs.
+ * Here seniors and juniors are separate sources (the selector has no category line).
+ */
+export const NATION_STATS_SOURCES = [
+  "league",
+  "junior",
+  "games",
+  "fours",
+  "junior-fours",
+  "pairs",
+  "junior-pairs",
+] as const;
 export type NationStatsSource = (typeof NATION_STATS_SOURCES)[number];
 
 /** Labels of the nation aside selector. */
@@ -183,7 +201,9 @@ export const NATION_STATS_SOURCE_LABELS: Record<NationStatsSource, string> = {
   junior: "Junior",
   games: "Games",
   fours: "4Teams",
+  "junior-fours": "4Teams Junior",
   pairs: "Pairs",
+  "junior-pairs": "Pairs Junior",
 };
 
 export type AsideSource = ClubStatsSource | NationStatsSource;

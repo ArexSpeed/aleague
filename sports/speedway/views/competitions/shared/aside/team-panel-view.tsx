@@ -37,6 +37,10 @@ type TeamPanelViewProps<S extends string> = {
   gamesUnit?: "rounds" | "matches";
   /** Replaces the club "Details" tab (nations have their own). */
   details?: ReactNode;
+  /** Replaces the "Stats" tab: Won / Draw / Lose do not fit a tournament (nation 4Teams and Pairs). */
+  statsContent?: ReactNode;
+  /** Replaces the "Games" tab: a tournament match has no opponent and no score. */
+  gamesContent?: ReactNode;
 };
 
 /**
@@ -52,6 +56,8 @@ export function TeamPanelView<S extends string>({
   showLeaguePoints,
   gamesUnit,
   details,
+  statsContent,
+  gamesContent,
 }: TeamPanelViewProps<S>) {
   const { team } = data;
   const isLeague = data.source === "league";
@@ -63,7 +69,9 @@ export function TeamPanelView<S extends string>({
       <ClubHeader name={team.name} short={team.short} color={team.color} icon={team.icon} />
 
       <div className="flex shrink-0 items-center justify-between gap-2 pb-2">
-        <span className="text-[10px] font-bold tracking-wider text-fg-faint uppercase">Competition</span>
+        <span className="text-fg-faint text-[10px] font-bold tracking-wider uppercase">
+          Competition
+        </span>
         <LinkSelect
           label="Competition"
           value={data.source}
@@ -86,16 +94,20 @@ export function TeamPanelView<S extends string>({
         }))}
       />
 
-      {panel === "stats" ? (
-        <TeamStats place={data.place} stats={data.stats} showLeaguePoints={withPoints} />
-      ) : null}
-      {panel === "games" ? (
-        <TeamGames
-          title={`Games: ${team.name}`}
-          countLabel={`${data.games.length} ${unit}`}
-          games={data.games}
-        />
-      ) : null}
+      {panel === "stats"
+        ? (statsContent ?? (
+            <TeamStats place={data.place} stats={data.stats} showLeaguePoints={withPoints} />
+          ))
+        : null}
+      {panel === "games"
+        ? (gamesContent ?? (
+            <TeamGames
+              title={`Games: ${team.name}`}
+              countLabel={`${data.games.length} ${unit}`}
+              games={data.games}
+            />
+          ))
+        : null}
       {panel === "riders" ? <TeamRiders riders={data.riders} venue={venue} /> : null}
       {panel === "details" ? (details ?? <TeamDetails team={team} place={data.place} />) : null}
     </div>

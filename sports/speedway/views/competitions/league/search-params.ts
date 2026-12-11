@@ -13,8 +13,10 @@ import {
 } from "@/sports/speedway/views/competitions/shared/aside/panel-tabs";
 import {
   CLUB_STATS_SOURCES,
+  NATION_COMPETITIONS,
   NATION_STATS_SOURCES,
   type AsideSource,
+  type NationCompetition,
   type NationStatsSource,
 } from "@/sports/speedway/competitions-config";
 
@@ -57,7 +59,7 @@ export const EVENT_CATEGORIES = ["senior", "junior"] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 
 /** Competitions that have the Seniors / Juniors line. */
-export const hasCategory = (kind: CompetitionKind, competition?: NationStatsSource) =>
+export const hasCategory = (kind: CompetitionKind, competition?: NationCompetition) =>
   kind === "nation" && (competition === "fours" || competition === "pairs");
 
 export const VENUES = FILTERS.venue.values;
@@ -86,13 +88,22 @@ export function defaultGroup(kind: CompetitionKind): string {
   return SUB_FILTERS[kind][0].id;
 }
 
-function defaultSource(kind: CompetitionKind, competition?: NationStatsSource): AsideSource {
-  return kind === "nation" ? (competition ?? "league") : "league";
+/** Aside source that goes with the page: the competition itself, in 4Teams and Pairs also its category. */
+export function defaultSource(
+  kind: CompetitionKind,
+  competition?: NationCompetition,
+  category: EventCategory = "senior",
+): AsideSource {
+  if (kind !== "nation") return "league";
+  const current = competition ?? "league";
+  return hasCategory(kind, current) && category === "junior"
+    ? (`junior-${current}` as NationStatsSource)
+    : current;
 }
 
 export type LeagueParams = FilterState & {
   kind: CompetitionKind;
-  competition?: NationStatsSource;
+  competition?: NationCompetition;
   /** Only for Nations 4Teams and Pairs, otherwise "senior" and not in the URL. */
   category: EventCategory;
   tab: LeagueTab;
@@ -119,22 +130,26 @@ export function parseLeagueParams(raw: RawSearchParams, base: string, sport: str
   const matchday = rawMatchday ? Number.parseInt(rawMatchday, 10) : undefined;
   const competition =
     kind === "nation"
-      ? pickOne(NATION_STATS_SOURCES, firstParam(raw.competition), "league")
+      ? pickOne(NATION_COMPETITIONS, firstParam(raw.competition), "league")
       : undefined;
-
+  const category = hasCategory(kind, competition)
+    ? pickOne(EVENT_CATEGORIES, firstParam(raw.category), "senior")
+    : "senior";
   const defaultTab = kind === "nation" && competition === "games" ? "groups" : "table";
   const source =
     kind === "nation"
-      ? pickOne(NATION_STATS_SOURCES, firstParam(raw.source), competition ?? "league")
+      ? pickOne(
+          NATION_STATS_SOURCES,
+          firstParam(raw.source),
+          defaultSource(kind, competition, category) as NationStatsSource,
+        )
       : pickOne(CLUB_STATS_SOURCES, firstParam(raw.source), "league");
 
   return {
     ...filters,
     kind,
     competition,
-    category: hasCategory(kind, competition)
-      ? pickOne(EVENT_CATEGORIES, firstParam(raw.category), "senior")
-      : "senior",
+    category,
     tab: pickOne(LEAGUE_TAB_IDS, firstParam(raw.tab), defaultTab),
     panel: pickOne(PANEL_TABS, firstParam(raw.panel), "stats"),
     source,
@@ -157,16 +172,13 @@ export function buildLeagueHref(params: LeagueParams, patch: LeaguePatch = {}): 
       next.competition = next.kind === "nation" ? "league" : undefined;
     }
     if (patch.source === undefined) {
-      next.source = defaultSource(next.kind, next.competition);
+      next.source = defaultSource(next.kind, next.competition, next.category);
     }
   } else if (
-    next.kind === "nation" &&
-    patch.competition &&
-    patch.competition !== params.competition &&
     patch.source === undefined &&
-    params.source === defaultSource(params.kind, params.competition)
+    params.source === defaultSource(params.kind, params.competition, params.category)
   ) {
-    next.source = patch.competition;
+    next.source = defaultSource(next.kind, next.competition, next.category);
   }
   const qs = new URLSearchParams();
   qs.set("kind", next.kind);
@@ -178,7 +190,9 @@ export function buildLeagueHref(params: LeagueParams, patch: LeaguePatch = {}): 
   for (const [key, value] of filterEntries(FILTERS, next, next.tab)) qs.set(key, value);
   if (next.kind !== "nation" && next.group !== defaultGroup(next.kind)) qs.set("group", next.group);
   if (next.panel !== "stats") qs.set("panel", next.panel);
-  if (next.source !== defaultSource(next.kind, next.competition)) qs.set("source", next.source);
+  if (next.source !== defaultSource(next.kind, next.competition, next.category)) {
+    qs.set("source", next.source);
+  }
   if (next.team) qs.set("team", next.team);
   if (next.match) qs.set("match", next.match);
   if (next.matchday !== undefined && next.matchday > 0) qs.set("matchday", String(next.matchday));

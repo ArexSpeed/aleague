@@ -11,11 +11,18 @@ export const NATION_SOURCE_TAGS: Record<NationStatsSource, string> = {
   junior: "nation-junior",
   games: "nation-games",
   fours: "nation-fours",
+  "junior-fours": "nation-junior-fours",
   pairs: "nation-pairs",
+  "junior-pairs": "nation-junior-pairs",
 };
 
-/** Fours and Pairs are multi-nation matches with no home/away sides and no squads yet. */
-const isMultiNation = (source: NationStatsSource) => source === "fours" || source === "pairs";
+/** The four sources of the multi-nation matches (team events), seniors and juniors apart. */
+const EVENT_SOURCES = ["fours", "junior-fours", "pairs", "junior-pairs"] as const;
+export type NationEventSource = (typeof EVENT_SOURCES)[number];
+
+/** Fours and Pairs have no home/away sides: their matches are read from the team event records. */
+export const isMultiNation = (source: NationStatsSource): source is NationEventSource =>
+  (EVENT_SOURCES as readonly string[]).includes(source);
 
 type PanelFixture = {
   id: string;

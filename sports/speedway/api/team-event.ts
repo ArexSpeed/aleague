@@ -1,9 +1,15 @@
-import { NATIONS } from "@/sports/speedway/data/season";
+import { z } from "zod";
+
+import { NATION_EVENT_FIXTURES, NATIONS, RIDERS } from "@/sports/speedway/data/season";
 import { classifyEvent, eventPlaces, getEventFormat } from "@/sports/speedway/engine/v1/event";
 import { loadResolveInput } from "@/sports/speedway/sim/team-event/context";
 import { competitionPlaces, resolveSlots } from "@/sports/speedway/sim/team-event/resolve";
 import type { TeamEventTag } from "@/sports/speedway/sim/team-event/ids";
+import { computeEventRiderStats } from "@/sports/speedway/sim/team-event/stats";
+import { getStoredTeamEvents } from "@/sports/speedway/sim/team-event/store";
+import { leagueRiderSchema, type LeagueRiderWithSkills } from "@/sports/speedway/types/league";
 import type { TeamEventFixture } from "@/sports/speedway/types/team-event";
+import { mapRawRiderToLeagueRider, skillsOf } from "./league";
 
 const NATION_BY_CODE = new Map(NATIONS.map((nation) => [nation.code, nation]));
 
@@ -124,4 +130,32 @@ export async function getTeamEvent(tag: TeamEventTag): Promise<TeamEventView> {
     })),
     seededByLeague: input.leagueOrder !== null,
   };
+}
+
+/**
+ * Riders with at least one heat in the matches of one competition (tag), in the shape the league Stats tab
+ * uses. The "team" of a rider is his nation, so a click leads to the nation aside. No match yet = empty list.
+ */
+export async function getTeamEventStatsView(tag: TeamEventTag): Promise<LeagueRiderWithSkills[]> {
+  const ids = NATION_EVENT_FIXTURES.filter((fixture) => fixture.competitionId === tag).map(
+    (fixture) => fixture.id,
+  );
+  const stats = computeEventRiderStats(await getStoredTeamEvents(ids), tag);
+  const raws = RIDERS.filter((rider) => stats.has(rider.id));
+
+  const riders = z.array(leagueRiderSchema).parse(
+    raws.map((raw) => {
+      const code = raw.nation ?? "";
+      const nation = NATION_BY_CODE.get(code);
+      return {
+        ...mapRawRiderToLeagueRider(raw, stats.get(raw.id)),
+        teamId: code,
+        teamName: nation?.name ?? code,
+        teamSubName: "",
+        teamColor: nation?.color ?? "#64748b",
+        teamIcon: code,
+      };
+    }),
+  );
+  return riders.map((rider, index) => ({ ...rider, skills: skillsOf(raws[index]!) }));
 }
