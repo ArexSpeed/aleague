@@ -1,18 +1,17 @@
 import { NATION_EVENT_FIXTURES } from "@/sports/speedway/data/season";
 import { nationSquadsOf } from "@/sports/speedway/sim/national-squad-store";
 import { simLuck } from "@/sports/speedway/sim/sim-config";
-import {
-  knownNations,
-  newStoredTeamEvent,
-  TEAM_EVENT_FIXTURE_BY_ID,
-} from "@/sports/speedway/sim/team-event/setup";
+import { loadResolveInput } from "@/sports/speedway/sim/team-event/context";
+import { lockedReason, resolveNations } from "@/sports/speedway/sim/team-event/resolve";
+import type { StoredTeamEvent } from "@/sports/speedway/types/team-event";
+import { newStoredTeamEvent, TEAM_EVENT_FIXTURE_BY_ID } from "@/sports/speedway/sim/team-event/setup";
 import { getStoredTeamEvent } from "@/sports/speedway/sim/team-event/store";
 import { buildEventMatchView, type EventMatchView } from "@/sports/speedway/sim/team-event/view";
 
 export type {
+  EventHeatView,
   EventCandidateView,
   EventGateChangeView,
-  EventHeatView,
   EventMatchView,
   EventRiderView,
   EventSquadRiderView,
@@ -32,18 +31,29 @@ export async function getEventMatch(matchId: string): Promise<EventMatchView | n
   const fixture = TEAM_EVENT_FIXTURE_BY_ID.get(matchId);
   if (!fixture) return null;
 
-  const { attempt, stored } = await getStoredTeamEvent(matchId);
-  if (stored) return buildEventMatchView(fixture, stored, NATION_EVENT_FIXTURES);
-
-  const nations = knownNations(fixture);
-  if (!nations) return buildEventMatchView(fixture, null, NATION_EVENT_FIXTURES);
-
-  const preview = newStoredTeamEvent({
-    fixture,
-    attempt,
-    luck: simLuck(),
-    nations,
-    nationSquads: await nationSquadsOf(fixture.competitionId, nations),
+  const [{ attempt, stored }, input] = await Promise.all([
+    getStoredTeamEvent(matchId),
+    loadResolveInput(fixture.competitionId),
+  ]);
+  const locked = lockedReason(input, fixture);
+  const show = (event: StoredTeamEvent | null): EventMatchView => ({
+    ...buildEventMatchView(fixture, event, NATION_EVENT_FIXTURES),
+    locked,
   });
-  return buildEventMatchView(fixture, preview, NATION_EVENT_FIXTURES);
+
+  if (stored) return show(stored);
+
+  // Nations from the seeding or from the finished earlier matches (the final waits for both semifinals).
+  const nations = resolveNations(input, fixture);
+  if (!nations) return show(null);
+
+  return show(
+    newStoredTeamEvent({
+      fixture,
+      attempt,
+      luck: simLuck(),
+      nations,
+      nationSquads: await nationSquadsOf(fixture.competitionId, nations),
+    }),
+  );
 }

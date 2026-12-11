@@ -11,9 +11,12 @@ import {
 import type { StoredTeamEvent, TeamEventFixture } from "@/sports/speedway/types/team-event";
 import { nationSquadsOf } from "../national-squad-store";
 import { isSimEnabled, simLuck } from "../sim-config";
+import type { SubstitutionKind } from "@/sports/speedway/engine/v1";
 import { changeEventRider } from "./lineup";
 import { changeEventSubstitution } from "./substitute";
-import { eventSetupOf, knownNations, newStoredTeamEvent, TEAM_EVENT_FIXTURE_BY_ID } from "./setup";
+import { loadResolveInput } from "./context";
+import { idleDependents, lockedReason, resolveNations } from "./resolve";
+import { eventSetupOf, newStoredTeamEvent, TEAM_EVENT_FIXTURE_BY_ID } from "./setup";
 import { getStoredTeamEvent, removeStoredTeamEvent, saveStoredTeamEvent } from "./store";
 
 /**
@@ -42,13 +45,27 @@ function fixtureOf(fixtureId: string): TeamEventFixture {
 }
 
 /**
- * Nations of a match that has not started. Seeded stages know them; a later stage waits for the earlier
- * ones (step 10 replaces this with the resolved places).
+ * Nations of a match that has not started: the seeding, or the places of earlier matches that are finished
+ * (resolve.ts). A later stage waits for the earlier ones.
  */
 async function nationsOf(fixture: TeamEventFixture): Promise<string[]> {
-  const nations = knownNations(fixture);
-  if (!nations) throw new Error("The nations of this match are not known yet");
+  const nations = resolveNations(await loadResolveInput(fixture.competitionId), fixture);
+  if (!nations)
+    throw new Error("The nations of this match are not known yet: finish the earlier matches");
   return nations;
+}
+
+/**
+ * A match that a later one waits for cannot be taken back once that later match has started. A later match that
+ * is only saved (squads picked, no heat) is dropped, because its nations may change.
+ */
+async function guardEarlier(fixtureId: string): Promise<ActionResult | null> {
+  const fixture = fixtureOf(fixtureId);
+  const input = await loadResolveInput(fixture.competitionId);
+  const reason = lockedReason(input, fixture);
+  if (reason) return { ok: false, error: `Cannot change this match: ${reason}` };
+  for (const id of idleDependents(input, fixture)) await removeStoredTeamEvent(id, false);
+  return null;
 }
 
 /**
@@ -119,11 +136,12 @@ export async function undoTeamEventHeatAction(fixtureId: string): Promise<Action
   const off = simOff();
   if (off) return off;
   try {
-    fixtureOf(fixtureId);
     const { stored } = await getStoredTeamEvent(fixtureId);
     if (!stored || stored.heats.length === 0) {
       return { ok: false, error: "There is no heat to take back" };
     }
+    const blocked = await guardEarlier(fixtureId);
+    if (blocked) return blocked;
     stored.heats.pop();
     await saveStoredTeamEvent(fixtureId, stored);
     refresh();
@@ -138,7 +156,8 @@ export async function resetTeamEventAction(fixtureId: string): Promise<ActionRes
   const off = simOff();
   if (off) return off;
   try {
-    fixtureOf(fixtureId);
+    const blocked = await guardEarlier(fixtureId);
+    if (blocked) return blocked;
     await removeStoredTeamEvent(fixtureId, true);
     refresh();
     return { ok: true };
@@ -164,29 +183,28 @@ export async function changeTeamEventRiderAction(
       const result = changeEventRider({ fixture, stored, team, slot, riderId });
       if (!result.ok) throw new Error(result.error);
       stored.squads = result.squads;
+      delete stored.substitutions;
     },
     { simTool: false },
   );
 }
 
+/**
+ * Substitutions: plans who rides instead of the planned rider on a gate of a heat that has not been ridden
+ * (`riderId` null takes it back). The rules are in engine/v1/event/substitutions.ts. A game function, not a
+ * simulation tool: no SIM_TOOLS guard.
+ */
 export async function setTeamEventSubstitutionAction(
   fixtureId: string,
   heat: number,
   gate: number,
   riderId: string | null,
-  kind: "normal" | "tactic",
+  kind: SubstitutionKind,
 ): Promise<ActionResult> {
   return mutate(
     fixtureId,
     (stored, fixture) => {
-      const result = changeEventSubstitution({
-        fixture,
-        stored,
-        heat,
-        gate,
-        riderId,
-        kind,
-      });
+      const result = changeEventSubstitution({ fixture, stored, heat, gate, riderId, kind });
       if (!result.ok) throw new Error(result.error);
       stored.substitutions = result.substitutions;
     },

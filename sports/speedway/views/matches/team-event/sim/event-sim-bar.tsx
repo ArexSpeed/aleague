@@ -53,15 +53,29 @@ export function EventSimBar({ match }: { match: EventMatchView }) {
         ) : null}
         {match.heatsPlayed > 0 ? (
           <>
-            <SimButton action={undoTeamEventHeatAction.bind(null, match.id)}>
+            <SimButton
+              action={undoTeamEventHeatAction.bind(null, match.id)}
+              disabled={match.locked !== null}
+              title={match.locked ?? undefined}
+            >
               Undo last heat
             </SimButton>
-            <SimButton tone="danger" action={resetTeamEventAction.bind(null, match.id)}>
+            <SimButton
+              tone="danger"
+              action={resetTeamEventAction.bind(null, match.id)}
+              disabled={match.locked !== null}
+              title={match.locked ?? undefined}
+            >
               Reset match
             </SimButton>
           </>
         ) : null}
       </div>
+      {match.locked ? (
+        <p className="text-fg-faint mt-2 text-xs font-semibold">
+          Undo and Reset are off: {match.locked}.
+        </p>
+      ) : null}
     </section>
   );
 }
