@@ -6,14 +6,7 @@ import { buildEventHref, EVENT_TABS, type EventParams } from "./event-params";
 import { HeatsTab } from "./tabs/heats-tab";
 import { InfoTab } from "./tabs/info-tab";
 import { SquadsTab } from "./tabs/squads-tab";
-
-function ComingSoon({ children }: { children: string }) {
-  return (
-    <div className="text-fg-faint flex flex-1 items-center justify-center p-6 text-sm font-semibold">
-      {children}
-    </div>
-  );
-}
+import { TableTab } from "./tabs/table-tab";
 
 /** Master part of the match page: tabs stay fixed, the active tab scrolls in one ScrollArea. */
 export function EventView({ match, params }: { match: EventMatchView; params: EventParams }) {
@@ -38,7 +31,7 @@ export function EventView({ match, params }: { match: EventMatchView; params: Ev
         {params.tab === "info" ? <InfoTab match={match} params={params} /> : null}
         {params.tab === "squads" ? <SquadsTab match={match} /> : null}
         {params.tab === "heats" ? <HeatsTab match={match} params={params} /> : null}
-        {params.tab === "table" ? <ComingSoon>Table: coming soon</ComingSoon> : null}
+        {params.tab === "table" ? <TableTab match={match} /> : null}
       </ScrollArea>
     </>
   );

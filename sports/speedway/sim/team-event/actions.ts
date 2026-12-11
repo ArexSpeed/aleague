@@ -12,6 +12,7 @@ import type { StoredTeamEvent, TeamEventFixture } from "@/sports/speedway/types/
 import { nationSquadsOf } from "../national-squad-store";
 import { isSimEnabled, simLuck } from "../sim-config";
 import { changeEventRider } from "./lineup";
+import { changeEventSubstitution } from "./substitute";
 import { eventSetupOf, knownNations, newStoredTeamEvent, TEAM_EVENT_FIXTURE_BY_ID } from "./setup";
 import { getStoredTeamEvent, removeStoredTeamEvent, saveStoredTeamEvent } from "./store";
 
@@ -163,6 +164,31 @@ export async function changeTeamEventRiderAction(
       const result = changeEventRider({ fixture, stored, team, slot, riderId });
       if (!result.ok) throw new Error(result.error);
       stored.squads = result.squads;
+    },
+    { simTool: false },
+  );
+}
+
+export async function setTeamEventSubstitutionAction(
+  fixtureId: string,
+  heat: number,
+  gate: number,
+  riderId: string | null,
+  kind: "normal" | "tactic",
+): Promise<ActionResult> {
+  return mutate(
+    fixtureId,
+    (stored, fixture) => {
+      const result = changeEventSubstitution({
+        fixture,
+        stored,
+        heat,
+        gate,
+        riderId,
+        kind,
+      });
+      if (!result.ok) throw new Error(result.error);
+      stored.substitutions = result.substitutions;
     },
     { simTool: false },
   );

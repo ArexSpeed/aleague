@@ -87,6 +87,23 @@ for (const id of ["nation-fours-semi-1", "nation-junior-pairs-final"]) {
     view.standings.map((_, i) => i + 1),
   );
 
+  // Riders: all of the squads, their points add up to the points of all heats (also the nominated ones).
+  assert.equal(
+    view.riders.length,
+    view.squads!.reduce((n, sq) => n + sq.riders.length, 0),
+  );
+  const riderPoints = view.riders.reduce((sum, r) => sum + r.points, 0);
+  assert.equal(riderPoints, id.includes("pairs") ? 270 : 120, `${id}: rider points`);
+  assert.equal(
+    view.riders.reduce((n, r) => n + r.rides, 0),
+    view.heats.length * 4,
+  );
+  assert.equal(
+    fresh.riders.reduce((sum, r) => sum + r.points + r.rides, 0),
+    0,
+  );
+  assert.equal(view.advancing, id.includes("fours") ? 2 : 0);
+
   // Half way: the next heat is the one after the last ridden.
   const half = buildEventMatchView(fixture, { ...done, heats: done.heats.slice(0, 5) }, fixtures);
   assert.equal(half.status, "in-progress");

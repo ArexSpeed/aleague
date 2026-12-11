@@ -100,6 +100,25 @@ export function eventSetupOf(stored: StoredTeamEvent, fixture: TeamEventFixture)
   const host = participantOf(fixture.competitionId, fixture.host);
   if (!host) throw new Error(`Unknown host ${fixture.host} in ${fixture.id}`);
 
+  const teams = stored.squads.map((ids) =>
+    ids.map((id) => {
+      const rider = RIDER_BY_ID.get(id);
+      if (!rider) throw new Error(`Unknown rider ${id}`);
+      // The form of the day is hidden: only the engine reads it.
+      return { ...toEngineRider(rider), dayForm: rollDayForm(stored.seed, id) };
+    }),
+  );
+  const engineRiderOf = (id: string) => teams.flat().find((rider) => rider.id === id);
+
+  const substitutions: NonNullable<EventSetup["substitutions"]> = {};
+  for (const [heat, byGate] of Object.entries(stored.substitutions ?? {})) {
+    for (const [gate, sub] of Object.entries(byGate)) {
+      const rider = engineRiderOf(sub.riderId);
+      if (!rider) throw new Error(`${fixture.id}: substitute ${sub.riderId} is not in a squad`);
+      (substitutions[Number(heat)] ??= {})[Number(gate)] = { rider, kind: sub.kind };
+    }
+  }
+
   return {
     seed: stored.seed,
     luck: stored.luck,
@@ -109,13 +128,7 @@ export function eventSetupOf(stored: StoredTeamEvent, fixture: TeamEventFixture)
       surface: surfaceOf(host.stadium.surface),
       weather: stored.weather,
     },
-    teams: stored.squads.map((ids) =>
-      ids.map((id) => {
-        const rider = RIDER_BY_ID.get(id);
-        if (!rider) throw new Error(`Unknown rider ${id}`);
-        // The form of the day is hidden: only the engine reads it.
-        return { ...toEngineRider(rider), dayForm: rollDayForm(stored.seed, id) };
-      }),
-    ),
+    teams,
+    substitutions,
   };
 }

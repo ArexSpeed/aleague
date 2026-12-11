@@ -11,12 +11,15 @@ import { buildEventMatchView, type EventMatchView } from "@/sports/speedway/sim/
 
 export type {
   EventCandidateView,
+  EventGateChangeView,
   EventHeatView,
   EventMatchView,
+  EventRiderView,
   EventSquadRiderView,
   EventSquadView,
   EventStandingView,
   EventStartView,
+  EventSubstituteView,
   EventTeamView,
 } from "@/sports/speedway/sim/team-event/view";
 

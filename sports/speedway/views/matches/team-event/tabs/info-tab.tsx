@@ -105,6 +105,14 @@ export function InfoTab({ match, params }: { match: EventMatchView; params: Even
           >
             heats
           </Link>
+          {" "}or the{" "}
+          <Link
+            href={buildEventHref(params, { panel: "points" })}
+            scroll={false}
+            className="font-bold text-brand hover:underline"
+          >
+            points of the riders
+          </Link>
           .
         </p>
       ) : null}

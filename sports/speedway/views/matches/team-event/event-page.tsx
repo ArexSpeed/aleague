@@ -5,6 +5,7 @@ import { getEventMatch } from "@/sports/speedway/api/team-event-match";
 import type { MatchViewProps } from "@/sports/types";
 import { buildEventHref, isAsideOpen, parseEventParams } from "./event-params";
 import { EventView } from "./event-view";
+import { EventAside } from "./aside/event-aside";
 
 /**
  * Speedway > a multi-nation match (/speedway/matches/nation-pairs-final).
@@ -22,7 +23,7 @@ export async function EventPage({ sport, matchId, basePath, searchParams }: Matc
       detailOpen={isAsideOpen(params)}
       closeHref={buildEventHref(params, { panel: undefined, rider: undefined, heat: undefined })}
       master={<EventView match={match} params={params} />}
-      detail={null}
+      detail={<EventAside match={match} params={params} />}
     />
   );
 }

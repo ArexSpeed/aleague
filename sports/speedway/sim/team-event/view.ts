@@ -3,6 +3,7 @@ import type { Helmet, Surface, Weather } from "@/sports/speedway/engine/v1";
 import { overall, surfaceOf } from "@/sports/speedway/engine/v1";
 import {
   classifyEvent,
+  eventGateChoices,
   eventShirtNumber,
   eventSquadSize,
   eventStarts,
@@ -60,6 +61,27 @@ export type EventStartView = {
   substitution: "normal" | "tactic" | null;
 };
 
+export type EventSubstituteView = {
+  riderId: string;
+  firstName: string;
+  lastName: string;
+  /** Shirt number of the substitute (his own seat). */
+  number: number;
+  kind: "normal" | "tactic";
+  allowed: boolean;
+  /** Why it is not allowed; null when allowed. */
+  hint: string | null;
+};
+
+/** One gate of a heat that can still be changed: who is planned, who comes in, who could. */
+export type EventGateChangeView = {
+  gate: number;
+  plannedRiderId: string;
+  plannedName: string;
+  current: { riderId: string; kind: "normal" | "tactic" } | null;
+  choices: EventSubstituteView[];
+};
+
 export type EventHeatView = {
   number: number;
   title: string;
@@ -69,6 +91,8 @@ export type EventHeatView = {
   winnerTime: number | null;
   nominated: boolean;
   starts: EventStartView[];
+  /** Per gate, who may replace the planned rider. Null when the heat is ridden or its riders are not known yet. */
+  change: EventGateChangeView[] | null;
 };
 
 export type EventStandingView = {
@@ -107,6 +131,26 @@ export type EventSquadView = {
   candidates: EventCandidateView[];
 };
 
+export type EventRiderView = {
+  riderId: string;
+  /** Team index in the match. */
+  team: number;
+  code: string;
+  color: string;
+  number: number;
+  slot: number;
+  reserve: boolean;
+  firstName: string;
+  lastName: string;
+  age: number;
+  overall: number;
+  /** Points scored in this match (all heats, also the nominated ones). */
+  points: number;
+  rides: number;
+  /** Number of 1st, 2nd and 3rd places. */
+  places: [number, number, number];
+};
+
 export type EventMatchView = {
   id: string;
   tag: TeamEventTag;
@@ -127,10 +171,16 @@ export type EventMatchView = {
   nextHeat: number | null;
   /** Points for places 1-4 in a heat (shown by the Set form). */
   heatPoints: number[];
+  /** Why the match cannot be taken back or reset (a later match has started), else null. Set by the api. */
+  locked: string | null;
+  /** How many of the best teams go on to the next stage (2 in a Fours semifinal, else 0). */
+  advancing: number;
   /** Teams by index; null while the match waits for earlier matches. */
   teams: EventTeamView[] | null;
   /** Squads by team index; null while the match waits for earlier matches. Editable until heat 1 is ridden. */
   squads: EventSquadView[] | null;
+  /** Every rider of the squads with his result in this match; empty while the match waits for earlier matches. */
+  riders: EventRiderView[];
   /** Captions of the places the match waits for ("1st of Semifinal 1"), only when `teams` is null. */
   waitingFor: string[];
   standings: EventStandingView[];
@@ -199,6 +249,8 @@ export function buildEventMatchView(
     },
     heatsTotal: format.heats.length,
     heatPoints: [...format.pointsByPosition],
+    locked: null,
+    advancing: fixture.matchFormat === "four-team" && fixture.stage !== "final" ? 2 : 0,
   };
 
   if (!stored) {
@@ -210,6 +262,7 @@ export function buildEventMatchView(
       nextHeat: null,
       teams: null,
       squads: null,
+      riders: [],
       waitingFor: waitingCaptions(fixture, fixtures),
       standings: [],
       heats: [],
@@ -275,6 +328,7 @@ export function buildEventMatchView(
         source: done.source,
         winnerTime: done.time,
         nominated: done.nominated,
+        change: null,
         starts: done.riders.map((r): EventStartView => {
           const rider = RIDER_BY_ID.get(r.riderId);
           return {
@@ -308,6 +362,35 @@ export function buildEventMatchView(
       source: null,
       winnerTime: null,
       nominated: def.rankAfter !== undefined,
+      change: starts
+        ? def.gates.map((_, g): EventGateChangeView => {
+            const { planned, choices } = eventGateChoices(setup, played, number, g + 1);
+            const nameOf = (id: string) => {
+              const rider = RIDER_BY_ID.get(id);
+              return rider ? `${rider.firstName} ${rider.lastName}` : id;
+            };
+            const plannedRiderId = stored.squads[planned.team]![planned.slot - 1]!;
+            const sub = starts[g]!.substitute;
+            return {
+              gate: g + 1,
+              plannedRiderId,
+              plannedName: nameOf(plannedRiderId),
+              current: sub ? { riderId: sub.rider.id, kind: sub.kind } : null,
+              choices: choices.map((choice): EventSubstituteView => {
+                const rider = RIDER_BY_ID.get(choice.rider.id);
+                return {
+                  riderId: choice.rider.id,
+                  firstName: rider?.firstName ?? "?",
+                  lastName: rider?.lastName ?? choice.rider.id,
+                  number: eventShirtNumber(format, planned.team, choice.slot),
+                  kind: choice.kind,
+                  allowed: choice.check.ok,
+                  hint: choice.check.ok ? null : choice.check.error,
+                };
+              }),
+            };
+          })
+        : null,
       starts: def.gates.map((gate, g): EventStartView => {
         const empty = {
           gate: g + 1,
@@ -367,6 +450,45 @@ export function buildEventMatchView(
   const finished = played.length >= format.heats.length;
   const table = classifyEvent(format, played);
 
+  // Results of every rider, from the heats above (a substitute scores for himself).
+  const stats = new Map<
+    string,
+    { points: number; rides: number; places: [number, number, number] }
+  >();
+  for (const heat of heats) {
+    if (!heat.played) continue;
+    for (const start of heat.starts) {
+      if (!start.riderId) continue;
+      const row = stats.get(start.riderId) ?? { points: 0, rides: 0, places: [0, 0, 0] };
+      row.points += start.points ?? 0;
+      row.rides += 1;
+      if (start.position !== null && start.position <= 3) row.places[start.position - 1]! += 1;
+      stats.set(start.riderId, row);
+    }
+  }
+  const riders = squads.flatMap((squad) =>
+    squad.riders.map(
+      (rider): EventRiderView => ({
+        riderId: rider.riderId,
+        team: squad.team.index,
+        code: squad.team.code,
+        color: squad.team.color,
+        number: rider.number,
+        slot: rider.slot,
+        reserve: rider.reserve,
+        firstName: rider.firstName,
+        lastName: rider.lastName,
+        age: rider.age,
+        overall: rider.overall,
+        ...(stats.get(rider.riderId) ?? {
+          points: 0,
+          rides: 0,
+          places: [0, 0, 0] as [number, number, number],
+        }),
+      }),
+    ),
+  );
+
   return {
     ...base,
     weather: stored.weather,
@@ -375,6 +497,7 @@ export function buildEventMatchView(
     nextHeat: finished ? null : played.length + 1,
     teams,
     squads,
+    riders,
     waitingFor: [],
     standings: table.map((row) => ({
       team: row.team,

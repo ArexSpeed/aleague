@@ -51,7 +51,7 @@ export function HeatsTab({ match, params }: { match: EventMatchView; params: Eve
       ) : (
         <ul className="grid gap-3 lg:grid-cols-2">
           {heats.map((heat) => (
-            <HeatCard key={heat.number} heat={heat} />
+            <HeatCard key={heat.number} heat={heat} params={params} />
           ))}
         </ul>
       )}

@@ -101,5 +101,15 @@ export const storedTeamEventSchema = z.object({
   squads: z.array(z.array(z.string().min(1))),
   /** Heats ridden so far, in order. The match is finished at format.heats.length. */
   heats: z.array(storedEventHeatSchema),
+  /** Planned substitutions: heat number -> gate (1-4) -> who rides instead of the planned rider (JSON keys are strings). */
+  substitutions: z
+    .record(
+      z.string(),
+      z.record(
+        z.string(),
+        z.object({ riderId: z.string().min(1), kind: z.enum(["normal", "tactic"]) }),
+      ),
+    )
+    .optional(),
 });
 export type StoredTeamEvent = z.infer<typeof storedTeamEventSchema>;

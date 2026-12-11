@@ -19,3 +19,12 @@ export {
   setEventHeat,
 } from "./match";
 export type { EventHeatRider, EventPlayedHeat, EventSetup, EventStart } from "./types";
+export {
+  eventGateChoices,
+  eventHeatLimit,
+  eventRidesOf,
+  isEventTactical,
+  validateEventSubstitution,
+  withEventSubstitution,
+} from "./substitutions";
+export type { EventSubstitutionCheck, EventSubstitutionChoice } from "./substitutions";

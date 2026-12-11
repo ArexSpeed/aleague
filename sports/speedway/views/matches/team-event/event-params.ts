@@ -90,3 +90,9 @@ export function buildEventHref(params: EventParams, patch: Patch = {}): string {
   const qs = query.toString();
   return qs ? `${params.basePath}?${qs}` : params.basePath;
 }
+
+export const riderHref = (params: EventParams, riderId: string) =>
+  buildEventHref(params, { panel: "rider", rider: riderId });
+
+export const heatHref = (params: EventParams, heat: number) =>
+  buildEventHref(params, { panel: "heat", heat });
