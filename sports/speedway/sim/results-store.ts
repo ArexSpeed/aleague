@@ -40,6 +40,8 @@ const TABLE = "speedway_sim_matches";
 const INDIVIDUAL_PREFIX = "individual-";
 /** National squads (squadRecordId in national-squad.ts): saved here, but they are not matches. */
 const SQUAD_PREFIX = "squad-";
+/** Multi-nation matches (eventRecordId in team-event/setup.ts): saved here, but they are not two-sided matches. */
+const EVENT_PREFIX = "event-";
 /** Supabase returns at most 1000 rows per request. */
 const PAGE = 1000;
 
@@ -165,6 +167,7 @@ export async function readMatches(): Promise<Record<string, StoredMatch>> {
         .not("data", "is", null)
         .not("fixture_id", "like", `${INDIVIDUAL_PREFIX}%`)
         .not("fixture_id", "like", `${SQUAD_PREFIX}%`)
+        .not("fixture_id", "like", `${EVENT_PREFIX}%`)
         .order("fixture_id")
         .range(from, from + PAGE - 1);
       if (error) {

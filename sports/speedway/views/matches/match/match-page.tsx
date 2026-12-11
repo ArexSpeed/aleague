@@ -13,6 +13,8 @@ import { MatchAside } from "./aside/match-aside";
 import { LineupProvider } from "./lineup/lineup-provider";
 import { buildMatchHref, isAsideOpen, parseMatchParams } from "./match-params";
 import { MatchView } from "./match-view";
+import { teamEventTagOf } from "@/sports/speedway/sim/team-event/ids";
+import { EventPage } from "../team-event/event-page";
 
 async function MatchContent({ sport, matchId, basePath, searchParams }: MatchViewProps) {
   // An individual tournament has no home and away: it has its own page (same route).
@@ -26,7 +28,12 @@ async function MatchContent({ sport, matchId, basePath, searchParams }: MatchVie
       />
     );
   }
-
+  // A match of more than two nations (Nation Fours and Pairs) has its own page too.
+  if (teamEventTagOf(matchId)) {
+    return (
+      <EventPage sport={sport} matchId={matchId} basePath={basePath} searchParams={searchParams} />
+    );
+  }
   const match = await getMatch(matchId);
   if (!match) notFound();
 

@@ -1,5 +1,6 @@
+import Link from "next/link"
 import { Flag } from "lucide-react";
-
+import { matchPath } from "@/lib/paths"
 import { Widget } from "@/components/data/widget";
 import { getTeamEvent, teamEventTag } from "@/sports/speedway/api/team-event";
 import {
@@ -9,8 +10,8 @@ import {
 import { EventSlot } from "./event-slot";
 
 /**
- * Fixtures of Nation Fours and Pairs: a card per match with its nations. The cards do not open a match
- * page yet (the match model comes in a later task), so they say so.
+ * Fixtures of Nation Fours and Pairs: a card per match with its nations. A nation opens in the aside,
+ * the card itself opens the match page.
  */
 export function EventsFixturesView({
   params,
@@ -40,9 +41,12 @@ export function EventsFixturesView({
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[11px] font-semibold text-fg-faint" title="Coming soon">
-            Match page: coming soon
-          </p>
+                    <Link
+            href={matchPath(params.sport, match.id)}
+            className="mt-3 inline-block text-xs font-bold text-brand hover:underline"
+          >
+            Open match
+          </Link>
         </Widget>
       ))}
     </div>
