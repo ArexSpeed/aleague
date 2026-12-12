@@ -1,0 +1,63 @@
+{
+  "note": "Nation Fours and Pairs (docs/competitions/nations.md). seedOrder is used until the nation-league table is final.",
+  "competitions": [
+    {
+      "id": "nation-fours",
+      "matchFormat": "four-team",
+      "juniors": "none",
+      "host": "ARK",
+      "seedOrder": ["ARK", "ARV", "CEL", "COS", "GOT", "MON", "RIV", "ROT"],
+      "stages": [
+        { "id": "semi-1", "label": "Semifinal 1", "seeds": [1, 4, 5, 8] },
+        { "id": "semi-2", "label": "Semifinal 2", "seeds": [2, 3, 6, 7] },
+        {
+          "id": "final",
+          "label": "Final",
+          "qualifiers": [
+            { "stage": "semi-1", "place": 1 },
+            { "stage": "semi-1", "place": 2 },
+            { "stage": "semi-2", "place": 1 },
+            { "stage": "semi-2", "place": 2 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nation-junior-fours",
+      "matchFormat": "four-team",
+      "juniors": "only",
+      "host": "ARK",
+      "seedOrder": ["ARK", "ARV", "CEL", "COS", "GOT", "MON", "RIV", "ROT"],
+      "stages": [
+        { "id": "semi-1", "label": "Semifinal 1", "seeds": [1, 4, 5, 8] },
+        { "id": "semi-2", "label": "Semifinal 2", "seeds": [2, 3, 6, 7] },
+        {
+          "id": "final",
+          "label": "Final",
+          "qualifiers": [
+            { "stage": "semi-1", "place": 1 },
+            { "stage": "semi-1", "place": 2 },
+            { "stage": "semi-2", "place": 1 },
+            { "stage": "semi-2", "place": 2 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nation-pairs",
+      "matchFormat": "pairs-8",
+      "juniors": "none",
+      "host": "ARK",
+      "seedOrder": ["ARK", "ARV", "CEL", "COS", "GOT", "MON", "RIV", "ROT"],
+      "stages": [{ "id": "final", "label": "Final", "seeds": [1, 2, 3, 4, 5, 6, 7, 8] }]
+    },
+    {
+      "id": "nation-junior-pairs",
+      "matchFormat": "pairs-8",
+      "juniors": "only",
+      "host": "ARK",
+      "seedOrder": ["ARK", "ARV", "CEL", "COS", "GOT", "MON", "RIV", "ROT"],
+      "stages": [{ "id": "final", "label": "Final", "seeds": [1, 2, 3, 4, 5, 6, 7, 8] }]
+    }
+  ]
+}

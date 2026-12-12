@@ -173,14 +173,14 @@ export function computeTeamStats(
   return stats;
 }
 
-type Acc = {
+export type Acc = {
   matches: Set<string>;
   heats: number;
   points: number;
   bonus: number;
   places: [number, number, number, number];
 };
-const newAcc = (): Acc => ({
+export const newAcc = (): Acc => ({
   matches: new Set(),
   heats: 0,
   points: 0,
@@ -189,7 +189,7 @@ const newAcc = (): Acc => ({
 });
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-function telemetry(acc: Acc): RiderTelemetry {
+export function telemetry(acc: Acc): RiderTelemetry {
   const total = acc.points + acc.bonus;
   return {
     matches: acc.matches.size,

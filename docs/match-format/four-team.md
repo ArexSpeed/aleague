@@ -19,31 +19,31 @@ Używany przez: Fours klubowe (`tournaments-fours`), Nation Fours (`nation-fours
 
 Tor A jest wewnętrzny, tor D zewnętrzny.
 
-| Bieg | Tor A                | Tor B                | Tor C                | Tor D                |
-| ---- | -------------------- | -------------------- | -------------------- | -------------------- |
-| 1    | 2                    | 1                    | 3                    | 4                    |
-| 2    | 6                    | 5                    | 7                    | 8                    |
-| 3    | 10                   | 9                    | 11                   | 12                   |
-| 4    | 14                   | 13                   | 15                   | 16                   |
-| 5    | 15                   | 11                   | 1                    | 5                    |
-| 6    | 9                    | 2                    | 6                    | 16                   |
-| 7    | 3                    | 14                   | 10                   | 8                    |
-| 8    | 13                   | 7                    | 12                   | 4                    |
-| 9    | 11                   | 3                    | 16                   | 6                    |
-| 10   | 1                    | 13                   | 8                    | 10                   |
-| 11   | 12                   | 5                    | 14                   | 2                    |
-| 12   | 7                    | 15                   | 4                    | 9                    |
-| 13   | 8                    | 12                   | 2                    | 13                   |
-| 14   | 16                   | 10                   | 5                    | 3                    |
-| 15   | 4                    | 6                    | 9                    | 14                   |
-| 16   | 1                    | 11                   | 7                    | 15                   |
-| 17   | 4. miejsce w dr. (A) | 4. miejsce w dr. (D) | 4. miejsce w dr. (C) | 4. miejsce w dr. (B) |
-| 18   | 3. miejsce w dr. (B) | 3. miejsce w dr. (C) | 3. miejsce w dr. (D) | 3. miejsce w dr. (A) |
-| 19   | 2. miejsce w dr. (C) | 2. miejsce w dr. (B) | 2. miejsce w dr. (A) | 2. miejsce w dr. (D) |
-| 20   | 1. miejsce w dr. (D) | 1. miejsce w dr. (A) | 1. miejsce w dr. (B) | 1. miejsce w dr. (C) |
+| Bieg | Tor A | Tor B | Tor C | Tor D |
+| ---- | ----- | ----- | ----- | ----- |
 
-- W biegach 1-4 jadą czterej zawodnicy jednej drużyny (bieg 1: A, 2: B, 3: C, 4: D). Punkty liczą się zawodnikom i drużynie (każda drużyna zdobywa w swoim biegu 6 punktów, co jest neutralne dla klasyfikacji).
-- W biegach 5-16 jedzie po jednym zawodniku z każdej drużyny.
+1 1 5 9 13
+2 14 10 6 2
+3 7 3 15 11
+4 12 16 4 8
+5 5 1 14 10
+6 9 13 2 6
+7 3 7 11 15
+8 16 12 8 4
+9 10 14 1 5
+10 6 2 13 9
+11 15 11 7 3
+12 4 8 12 16
+13 13 9 5 1
+14 2 6 10 14
+15 11 15 3 7
+16 8 4 16 12
+
+| 17 | 4. miejsce w dr. (A) | 4. miejsce w dr. (D) | 4. miejsce w dr. (C) | 4. miejsce w dr. (B) |
+| 18 | 3. miejsce w dr. (B) | 3. miejsce w dr. (C) | 3. miejsce w dr. (D) | 3. miejsce w dr. (A) |
+| 19 | 2. miejsce w dr. (C) | 2. miejsce w dr. (B) | 2. miejsce w dr. (A) | 2. miejsce w dr. (D) |
+| 20 | 1. miejsce w dr. (D) | 1. miejsce w dr. (A) | 1. miejsce w dr. (B) | 1. miejsce w dr. (C) |
+
 - Każdy zawodnik podstawowy jedzie w biegach 1-16 dokładnie 4 razy.
 
 ## Biegi nominowane (17-20)

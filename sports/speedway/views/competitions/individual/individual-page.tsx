@@ -9,7 +9,8 @@ import {
   getIndividualTable,
 } from "@/sports/speedway/api/individual";
 import { GrandPrixView } from "./grand-prix/grand-prix-view";
-import { getIndividualAside } from "./individual-aside";
+import { getGrandPrixAside, getIndividualAside } from "./aside/rider-aside";
+import { getGrandPrixTable } from "@/sports/speedway/api/grand-prix";
 import { IndividualFixturesView } from "./individual-fixtures-view";
 import { IndividualSquadEditor } from "./individual-squad-editor";
 import { IndividualTableView } from "./individual-table-view";
@@ -34,17 +35,14 @@ async function IndividualContent({ searchParams, sport }: CompetitionViewProps) 
     </CompetitionSkeleton>
   );
 
-  if (params.competition !== "country") {
-    return page(
-      <div className="flex flex-1 items-center justify-center text-sm font-semibold text-fg-faint">
-        Not defined yet
-      </div>,
-    );
-  }
-
   if (isGrandPrixField(params.country)) {
     if (params.tab !== "table" && params.tab !== "fixtures") return page();
-    return page(<GrandPrixView field={params.country} params={params} />);
+        // Only the GP has the rider panel, the GPE table stays without it.
+    const gpTable = params.country === "gp" ? await getGrandPrixTable(params.division) : null;
+    return page(
+      <GrandPrixView field={params.country} params={params} table={gpTable} />,
+      gpTable ? getGrandPrixAside(params, gpTable) : undefined,
+    );
   }
 
   const showAside = params.tab === "table" || params.tab === "fixtures";

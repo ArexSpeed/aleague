@@ -38,6 +38,10 @@ import { generateCupFixtures } from "../sim/cup/fixtures";
 import { buildCupPlan } from "../sim/cup/plan";
 import competitionsJson from "./season-1/competitions.json";
 import { generateLeagueFinalFixtures } from "../sim/league/fixtures";
+import nationEventsJson from "./season-1/nation-events.json";
+import { nationEventsSchema } from "../types/team-event";
+import { assertTeamEventDefinitions } from "../sim/team-event/definition";
+import { generateTeamEventFixtures } from "../sim/team-event/fixtures";
 
 /**
  * Season 1 data, read and validated once. The only place that knows the data comes from
@@ -94,6 +98,17 @@ export const REGIO_DEFINITION = regioDefinitionSchema.parse(regioJson);
 assertRegioDefinition(REGIO_DEFINITION, CLUBS);
 export const REGIO_GROUPS = buildRegioGroups(CLUBS, REGIO_DEFINITION);
 export const REGIO_FIXTURES = generateRegioFixtures(REGIO_DEFINITION, REGIO_GROUPS);
+
+/**
+ * Nation Fours and Pairs (Open and Junior): multi-nation matches. Not part of MATCH_FIXTURES,
+ * which have two sides (homeId, awayId).
+ */
+export const NATION_EVENT_DEFINITIONS = nationEventsSchema.parse(nationEventsJson).competitions;
+assertTeamEventDefinitions(
+  NATION_EVENT_DEFINITIONS,
+  NATIONS.map((nation) => nation.code),
+);
+export const NATION_EVENT_FIXTURES = generateTeamEventFixtures(NATION_EVENT_DEFINITIONS);
 
 /** Every fixture a match can be opened from: league, nations (league, junior, games) and cup. */
 export const MATCH_FIXTURES: Fixture[] = [

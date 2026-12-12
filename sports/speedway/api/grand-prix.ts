@@ -2,6 +2,8 @@ import { GRAND_PRIX_DEFINITION as DEF, NATIONS, RIDERS } from "@/sports/speedway
 import {
   getCycleStanding,
   personOf,
+  toView,
+  type IndividualRiderView,
   type IndividualTournamentData,
   type IndividualTournamentStatus,
   type TournamentHeatRiderView,
@@ -14,11 +16,7 @@ import {
   type IndividualFormat,
 } from "@/sports/speedway/sim/individual/format";
 import { heatShort, heatTitle, sourceLabel } from "@/sports/speedway/sim/individual/labels";
-import {
-  heatLineup,
-  isRegularDone,
-  nextHeatNumber,
-} from "@/sports/speedway/sim/individual/play";
+import { heatLineup, isRegularDone, nextHeatNumber } from "@/sports/speedway/sim/individual/play";
 import {
   generateGrandPrixFixtures,
   gpeId,
@@ -35,11 +33,7 @@ import {
 import { grandPrixResult } from "@/sports/speedway/sim/grand-prix/result";
 import { newStoredGrandPrix } from "@/sports/speedway/sim/grand-prix/start";
 import { grandPrixTable, type GrandPrixRow } from "@/sports/speedway/sim/grand-prix/table";
-import {
-  readRecordsByPrefix,
-  saveRecord,
-  getRow,
-} from "@/sports/speedway/sim/results-store";
+import { readRecordsByPrefix, saveRecord, getRow } from "@/sports/speedway/sim/results-store";
 import { simLuck } from "@/sports/speedway/sim/sim-config";
 import {
   grandPrixFieldSchema,
@@ -111,9 +105,7 @@ async function nationalRiders(division: IndividualDivision): Promise<Available<N
     .map((standing) => standing.riderIds[championPlace - 1])
     .filter((id): id is string => !!id);
   const qualifiers = standings.flatMap((standing) =>
-    qualifierPlaces
-      .map((place) => standing.riderIds[place - 1])
-      .filter((id): id is string => !!id),
+    qualifierPlaces.map((place) => standing.riderIds[place - 1]).filter((id): id is string => !!id),
   );
   if (qualifiers.length !== DEF.ridersPerRound) {
     return {
@@ -154,8 +146,7 @@ async function computeField(
   const gpe = data.tournaments.get(gpeId(division));
   const gpeDone =
     gpe &&
-    (gpe.heats.length >= GRAND_PRIX_QUALIFIER_16.heatsTotal ||
-      !DEF.qualification.requireFinished);
+    (gpe.heats.length >= GRAND_PRIX_QUALIFIER_16.heatsTotal || !DEF.qualification.requireFinished);
   if (!gpe || !gpeDone || gpe.heats.length === 0) {
     return { ok: false, reason: "Available when the GPE is finished." };
   }
@@ -178,9 +169,7 @@ async function computeField(
   }
 }
 
-export async function getGrandPrixField(
-  division: IndividualDivision,
-): Promise<GrandPrixFieldView> {
+export async function getGrandPrixField(division: IndividualDivision): Promise<GrandPrixFieldView> {
   const data = await readData();
   return fieldView(division, data);
 }
@@ -226,6 +215,9 @@ export type GrandPrixTableRow = GrandPrixRow & {
   name: string;
   nation: string;
   source: string;
+  /** Heat points of R1..Rn, null = not finished (yet). */
+  scores: (number | null)[];
+  podiums: number;
 };
 
 export type GrandPrixTableView = {
@@ -233,19 +225,27 @@ export type GrandPrixTableView = {
   rows: GrandPrixTableRow[];
   played: number[];
   rounds: number;
+  /** The riders of the field, for the aside. */
+  riders: IndividualRiderView[];
+  /** Page id of R1..Rn, null while nothing was ridden. */
+  roundLinks: (string | null)[];
 };
 
-export async function getGrandPrixTable(
-  division: IndividualDivision,
-): Promise<GrandPrixTableView> {
+export async function getGrandPrixTable(division: IndividualDivision): Promise<GrandPrixTableView> {
   const data = await readData();
   const field = await fieldView(division, data);
 
-  const perRound = Array.from({ length: DEF.rounds }, (_, i) => {
+  const results = Array.from({ length: DEF.rounds }, (_, i) => {
     const stored = data.tournaments.get(gpRoundId(division, i + 1));
     if (!stored || stored.heats.length < GRAND_PRIX_16.heatsTotal) return null;
-    return new Map(resultOf(stored, "gp").standings.map((row) => [row.riderId, row.place]));
+    return resultOf(stored, "gp").standings;
   });
+  const perRound = results.map((standings) =>
+    standings ? new Map(standings.map((row) => [row.riderId, row.place])) : null,
+  );
+  const scores = results.map((standings) =>
+    standings ? new Map(standings.map((row) => [row.riderId, row.total])) : null,
+  );
 
   const sourceOf = new Map(field.entrants.map((entrant) => [entrant.riderId, entrant]));
   const rows = grandPrixTable(
@@ -263,6 +263,8 @@ export async function getGrandPrixTable(
         entrant.source === "gpe" && entrant.gpeRank
           ? `${SOURCE_LABEL.gpe} #${entrant.gpeRank}`
           : SOURCE_LABEL[entrant.source],
+      scores: scores.map((round) => round?.get(row.riderId) ?? null),
+      podiums: row.places.filter((place) => place !== null && place <= 3).length,
     };
   });
 
@@ -271,6 +273,11 @@ export async function getGrandPrixTable(
     rows,
     played: perRound.flatMap((places, i) => (places ? [i + 1] : [])),
     rounds: DEF.rounds,
+    riders: toView(field.entrants.map((entrant) => entrant.riderId)),
+    roundLinks: results.map((_, i) => {
+      const id = gpRoundId(division, i + 1);
+      return data.tournaments.get(id)?.heats.length ? id : null;
+    }),
   };
 }
 
@@ -296,10 +303,13 @@ export async function getGpeTable(division: IndividualDivision): Promise<GpeTabl
   const data = await readData();
   const stored = data.tournaments.get(gpeId(division));
   const field = data.fields.get(division);
-  const advancing = field ? field.entrants.filter((entrant) => entrant.source === "gpe").length : null;
+  const advancing = field
+    ? field.entrants.filter((entrant) => entrant.source === "gpe").length
+    : null;
   const advancingIds = new Set(
-    field?.entrants.filter((entrant) => entrant.source === "gpe").map((entrant) => entrant.riderId) ??
-      [],
+    field?.entrants
+      .filter((entrant) => entrant.source === "gpe")
+      .map((entrant) => entrant.riderId) ?? [],
   );
 
   if (stored && stored.heats.length > 0) {
@@ -388,9 +398,7 @@ export async function getGrandPrixFixtures(
     });
 }
 
-export async function getGrandPrixTournament(
-  id: string,
-): Promise<IndividualTournamentData | null> {
+export async function getGrandPrixTournament(id: string): Promise<IndividualTournamentData | null> {
   const parsed = parseGrandPrixId(id);
   if (
     !parsed ||
@@ -453,8 +461,7 @@ export async function getGrandPrixTournament(
           }))
       : heatLineup(stored, DEF, formatHeat.number, format).map((entry) => {
           const known =
-            entry.riderId !== null &&
-            (entry.source.kind !== "regular-rank" || regularDone);
+            entry.riderId !== null && (entry.source.kind !== "regular-rank" || regularDone);
           const riderId = known ? entry.riderId : null;
           const person = riderId ? personOf(riderId) : null;
           return {
@@ -496,9 +503,7 @@ export async function getGrandPrixTournament(
     id,
     competition: stage,
     nation:
-      stage === "gpe"
-        ? { code: "GPE", name: "GP Qualifier" }
-        : { code: "GP", name: "Grand Prix" },
+      stage === "gpe" ? { code: "GPE", name: "GP Qualifier" } : { code: "GP", name: "Grand Prix" },
     country: stage,
     division,
     tournament: round,
@@ -559,7 +564,7 @@ export async function getGrandPrixQualified(
   const field = await getGrandPrixField(division);
   return {
     selectedAt: field.ready
-      ? (await readData()).fields.get(division)?.selectedAt ?? new Date(0).toISOString()
+      ? ((await readData()).fields.get(division)?.selectedAt ?? new Date(0).toISOString())
       : new Date(0).toISOString(),
     entrants: field.ready ? field.entrants : [],
   };

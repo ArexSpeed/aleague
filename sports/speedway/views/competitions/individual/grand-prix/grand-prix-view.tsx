@@ -18,7 +18,7 @@ import {
 } from "@/sports/speedway/api/grand-prix";
 import type { IndividualTournamentStatus } from "@/sports/speedway/api/individual";
 import { IndividualToolbar } from "../individual-toolbar";
-import type { IndividualParams } from "../search-params";
+import { buildIndividualHref, type IndividualParams } from "../search-params";
 
 const POINTS_WIDTH = "w-7 text-center sm:w-9";
 const STATUS_LABEL: Record<IndividualTournamentStatus, string> = {
@@ -84,6 +84,8 @@ function GrandPrixTable({ view, params }: { view: GrandPrixTableView; params: In
             key={row.riderId}
             item={row}
             columns={columns}
+                        href={buildIndividualHref(params, { rider: row.riderId })}
+            selected={params.rider === row.riderId}
             density={params.view}
             lead={
               <>
@@ -240,16 +242,19 @@ function FixtureCard({ fixture, params }: { fixture: GrandPrixFixtureView; param
 export async function GrandPrixView({
   field,
   params,
+  table,
 }: {
   field: "gpe" | "gp";
   params: IndividualParams;
+  /** Loaded by the page for the GP (the aside needs it too), null for the GPE. */
+  table: GrandPrixTableView | null;
 }) {
   if (params.tab === "table") {
     return (
       <div className="mt-1 min-w-0">
         <IndividualToolbar params={params} withSchedule={false} />
-        {field === "gp" ? (
-          <GrandPrixTable view={await getGrandPrixTable(params.division)} params={params} />
+               {table ? (
+          <GrandPrixTable view={table} params={params} />
         ) : (
           <GpeTable view={await getGpeTable(params.division)} params={params} />
         )}
