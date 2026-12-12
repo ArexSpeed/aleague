@@ -3,7 +3,7 @@ import { ENGINE_VERSION } from "../match";
 import { createRng } from "../rng";
 import type { EngineRider } from "../types";
 import { classifyEvent, rankEventTeam } from "./classify";
-import { EVENT_HELMET_BY_GATE } from "./format";
+import { eventHelmet } from "./format";
 import type { EventHeatRider, EventPlayedHeat, EventSetup, EventStart } from "./types";
 
 /** Who actually rides: the substitute if there is one, otherwise the planned slot. */
@@ -74,7 +74,7 @@ function buildHeat(
         team: start.team,
         slot: start.slot,
         gate: f.gate,
-        helmet: EVENT_HELMET_BY_GATE[f.gate - 1]!,
+        helmet: eventHelmet(format, f.gate, start.team),
         substitution: start.substitute?.kind,
         laps: f.laps,
         time: f.time,
@@ -98,7 +98,10 @@ function buildHeat(
 }
 
 /** Runs the next heat (`played.length + 1`). Every heat has its own random numbers. */
-export function playEventHeat(setup: EventSetup, played: readonly EventPlayedHeat[]): EventPlayedHeat {
+export function playEventHeat(
+  setup: EventSetup,
+  played: readonly EventPlayedHeat[],
+): EventPlayedHeat {
   const number = played.length + 1;
   if (number > setup.format.heats.length) throw new Error("The match is over");
 

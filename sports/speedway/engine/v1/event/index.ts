@@ -2,6 +2,8 @@ export { classifyEvent, eventPlaces, rankEventTeam } from "./classify";
 export type { TeamStanding } from "./classify";
 export {
   EVENT_HELMET_BY_GATE,
+  EVENT_HELMET_BY_TEAM,
+  eventHelmet,
   eventHeatCount,
   eventReserveSlot,
   eventSeatOfShirt,

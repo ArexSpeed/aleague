@@ -12,6 +12,7 @@ import {
   PAIRS_8,
   playEventHeat,
   setEventHeat,
+  eventHelmet,
   type EventFormat,
   type EventHeatRider,
   type EventPlayedHeat,
@@ -80,6 +81,13 @@ for (const format of [FOUR_TEAM, PAIRS_8]) {
 
   // Every heat: 4 different riders, positions 1-4 once, helmets by gate.
   for (const heat of heats) {
+    for (const r of heat.riders) {
+      assert.equal(
+        r.helmet,
+        eventHelmet(format, r.gate, r.team),
+        `${tag} heat ${heat.number}: helmet`,
+      );
+    }
     assert.equal(heat.riders.length, 4);
     assert.equal(
       new Set(heat.riders.map((r) => r.riderId)).size,

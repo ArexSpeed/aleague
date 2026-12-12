@@ -6,6 +6,7 @@ import {
   eventSeatOfShirt,
   eventShirtNumber,
   eventSquadSize,
+  eventHelmet,
   type EventFormat,
   type EventGate,
 } from "../sports/speedway/engine/v1/event/format";
@@ -78,15 +79,19 @@ assert.deepEqual(
 assert.equal(eventHeatCount(FOUR_TEAM), 20);
 assert.deepEqual(FOUR_TEAM.pointsByPosition, [3, 2, 1, 0]);
 const fourRides = new Map<number, number>();
+const fourGates = new Map<number, Set<number>>();
 FOUR_TEAM.heats.forEach((heat, i) => {
   const number = i + 1;
   if (number <= 16) {
     const teams = heat.gates.map((g) => (g as { team: number }).team);
-    if (number <= 4) {
-      assert.deepEqual(teams, Array(4).fill(number - 1), `heat ${number}: one team rides`);
-    } else {
-      assert.deepEqual([...teams].sort(), [0, 1, 2, 3], `heat ${number}: one rider per team`);
-    }
+    assert.deepEqual([...teams].sort(), [0, 1, 2, 3], `heat ${number}: one rider per team`);
+    heat.gates.forEach((gate, g) => {
+      const shirt = shirtsOf(FOUR_TEAM, number)[g]!;
+      const used = fourGates.get(shirt) ?? new Set<number>();
+      assert.ok(!used.has(g), `shirt ${shirt}: gate ${g + 1} used twice`);
+      fourGates.set(shirt, used.add(g));
+      assert.ok(isPlanned(gate));
+    });
     for (const shirt of shirtsOf(FOUR_TEAM, number)) {
       assert.ok(shirt <= 16, `heat ${number}: the reserve is not in the table`);
       fourRides.set(shirt, (fourRides.get(shirt) ?? 0) + 1);
@@ -100,6 +105,10 @@ FOUR_TEAM.heats.forEach((heat, i) => {
   }
 });
 assert.equal(fourRides.size, 16);
+assert.ok(
+  [...fourGates.values()].every((gates) => gates.size === 4),
+  "every starter rides once from each gate in 1-16",
+);
 assert.ok(
   [...fourRides.values()].every((n) => n === 4),
   "every starter rides 4 times in 1-16",
@@ -132,6 +141,16 @@ letters.forEach((line, i) => {
     `four-team heat ${17 + i} teams`,
   );
 });
+assert.equal(FOUR_TEAM.helmets, "team");
+assert.equal(PAIRS_8.helmets, "gate");
+assert.deepEqual(
+  [0, 1, 2, 3].map((t) => eventHelmet(FOUR_TEAM, 3, t)),
+  ["red", "blue", "white", "yellow"],
+);
+assert.deepEqual(
+  [1, 2, 3, 4].map((g) => eventHelmet(PAIRS_8, g, 5)),
+  ["red", "white", "blue", "yellow"],
+);
 assert.equal(FOUR_TEAM.tieBreak, "leaders-heat");
 assert.equal(PAIRS_8.tieBreak, "direct-meetings");
 assert.equal(FOUR_TEAM.substitutions.tactical?.trailingBy, 6);

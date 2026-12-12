@@ -61,9 +61,11 @@ for (const id of ["nation-fours-semi-1", "nation-junior-pairs-final"]) {
   assert.deepEqual(fresh.heatPoints, [...format.pointsByPosition]);
   assert.ok(fresh.heats.every((h) => !h.played && h.starts.length === 4));
   assert.ok(fresh.heats[0]!.starts.every((s) => s.riderId && s.number !== null));
+  // CHANGED: Fours have helmets by team (A red, B blue, C white, D yellow),
+  // Pairs by gate (A red, B white, C blue, D yellow).
   assert.deepEqual(
     fresh.heats[0]!.starts.map((s) => s.helmet),
-    ["red", "white", "blue", "yellow"],
+    id.includes("fours") ? ["red", "blue", "white", "yellow"] : ["red", "white", "blue", "yellow"],
   );
   // Nominated heats wait for their ranking and say where the riders come from.
   const nominated = fresh.heats.filter((h) => h.nominated);

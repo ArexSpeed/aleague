@@ -50,6 +50,8 @@ export type EventFormat = {
   startersPerTeam: number;
   /** Every heat, in order. */
   heats: readonly EventHeatDef[];
+  /** What decides the colour of the helmet: the gate (pairs) or the team (fours). */
+  helmets: "gate" | "team";
   /** Points for places 1-4 in a heat. Not riding a heat to the end = 0. */
   pointsByPosition: readonly [number, number, number, number];
   /** Heats that count for the team table, 1..tableHeats. The rest are extra heats decided by that table. */
@@ -65,8 +67,17 @@ export type EventFormat = {
   substitutions: EventSubstitutionRules;
 };
 
-/** Helmets by gate: A red, B white, C blue, D yellow. */
+/** Helmets by gate (pairs): A red, B white, C blue, D yellow. */
 export const EVENT_HELMET_BY_GATE: readonly Helmet[] = ["red", "white", "blue", "yellow"];
+
+/** Helmets by team (fours): team A red, B blue, C white, D yellow. */
+export const EVENT_HELMET_BY_TEAM: readonly Helmet[] = ["red", "blue", "white", "yellow"];
+
+/** Helmet of a rider: by team when the format says so (and the team is known), otherwise by gate (1-4). */
+export const eventHelmet = (format: EventFormat, gate: number, team?: number): Helmet =>
+  format.helmets === "team" && team !== undefined
+    ? EVENT_HELMET_BY_TEAM[team]!
+    : EVENT_HELMET_BY_GATE[gate - 1]!;
 
 export const eventHeatCount = (format: EventFormat) => format.heats.length;
 

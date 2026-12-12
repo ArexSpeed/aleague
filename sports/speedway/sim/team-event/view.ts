@@ -7,7 +7,7 @@ import {
   eventShirtNumber,
   eventSquadSize,
   eventStarts,
-  EVENT_HELMET_BY_GATE,
+  eventHelmet,
   getEventFormat,
   type EventPlayedHeat,
 } from "@/sports/speedway/engine/v1/event";
@@ -394,7 +394,7 @@ export function buildEventMatchView(
       starts: def.gates.map((gate, g): EventStartView => {
         const empty = {
           gate: g + 1,
-          helmet: EVENT_HELMET_BY_GATE[g]!,
+          helmet: eventHelmet(format, g + 1, "team" in gate ? gate.team : undefined),
           time: null,
           position: null,
           points: null,
@@ -467,26 +467,24 @@ export function buildEventMatchView(
     }
   }
   const riders = squads.flatMap((squad) =>
-    squad.riders.map(
-      (rider): EventRiderView => ({
-        riderId: rider.riderId,
-        team: squad.team.index,
-        code: squad.team.code,
-        color: squad.team.color,
-        number: rider.number,
-        slot: rider.slot,
-        reserve: rider.reserve,
-        firstName: rider.firstName,
-        lastName: rider.lastName,
-        age: rider.age,
-        overall: rider.overall,
-        ...(stats.get(rider.riderId) ?? {
-          points: 0,
-          rides: 0,
-          places: [0, 0, 0] as [number, number, number],
-        }),
+    squad.riders.map((rider): EventRiderView => ({
+      riderId: rider.riderId,
+      team: squad.team.index,
+      code: squad.team.code,
+      color: squad.team.color,
+      number: rider.number,
+      slot: rider.slot,
+      reserve: rider.reserve,
+      firstName: rider.firstName,
+      lastName: rider.lastName,
+      age: rider.age,
+      overall: rider.overall,
+      ...(stats.get(rider.riderId) ?? {
+        points: 0,
+        rides: 0,
+        places: [0, 0, 0] as [number, number, number],
       }),
-    ),
+    })),
   );
 
   return {
