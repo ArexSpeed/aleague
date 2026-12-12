@@ -40,7 +40,19 @@ export async function FixturesTab({ params }: { params: LeagueParams }) {
     <div className="mt-1 min-w-0">
       {/* Here stays your toolbar with the All / Upcoming / Recent toggle. */}
       <FixturesToolbar params={params} />
-      {!isNationCompetition ? <RoundSimBar group={params.group} matchday={nextRound} /> : null}
+      {params.kind !== "nation" || isNationCompetition ? (
+        <RoundSimBar
+          group={params.group}
+          matchday={nextRound}
+          nationCompetition={
+            isNationCompetition
+              ? params.competition === "junior"
+                ? "nation-junior"
+                : "nation-league"
+              : undefined
+          }
+        />
+      ) : null}
       <FixtureList groups={groups} empty="Brak meczów" />
       {notice ? <p className="py-1 text-xs font-semibold text-fg-faint">{notice}</p> : null}
     </div>

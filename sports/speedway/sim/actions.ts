@@ -326,6 +326,33 @@ export async function simulateRoundAction(group: string, matchday: number) {
   refresh();
 }
 
+/** Simulate round for Nation League or Nation Junior: every unfinished match of this matchday. */
+export async function simulateNationRoundAction(
+  competitionId: "nation-league" | "nation-junior",
+  matchday: number,
+) {
+  guard();
+  const fixtures = SEASON_FIXTURES.filter(
+    (f) => f.competitionId === competitionId && f.matchday === matchday,
+  );
+  const nationCodes = Array.from(
+    new Set(fixtures.flatMap((f) => [f.homeId, f.awayId]).filter((id): id is string => Boolean(id))),
+  );
+  const nationSquads = await nationSquadsOf(competitionId, nationCodes);
+
+  const rows = await getRows(fixtures.map((f) => f.id));
+  const changed: StoredMatch[] = [];
+  for (const fixture of fixtures) {
+    const row = rows.get(fixture.id);
+    const match = row?.data ?? newStoredMatch(fixture.id, row?.attempt ?? 0, undefined, nationSquads);
+    if (match.heats.length >= MATCH_HEATS) continue;
+    match.heats = finishMatch(setupOf(match), match.heats);
+    changed.push(match);
+  }
+  await saveMatches(changed);
+  refresh();
+}
+
 /** Removes every result of the season. */
 export async function resetSeasonAction() {
   guard();
