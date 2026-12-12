@@ -4,14 +4,15 @@ export const EVENT_TABS = [
   { id: "info", label: "Info" },
   { id: "squads", label: "Squads" },
   { id: "heats", label: "Heats" },
-  { id: "table", label: "Table" },
+  { id: "stats", label: "Stats" },
 ] as const;
 
-/** The aside comes with the Points / Rider / Heat panels; the URL state is ready for it. */
+/** The aside comes with the Points / Rider / Heat / Stats panels; the URL state is ready for it. */
 export const EVENT_PANEL_TABS = [
   { id: "points", label: "Points" },
   { id: "rider", label: "Rider" },
   { id: "heat", label: "Heat" },
+  { id: "stats", label: "Stats" },
 ] as const;
 
 export const HEAT_FILTERS = ["all", "unplayed"] as const;
@@ -46,13 +47,15 @@ export function parseEventParams(
   matchId: string,
 ): EventParams {
   const heat = Number(first(raw.heat));
+  const rawTab = first(raw.tab);
+  const normalizedTab = rawTab === "table" ? "stats" : rawTab;
   return {
     sport,
     matchId,
     basePath,
     tab:
       pick(
-        first(raw.tab),
+        normalizedTab,
         EVENT_TABS.map((t) => t.id),
       ) ?? "info",
     panel: pick(

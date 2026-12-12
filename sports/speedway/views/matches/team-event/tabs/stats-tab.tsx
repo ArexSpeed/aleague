@@ -3,10 +3,10 @@ import { cn } from "@/lib/utils";
 import type { EventMatchView } from "@/sports/speedway/api/team-event-match";
 
 /**
- * Table tab: the teams of this match, best first. In a Fours semifinal the first two go to the final.
+ * Stats tab: the teams of this match, best first. In a Fours semifinal the first two go to the final.
  * Pairs: one classification of all eight nations (places and points of the 28 + 2 heats).
  */
-export function TableTab({ match }: { match: EventMatchView }) {
+export function StatsTab({ match }: { match: EventMatchView }) {
   if (!match.teams) {
     return (
       <p className="p-4 text-center text-sm font-semibold text-fg-faint">

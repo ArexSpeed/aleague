@@ -2,9 +2,15 @@ import Link from "next/link";
 
 import { StatTile } from "@/components/data/stat-tile";
 import { TeamLogo } from "@/components/data/team-logo";
+import type { Helmet } from "@/sports/speedway/engine/v1";
 import type { EventMatchView } from "@/sports/speedway/api/team-event-match";
 import { surfaceLabel, WEATHER_LABEL } from "../../individual-tournament/format";
+import { HelmetBadge } from "../../match/shared/helmet";
 import { buildEventHref, type EventParams } from "../event-params";
+
+const FOURS_HELMETS: readonly Helmet[] = ["red", "blue", "white", "yellow"];
+import { EventStatsSummary } from "./info/event-stats-summary";
+import { HeatSummary } from "./info/heat-summary";
 
 const STATUS_LABEL = {
   "not-started": "Not started",
@@ -62,6 +68,12 @@ export function InfoTab({ match, params }: { match: EventMatchView; params: Even
                 <span className="w-5 text-center text-xs font-black text-fg-muted">
                   {started ? standingOf.get(team.index)!.position : i + 1}
                 </span>
+                {match.matchFormat === "four-team" ? (
+                  <HelmetBadge
+                    helmet={FOURS_HELMETS[team.index]!}
+                    number={team.label}
+                  />
+                ) : null}
                 <TeamLogo color={team.color} icon={team.code} className="size-8 text-sm" />
                 <span className="min-w-0 flex-1 leading-tight">
                   <span className="block truncate text-sm font-black text-fg uppercase">
@@ -96,7 +108,14 @@ export function InfoTab({ match, params }: { match: EventMatchView; params: Even
         </section>
       )}
 
-      {match.teams ? (
+      {started ? (
+        <>
+          <HeatSummary match={match} params={params} />
+          <EventStatsSummary match={match} params={params} />
+        </>
+      ) : null}
+
+      {match.teams && !started ? (
         <p className="text-center text-sm font-semibold text-fg-muted">
           See all{" "}
           <Link

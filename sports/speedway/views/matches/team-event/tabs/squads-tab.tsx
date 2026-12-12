@@ -1,14 +1,16 @@
 import { TeamLogo } from "@/components/data/team-logo";
 import type { EventMatchView } from "@/sports/speedway/api/team-event-match";
 import { changeTeamEventRiderAction } from "@/sports/speedway/sim/team-event/actions";
+import type { EventParams } from "../event-params";
 import { TeamLineup } from "./lineup-sheet";
+import { SquadTable } from "./squad-table";
 
 /**
- * Squads tab: a section per team (4 + 1 in fours, 2 + 1 in pairs). The lineup can be changed until
- * the first heat is ridden; after that it is locked.
+ * Squads tab: before heat 1, the lineup can be changed. Once heat 1 is ridden,
+ * each team/pair shows its run-by-run scoring table.
  */
-export function SquadsTab({ match }: { match: EventMatchView }) {
-  if (!match.squads) {
+export function SquadsTab({ match, params }: { match: EventMatchView; params: EventParams }) {
+  if (!match.squads || !match.teams) {
     return (
       <p className="text-fg-faint p-4 text-center text-sm font-semibold">
         The squads are known when the earlier matches are ridden.
@@ -19,12 +21,38 @@ export function SquadsTab({ match }: { match: EventMatchView }) {
   const editable = match.heatsPlayed === 0;
   const unit = match.matchFormat === "four-team" ? "Team" : "Pair";
 
+  if (!editable) {
+    const standingOf = new Map(match.standings.map((row) => [row.team, row]));
+    return (
+      <div className="space-y-3 pt-3 pb-3">
+        <p className="text-fg-faint text-xs font-semibold">
+          The squads are locked: heat 1 has been ridden.
+        </p>
+        <div className="grid gap-3 xl:grid-cols-2">
+          {match.teams.map((team) => {
+            const standing = standingOf.get(team.index);
+            const teamRiders = match.riders.filter((r) => r.team === team.index);
+            return (
+              <SquadTable
+                key={team.index}
+                match={match}
+                team={team}
+                riders={teamRiders}
+                points={standing?.points ?? 0}
+                winner={match.status === "finished" && standing?.position === 1}
+                params={params}
+              />
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3 pt-3 pb-3">
       <p className="text-fg-faint text-xs font-semibold">
-        {editable
-          ? "You can change the lineup until heat 1 is ridden."
-          : "The squads are locked: heat 1 has been ridden."}
+        You can change the lineup until heat 1 is ridden.
       </p>
       <div className="grid gap-3 xl:grid-cols-2">
         {match.squads.map((squad) => (
@@ -47,7 +75,7 @@ export function SquadsTab({ match }: { match: EventMatchView }) {
             <TeamLineup
               matchId={match.id}
               squad={squad}
-              editable={editable}
+              editable
               action={changeTeamEventRiderAction}
             />
           </section>

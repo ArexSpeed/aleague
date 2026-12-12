@@ -1,10 +1,15 @@
 import Link from "next/link";
 
+import { ColorDot } from "@/components/table/row-lead";
 import { cn } from "@/lib/utils";
 import type { EventMatchView } from "@/sports/speedway/api/team-event-match";
+import { RunChip } from "../../match/shared/run-chip";
 import { riderHref, type EventParams } from "../event-params";
 
-/** Aside > Points: the teams by points, then every rider of the match by points. */
+const shortName = (r: { firstName: string; lastName: string }) =>
+  r.firstName ? `${r.firstName.charAt(0)}.${r.lastName}` : r.lastName;
+
+/** Aside > Points: every team/pair with its riders and the points of every start. */
 export function PointsPanel({ match, params }: { match: EventMatchView; params: EventParams }) {
   if (!match.teams) {
     return (
@@ -15,92 +20,68 @@ export function PointsPanel({ match, params }: { match: EventMatchView; params: 
   }
 
   const started = match.heatsPlayed > 0;
-  const teamOf = new Map(match.teams.map((team) => [team.index, team]));
-  const standings = started
-    ? match.standings
-    : match.teams.map((team) => ({ team: team.index, position: 0, points: 0 }));
-  const riders = [...match.riders].sort(
-    (a, b) => b.points - a.points || a.team - b.team || a.slot - b.slot,
-  );
+  const standingOf = new Map(match.standings.map((row) => [row.team, row]));
 
   return (
     <div className="mt-3 space-y-3">
-      <section className="rounded-2xl border border-line bg-surface p-3">
-        <header className="flex items-center justify-between gap-2 border-b border-line pb-2">
-          <span className="text-sm font-black text-fg uppercase">Teams</span>
-          <span className="text-[11px] font-semibold text-fg-faint">
-            {!started ? "Not ridden yet" : match.status === "finished" ? "Final" : "Provisional"}
-          </span>
-        </header>
-        <ol className="pt-1">
-          {standings.map((row, i) => {
-            const team = teamOf.get(row.team)!;
-            return (
-              <li
-                key={team.index}
-                className="grid grid-cols-[1.5rem_minmax(0,1fr)_2.5rem] items-center gap-x-2 px-1 py-1.5"
-              >
-                <span className="text-center text-xs font-black text-fg-muted">
-                  {started ? row.position : i + 1}
-                </span>
-                <span className="min-w-0 truncate text-xs font-black text-fg uppercase">
-                  {team.name}{" "}
-                  <span className="font-semibold text-fg-muted">
-                    {match.matchFormat === "four-team" ? team.label : `P${team.label}`}
-                  </span>
-                </span>
-                <span className="rounded-md bg-brand px-1 py-0.5 text-center text-xs font-black text-brand-foreground">
-                  {row.points}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
+      {match.teams.map((team) => {
+        const standing = standingOf.get(team.index);
+        const teamPoints = standing?.points ?? 0;
+        const isWinner = match.status === "finished" && standing?.position === 1;
+        const teamRiders = match.riders.filter((r) => r.team === team.index);
 
-      <section className="rounded-2xl border border-line bg-surface p-3">
-        <header className="border-b border-line pb-2">
-          <span className="text-sm font-black text-fg uppercase">Riders</span>
-        </header>
-        <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_2.25rem_2rem_2.5rem] items-center gap-x-2 px-1 pt-2 text-[10px] font-black tracking-wider text-fg-faint uppercase">
-          <span />
-          <span>Rider</span>
-          <span className="text-center">Nat</span>
-          <span className="text-center" title="Heats ridden">
-            Hts
-          </span>
-          <span className="text-center">Pts</span>
-        </div>
-        <ol>
-          {riders.map((rider, i) => (
-            <li key={rider.riderId}>
-              <Link
-                href={riderHref(params, rider.riderId)}
-                scroll={false}
+        return (
+          <section key={team.index} className="rounded-2xl border border-line bg-surface p-3">
+            <header className="flex items-center justify-between gap-2 border-b border-line pb-2">
+              <span className="flex min-w-0 items-center gap-2 text-sm font-black text-fg uppercase">
+                <ColorDot color={team.color} />
+                <span className="truncate">{team.name}</span>
+              </span>
+              <span
                 className={cn(
-                  "grid grid-cols-[1.5rem_minmax(0,1fr)_2.25rem_2rem_2.5rem] items-center gap-x-2 rounded-lg px-1 py-1.5 transition-colors hover:bg-surface-hover",
-                  params.rider === rider.riderId && "bg-surface-hover",
+                  "shrink-0 rounded-lg px-2.5 py-1 text-xs font-black",
+                  isWinner ? "bg-brand text-brand-foreground" : "bg-fg/10 text-fg",
                 )}
               >
-                <span className="text-center text-xs font-black text-fg-muted">
-                  {started ? i + 1 : "–"}
-                </span>
-                <span className="min-w-0 truncate text-xs font-black text-fg uppercase">
-                  {rider.lastName}{" "}
-                  <span className="font-semibold text-fg-muted">{rider.firstName.charAt(0)}.</span>
-                </span>
-                <span className="text-center text-[11px] font-black text-fg-muted uppercase">
-                  {rider.code}
-                </span>
-                <span className="text-center text-xs font-semibold text-fg-muted">{rider.rides}</span>
-                <span className="rounded-md bg-fg/5 px-1 py-0.5 text-center text-xs font-black text-fg">
-                  {rider.points}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </section>
+                {started ? `${teamPoints} pts` : "–"}
+              </span>
+            </header>
+
+            <ul className="pt-1">
+              {teamRiders.map((rider) => (
+                <li key={rider.riderId}>
+                  <Link
+                    href={riderHref(params, rider.riderId)}
+                    scroll={false}
+                    className="flex items-center gap-2 rounded-lg px-1 py-1.5 transition-colors hover:bg-surface-hover"
+                  >
+                    <span className="grid size-7 shrink-0 place-items-center rounded-md bg-fg/5 text-xs font-black text-fg-muted">
+                      {rider.number}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="truncate text-xs font-black text-fg uppercase">
+                        {shortName(rider)}
+                      </span>
+                      {started && rider.runs.length > 0 ? (
+                        <span className="flex flex-wrap gap-1">
+                          {rider.runs.map((run) => (
+                            <RunChip key={run.heat} run={run} compact />
+                          ))}
+                        </span>
+                      ) : null}
+                    </span>
+                    {started && rider.runs.length > 0 ? (
+                      <span className="shrink-0 rounded-lg bg-brand px-2.5 py-1 text-xs font-black text-brand-foreground">
+                        {rider.points}
+                      </span>
+                    ) : null}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

@@ -91,6 +91,8 @@ export type EventHeatView = {
   winnerTime: number | null;
   nominated: boolean;
   starts: EventStartView[];
+  /** Cumulative team points after this heat in gate order; null when unplayed or team unknown. */
+  totals: (number | null)[];
   /** Per gate, who may replace the planned rider. Null when the heat is ridden or its riders are not known yet. */
   change: EventGateChangeView[] | null;
 };
@@ -131,6 +133,12 @@ export type EventSquadView = {
   candidates: EventCandidateView[];
 };
 
+export type EventRiderRunView = {
+  heat: number;
+  points: number;
+  substitution: "normal" | "tactic" | null;
+};
+
 export type EventRiderView = {
   riderId: string;
   /** Team index in the match. */
@@ -149,6 +157,8 @@ export type EventRiderView = {
   rides: number;
   /** Number of 1st, 2nd and 3rd places. */
   places: [number, number, number];
+  /** Starts of this rider in heat order (all heats, including nominated and extra ones). */
+  runs: EventRiderRunView[];
 };
 
 export type EventMatchView = {
@@ -315,12 +325,17 @@ export function buildEventMatchView(
     return slot > 0 ? eventShirtNumber(format, team, slot) : null;
   };
 
+  const runningTeamPoints = Array<number>(format.teams).fill(0);
+
   const heats = format.heats.map((def, i): EventHeatView => {
     const number = i + 1;
     const title = heatTitle(number, def);
     const done = played[i];
 
     if (done) {
+      for (let t = 0; t < format.teams; t++) {
+        runningTeamPoints[t]! += done.teamPoints[t] ?? 0;
+      }
       return {
         number,
         title,
@@ -329,6 +344,7 @@ export function buildEventMatchView(
         winnerTime: done.time,
         nominated: done.nominated,
         change: null,
+        totals: done.riders.map((r) => runningTeamPoints[r.team] ?? null),
         starts: done.riders.map((r): EventStartView => {
           const rider = RIDER_BY_ID.get(r.riderId);
           return {
@@ -362,6 +378,7 @@ export function buildEventMatchView(
       source: null,
       winnerTime: null,
       nominated: def.rankAfter !== undefined,
+      totals: def.gates.map(() => null),
       change: starts
         ? def.gates.map((_, g): EventGateChangeView => {
             const { planned, choices } = eventGateChoices(setup, played, number, g + 1);
@@ -453,16 +470,32 @@ export function buildEventMatchView(
   // Results of every rider, from the heats above (a substitute scores for himself).
   const stats = new Map<
     string,
-    { points: number; rides: number; places: [number, number, number] }
+    {
+      points: number;
+      rides: number;
+      places: [number, number, number];
+      runs: EventRiderRunView[];
+    }
   >();
   for (const heat of heats) {
     if (!heat.played) continue;
     for (const start of heat.starts) {
       if (!start.riderId) continue;
-      const row = stats.get(start.riderId) ?? { points: 0, rides: 0, places: [0, 0, 0] };
-      row.points += start.points ?? 0;
+      const row = stats.get(start.riderId) ?? {
+        points: 0,
+        rides: 0,
+        places: [0, 0, 0],
+        runs: [],
+      };
+      const pts = start.points ?? 0;
+      row.points += pts;
       row.rides += 1;
       if (start.position !== null && start.position <= 3) row.places[start.position - 1]! += 1;
+      row.runs.push({
+        heat: heat.number,
+        points: pts,
+        substitution: start.substitution,
+      });
       stats.set(start.riderId, row);
     }
   }
@@ -483,6 +516,7 @@ export function buildEventMatchView(
         points: 0,
         rides: 0,
         places: [0, 0, 0] as [number, number, number],
+        runs: [],
       }),
     })),
   );
@@ -506,4 +540,20 @@ export function buildEventMatchView(
     })),
     heats,
   };
+}
+
+/** Fastest played heat (shortest `winnerTime`), or null when no heat has a recorded time. */
+export function eventFastestHeat(
+  match: EventMatchView,
+): { heat: number; time: number; winner: EventStartView } | null {
+  let best: { heat: number; time: number; winner: EventStartView } | null = null;
+  for (const heat of match.heats) {
+    if (!heat.played || heat.winnerTime === null) continue;
+    const winner = heat.starts.find((s) => s.position === 1);
+    if (!winner) continue;
+    if (!best || heat.winnerTime < best.time) {
+      best = { heat: heat.number, time: heat.winnerTime, winner };
+    }
+  }
+  return best;
 }

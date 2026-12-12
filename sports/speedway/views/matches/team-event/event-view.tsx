@@ -6,7 +6,7 @@ import { buildEventHref, EVENT_TABS, type EventParams } from "./event-params";
 import { HeatsTab } from "./tabs/heats-tab";
 import { InfoTab } from "./tabs/info-tab";
 import { SquadsTab } from "./tabs/squads-tab";
-import { TableTab } from "./tabs/table-tab";
+import { StatsTab } from "./tabs/stats-tab";
 
 /** Master part of the match page: tabs stay fixed, the active tab scrolls in one ScrollArea. */
 export function EventView({ match, params }: { match: EventMatchView; params: EventParams }) {
@@ -29,9 +29,9 @@ export function EventView({ match, params }: { match: EventMatchView; params: Ev
       {/* key: a new tab starts at the top */}
       <ScrollArea key={params.tab}>
         {params.tab === "info" ? <InfoTab match={match} params={params} /> : null}
-        {params.tab === "squads" ? <SquadsTab match={match} /> : null}
+        {params.tab === "squads" ? <SquadsTab match={match} params={params} /> : null}
         {params.tab === "heats" ? <HeatsTab match={match} params={params} /> : null}
-        {params.tab === "table" ? <TableTab match={match} /> : null}
+        {params.tab === "stats" ? <StatsTab match={match} /> : null}
       </ScrollArea>
     </>
   );

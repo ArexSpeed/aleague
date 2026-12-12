@@ -4,6 +4,7 @@ import { buildEventHref, EVENT_PANEL_TABS, type EventParams } from "../event-par
 import { HeatPanel } from "./heat-panel";
 import { PointsPanel } from "./points-panel";
 import { RiderPanel } from "./rider-panel";
+import { StatsPanel } from "./stats-panel";
 
 /**
  * Detail part of the match page. What it shows follows what the user clicked
@@ -43,6 +44,7 @@ export function EventAside({ match, params }: { match: EventMatchView; params: E
       {active === "points" ? <PointsPanel match={match} params={params} /> : null}
       {active === "rider" ? <RiderPanel match={match} params={params} /> : null}
       {active === "heat" ? <HeatPanel match={match} params={params} /> : null}
+      {active === "stats" ? <StatsPanel match={match} params={params} /> : null}
     </div>
   );
 }
