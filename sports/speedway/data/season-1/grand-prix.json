@@ -1,6 +1,7 @@
 {
   "id": "grand-prix",
   "rounds": 8,
+  "roundsByDivision": { "junior": 4 },
   "ridersPerRound": 16,
   "divisions": ["junior", "open"],
   "qualification": {

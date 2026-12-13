@@ -39,7 +39,7 @@ import {
   type IndividualStage,
   type TournamentStanding,
 } from "@/sports/speedway/types/individual";
-import { divisionPool } from "@/sports/speedway/sim/individual/definition";
+import { divisionPool, tournamentsOf } from "@/sports/speedway/sim/individual/definition";
 import type { Helmet } from "@/sports/speedway/types/match";
 
 const DEFINITION = INDIVIDUAL_DEFINITION;
@@ -135,7 +135,7 @@ async function readCycleData(country: string, division: IndividualDivision): Pro
   const cycleId = cycleRecordId(DEFINITION.id, country, division);
   const recordRaw = raw.get(cycleId);
   const tournaments = new Map<number, StoredTournament>();
-  for (let n = 1; n <= DEFINITION.tournaments; n++) {
+  for (let n = 1; n <= tournamentsOf(DEFINITION, division); n++) {
     const data = raw.get(individualFixtureId(DEFINITION.id, country, division, n));
     if (data) tournaments.set(n, storedTournamentSchema.parse(data));
   }
@@ -213,7 +213,7 @@ export async function getIndividualTable(
   const locked = isCycleLocked([...tournaments.values()]);
   const riderIds = record?.riderIds ?? (await pick(country, division));
 
-  const results = Array.from({ length: DEFINITION.tournaments }, (_, i) => {
+  const results = Array.from({ length: tournamentsOf(DEFINITION, division) }, (_, i) => {
     const tournament = tournaments.get(i + 1);
     if (!tournament || tournament.heats.length === 0) return null;
     return tournament.result ?? tournamentResult(tournament, DEFINITION);
@@ -268,7 +268,7 @@ export async function getIndividualFixtures(
 ): Promise<IndividualTournamentView[]> {
   const { tournaments } = await readCycleData(country, division);
   const heatsTotal = INDIVIDUAL_16.heatsTotal;
-  return Array.from({ length: DEFINITION.tournaments }, (_, i) => {
+  return Array.from({ length: tournamentsOf(DEFINITION, division) }, (_, i) => {
     const tournament = tournaments.get(i + 1);
     const heatsPlayed = tournament?.heats.length ?? 0;
     const standings =
@@ -288,6 +288,22 @@ export async function getIndividualFixtures(
         .map((row) => ({ name: toNameOrId(row.riderId), total: row.total })),
     };
   });
+}
+
+/** The first round some nation has not finished in this division; null when every cycle is over. */
+export async function getNextIndividualRound(division: IndividualDivision): Promise<number | null> {
+  const records = await readRecordsByPrefix(`${DEFINITION.id}-`);
+  for (let n = 1; n <= tournamentsOf(DEFINITION, division); n++) {
+    const open = NATIONS.some((nation) => {
+      const id = individualFixtureId(DEFINITION.id, nation.code.toLowerCase(), division, n);
+      const data = records.get(id);
+      return (
+        !data || storedTournamentSchema.parse(data).heats.length < INDIVIDUAL_16.heatsTotal
+      );
+    });
+    if (open) return n;
+  }
+  return null;
 }
 
 export type IndividualPoolRider = IndividualRiderView & { heats: number; avgHeat: number };
@@ -433,7 +449,7 @@ export async function getIndividualTournament(
     !nation ||
     parsed.competitionId !== DEFINITION.id ||
     parsed.tournament < 1 ||
-    parsed.tournament > DEFINITION.tournaments ||
+    parsed.tournament > tournamentsOf(DEFINITION, parsed.division) ||
     !DEFINITION.divisions.includes(parsed.division)
   ) {
     return null;
@@ -519,7 +535,7 @@ export async function getIndividualTournament(
     country,
     division,
     tournament,
-    tournaments: DEFINITION.tournaments,
+    tournaments: tournamentsOf(DEFINITION, division),
     status:
       heatsPlayed === 0
         ? "not-started"
@@ -561,7 +577,7 @@ export async function getCycleStanding(
   options: { requireComplete?: boolean } = {},
 ): Promise<{ complete: boolean; riderIds: string[] }> {
   const { tournaments } = await readCycleData(country, division);
-  const complete = Array.from({ length: DEFINITION.tournaments }, (_, i) =>
+  const complete = Array.from({ length: tournamentsOf(DEFINITION, division) }, (_, i) =>
     tournaments.get(i + 1),
   ).every((tournament) => tournament && tournament.heats.length >= INDIVIDUAL_16.heatsTotal);
   if (!complete && options.requireComplete) return { complete, riderIds: [] };

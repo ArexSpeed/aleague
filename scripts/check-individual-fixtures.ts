@@ -5,13 +5,14 @@ import {
   INDIVIDUAL_FIXTURES,
   NATIONS,
 } from "../sports/speedway/data/season";
+import { tournamentsOf } from "../sports/speedway/sim/individual/definition";
 import { parseIndividualFixtureId } from "../sports/speedway/sim/individual/fixtures";
 
-// 8 nations x 2 divisions x `tournaments` tournaments (5 since the Grand Prix was added).
-const EXPECTED = NATIONS.length * INDIVIDUAL_DEFINITION.divisions.length * INDIVIDUAL_DEFINITION.tournaments;
-assert.equal(INDIVIDUAL_DEFINITION.tournaments, 5);
+// 8 nations x (3 junior + 5 open tournaments).
+assert.equal(tournamentsOf(INDIVIDUAL_DEFINITION, "junior"), 3);
+assert.equal(tournamentsOf(INDIVIDUAL_DEFINITION, "open"), 5);
+const EXPECTED = NATIONS.length * (3 + 5);
 assert.equal(INDIVIDUAL_FIXTURES.length, EXPECTED);
-assert.equal(INDIVIDUAL_FIXTURES.length, 80);
 assert.equal(new Set(INDIVIDUAL_FIXTURES.map((f) => f.id)).size, EXPECTED);
 
 for (const f of INDIVIDUAL_FIXTURES) {
@@ -25,7 +26,7 @@ for (const f of INDIVIDUAL_FIXTURES) {
   });
 }
 
-// Every cycle has exactly `tournaments` tournaments numbered 1..n.
+// Every cycle has its tournaments numbered 1..n.
 for (const nation of NATIONS) {
   for (const division of INDIVIDUAL_DEFINITION.divisions) {
     const cycle = INDIVIDUAL_FIXTURES.filter(
@@ -33,7 +34,7 @@ for (const nation of NATIONS) {
     );
     assert.deepEqual(
       cycle.map((f) => f.tournament),
-      Array.from({ length: INDIVIDUAL_DEFINITION.tournaments }, (_, i) => i + 1),
+      Array.from({ length: tournamentsOf(INDIVIDUAL_DEFINITION, division) }, (_, i) => i + 1),
     );
   }
 }

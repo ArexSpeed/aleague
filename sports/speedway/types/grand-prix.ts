@@ -12,6 +12,10 @@ export const grandPrixDefinitionSchema = z
   .object({
     id: z.literal("grand-prix"),
     rounds: positiveInt,
+    /** A division with a shorter season than `rounds`; it rides the first venues. */
+    roundsByDivision: z
+      .object({ junior: positiveInt.optional(), open: positiveInt.optional() })
+      .default({}),
     ridersPerRound: positiveInt,
     divisions: z.array(individualDivisionSchema).min(1),
     qualification: z.object({
@@ -41,6 +45,10 @@ export const grandPrixDefinitionSchema = z
 
     if (new Set(def.divisions).size !== def.divisions.length)
       issue("duplicate division", ["divisions"]);
+    for (const [division, rounds] of Object.entries(def.roundsByDivision)) {
+      if (rounds > def.rounds)
+        issue("more rounds than the season has", ["roundsByDivision", division]);
+    }
     if (def.venues.length !== def.rounds) issue(`expected ${def.rounds} venues`, ["venues"]);
     if (new Set(def.venues.map((venue) => venue.id)).size !== def.venues.length)
       issue("duplicate venue id", ["venues"]);

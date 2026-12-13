@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { ensureCycle, resetCycleRiders, saveCycleRiders } from "@/sports/speedway/api/individual";
-import { INDIVIDUAL_DEFINITION as DEFINITION } from "@/sports/speedway/data/season";
+import { INDIVIDUAL_DEFINITION as DEFINITION, NATIONS } from "@/sports/speedway/data/season";
 import {
   individualDivisionSchema,
   storedTournamentSchema,
@@ -12,7 +12,8 @@ import {
 import { RIDER_BY_ID, toEngineRider } from "../match-setup";
 import { getRow, removeMatch, saveRecord } from "../results-store";
 import { isSimEnabled, simLuck } from "../sim-config";
-import { parseIndividualFixtureId } from "./fixtures";
+import { tournamentsOf } from "./definition";
+import { individualFixtureId, parseIndividualFixtureId } from "./fixtures";
 import {
   finishIndividualTournament,
   nextHeatNumber,
@@ -72,7 +73,7 @@ function parseTournament(fixtureId: string) {
     !parsed ||
     parsed.competitionId !== DEFINITION.id ||
     parsed.tournament < 1 ||
-    parsed.tournament > DEFINITION.tournaments ||
+    parsed.tournament > tournamentsOf(DEFINITION, parsed.division) ||
     !DEFINITION.divisions.includes(parsed.division)
   ) {
     throw new Error(`Unknown tournament ${fixtureId}`);
@@ -155,6 +156,33 @@ export async function simulateIndividualTournamentAction(fixtureId: string): Pro
   return mutate(fixtureId, (stored) => {
     stored.heats = finishIndividualTournament(stored, DEFINITION, riderOf);
   });
+}
+
+/** Simulate round: tournament `round` of every nation's cycle in the division. */
+export async function simulateIndividualRoundAction(
+  division: string,
+  round: number,
+): Promise<ActionResult> {
+  const off = simOff();
+  if (off) return off;
+  const parsed = individualDivisionSchema.safeParse(division);
+  if (!parsed.success) return { ok: false, error: `Unknown division ${division}` };
+
+  const results = await Promise.all(
+    NATIONS.map((nation) =>
+      simulateIndividualTournamentAction(
+        individualFixtureId(DEFINITION.id, nation.code.toLowerCase(), parsed.data, round),
+      ),
+    ),
+  );
+  // A nation that has already ridden this round is fine, anything else is reported.
+  const failed = results.find(
+    (result) => !result.ok && result.error !== "The tournament is finished",
+  );
+  if (failed) return failed;
+  return results.some((result) => result.ok)
+    ? { ok: true }
+    : { ok: false, error: `Round ${round} is already finished` };
 }
 
 /** Takes back the last heat. The first heat taken back empties the row, so the riders can be edited again. */

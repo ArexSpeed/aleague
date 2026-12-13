@@ -46,11 +46,15 @@ export type GrandPrixFixture = {
   venueId: string | null;
 };
 
+/** GP rounds of the season in this division. */
+export const roundsOf = (def: GrandPrixDefinition, division: IndividualDivision): number =>
+  def.roundsByDivision[division] ?? def.rounds;
+
 /** The GPE and every round of every division, generated from the definition. */
 export function generateGrandPrixFixtures(def: GrandPrixDefinition): GrandPrixFixture[] {
   return def.divisions.flatMap((division) => [
     { id: gpeId(division), stage: "gpe" as const, division, round: 1, venueId: null },
-    ...Array.from({ length: def.rounds }, (_, i) => ({
+    ...Array.from({ length: roundsOf(def, division) }, (_, i) => ({
       id: gpRoundId(division, i + 1),
       stage: "gp" as const,
       division,

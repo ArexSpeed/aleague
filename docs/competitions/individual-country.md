@@ -92,3 +92,10 @@ W Competitions dla `kind=individual`, `competition=country` działa cykl rozgryw
 - Metryka wyboru szesnastki i moment jej wyznaczenia.
 - Remisy w tabeli cyklu.
 - Domyślna dywizja w filtrze (Junior czy Open).
+
+## Skrócony sezon juniorów i Simulate round
+
+- Cykl krajowy: Junior ma 3 turnieje (`tournamentsByDivision` w `individual.json`), Open 5.
+- Grand Prix: Junior ma 4 rundy (`roundsByDivision` w `grand-prix.json`, stadiony gp-1..gp-4), Open 8.
+- Zapisane wyniki juniorów z turniejów 4–5 i rund GP 5–8 są pomijane.
+- Fixtures mają przycisk "Simulate round N" (`SIM_TOOLS`): w cyklu krajowym turniej N wszystkich narodów wybranej dywizji, w GP następna runda, w GPE turniej eliminacyjny.
