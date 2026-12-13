@@ -20,7 +20,7 @@ const STATUS_LABEL = {
 
 /** Info tab: which match it is, its conditions and the teams (in the table order once heats are ridden). */
 export function InfoTab({ match, params }: { match: EventMatchView; params: EventParams }) {
-  const unit = match.matchFormat === "four-team" ? "Team" : "Pair";
+  const unit = match.matchFormat !== "pairs-8" ? "Team" : "Pair";
   const started = match.heatsPlayed > 0;
   const standingOf = new Map(match.standings.map((row) => [row.team, row]));
   const teams = [...(match.teams ?? [])].sort(
@@ -52,7 +52,11 @@ export function InfoTab({ match, params }: { match: EventMatchView; params: Even
           <StatTile label="Weather" value={match.weather ? WEATHER_LABEL[match.weather] : "–"} />
           <StatTile
             label="Track"
-            value={`${match.track.trackLength} m · ${surfaceLabel(match.track.surface)}`}
+            value={
+              match.track.trackLength
+                ? `${match.track.trackLength} m · ${surfaceLabel(match.track.surface)}`
+                : "–"
+            }
           />
         </div>
       </section>
@@ -68,7 +72,7 @@ export function InfoTab({ match, params }: { match: EventMatchView; params: Even
                 <span className="w-5 text-center text-xs font-black text-fg-muted">
                   {started ? standingOf.get(team.index)!.position : i + 1}
                 </span>
-                {match.matchFormat === "four-team" ? (
+                {match.matchFormat !== "pairs-8" ? (
                   <HelmetBadge
                     helmet={FOURS_HELMETS[team.index]!}
                     number={team.label}

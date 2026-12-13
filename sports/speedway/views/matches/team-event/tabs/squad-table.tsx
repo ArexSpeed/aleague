@@ -51,7 +51,7 @@ export function SquadTable({
   winner: boolean;
   params: EventParams;
 }) {
-  const unit = match.matchFormat === "four-team" ? "Team" : "Pair";
+  const unit = match.matchFormat !== "pairs-8" ? "Team" : "Pair";
   const columns = getColumns(columnCount(riders));
 
   return (

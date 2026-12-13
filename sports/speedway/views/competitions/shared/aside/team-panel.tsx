@@ -7,6 +7,8 @@ import {
 } from "@/sports/speedway/competitions-config";
 import { panelParts, type PanelTab } from "./panel-tabs";
 import { TeamPanelView } from "./team-panel-view";
+import { EventGames } from "./team/event-games";
+import { EventStats } from "./team/event-stats";
 
 const CLUB_SOURCE_OPTIONS = CLUB_STATS_SOURCES.map((id) => ({
   id,
@@ -35,6 +37,12 @@ export async function TeamPanel({ clubId, source, panel, venue, hrefFor }: TeamP
       panel={panel}
       venue={venue}
       hrefFor={hrefFor}
+      statsContent={data.event ? <EventStats stats={data.event.stats} /> : undefined}
+      gamesContent={
+        data.event ? (
+          <EventGames title={`Games: ${data.team.name}`} games={data.event.games} />
+        ) : undefined
+      }
     />
   );
 }

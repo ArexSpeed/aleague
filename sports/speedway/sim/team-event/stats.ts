@@ -25,10 +25,18 @@ export function computeEventRiderStats(
   records: EventRecords,
   tag: TeamEventTag,
 ): Map<string, RiderStats> {
+  return computeStatsOfEvents(
+    entriesOf(records).filter(([fixtureId]) => teamEventTagOf(fixtureId) === tag),
+  );
+}
+
+/** Rider statistics of the given matches, whatever competition they are from (also club Regio). */
+export function computeStatsOfEvents(
+  events: Iterable<readonly [string, StoredTeamEvent]>,
+): Map<string, RiderStats> {
   const acc = new Map<string, Acc>();
 
-  for (const [fixtureId, match] of entriesOf(records)) {
-    if (teamEventTagOf(fixtureId) !== tag) continue;
+  for (const [fixtureId, match] of events) {
     for (const heat of match.heats) {
       for (const rider of heat.riders) {
         if (!acc.has(rider.riderId)) acc.set(rider.riderId, newAcc());

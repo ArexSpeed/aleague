@@ -7,15 +7,15 @@ type Props = {
   match: RegioMatchView;
   /** Link that opens the club in the aside. */
   hrefFor: (clubId: string) => string;
+  matchHref: string;
 };
 
-/** One four-team match: the host and three guests. The card does not open a match page yet. */
-export function RegioMatchCard({ match, hrefFor }: Props) {
+/** One four-team match: the host and three guests, with a link to the match page. */
+export function RegioMatchCard({ match, hrefFor, matchHref }: Props) {
   return (
     <div
-      title="Coming soon"
       data-region="main"
-      className="flex cursor-default flex-col overflow-hidden rounded-2xl border border-line bg-surface p-3.5 shadow-xs"
+      className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface p-3.5 shadow-xs"
     >
       <div className="mb-2.5 flex items-center justify-between border-b border-line pb-2">
         <span className="text-sm font-black tracking-tight text-fg uppercase">
@@ -72,6 +72,13 @@ export function RegioMatchCard({ match, hrefFor }: Props) {
           </li>
         ))}
       </ol>
+
+      {/* A final without finalists has no match page worth opening yet. */}
+      {match.clubs.every((club) => club.clubId) ? (
+        <Link href={matchHref} className="mt-2 text-xs font-bold text-brand hover:underline">
+          Open match
+        </Link>
+      ) : null}
     </div>
   );
 }

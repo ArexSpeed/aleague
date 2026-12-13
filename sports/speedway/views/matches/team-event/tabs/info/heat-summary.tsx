@@ -130,7 +130,7 @@ export function HeatSummary({ match, params }: { match: EventMatchView; params: 
               className="flex shrink-0 items-center gap-2 rounded-lg p-1 transition-colors hover:bg-surface-hover"
             >
               <PositionBadge value={heat.number} className="bg-fg/5 font-black text-fg" />
-              {match.competition === "pairs" ? (
+              {match.competition !== "fours" ? (
                 <PairsScore heat={heat} />
               ) : (
                 <TotalsPills heat={heat} />

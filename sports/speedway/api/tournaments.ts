@@ -2,7 +2,6 @@ import { z } from "zod";
 import { CLUB_BY_REF, RIDERS, TOURNAMENT_BY_ID } from "../data/season";
 import {
   computeRiderStats,
-  isAnyTournamentsFixture,
   isTournamentsFixture,
   tournamentsTag,
 } from "../sim/stats";
@@ -18,6 +17,8 @@ import {
   type TournamentsTableRow,
 } from "../sim/tournaments-table";
 import { getRegioGroupClubIds } from "./regio";
+import { loadRegioEvents } from "../sim/regio/load";
+import { computeStatsOfEvents } from "../sim/team-event/stats";
 
 export type TournamentGroupClubView = {
   slot: number;
@@ -245,10 +246,11 @@ export async function getTournamentsStatsView(
   competition: string,
   group = "all",
 ): Promise<LeagueRiderWithSkills[]> {
-  const stats = computeRiderStats(
-    await loadMatches(),
-    isTournamentsFixture(tournamentsTag(competition)),
-  );
+  // Regio matches have four clubs and live in their own records.
+  const stats =
+    competition === "regio"
+      ? computeStatsOfEvents(await loadRegioEvents())
+      : computeRiderStats(await loadMatches(), isTournamentsFixture(tournamentsTag(competition)));
   // Regio only: riders of the clubs of the chosen group ("all" = no filtering).
   const groupClubs = competition === "regio" ? await getRegioGroupClubIds(group) : null;
   return toRiders(
@@ -260,9 +262,9 @@ export async function getTournamentsStatsView(
   );
 }
 
-/** Squad of one club with numbers from all tournaments together; zeros before the first match (like the cup). */
+/** Squad of one club in the tournaments (only Regio is simulated so far); zeros before the first match. */
 export async function getTournamentsClubRiders(clubId: string): Promise<LeagueRiderWithSkills[]> {
-  const stats = computeRiderStats(await loadMatches(), isAnyTournamentsFixture);
+  const stats = computeStatsOfEvents(await loadRegioEvents());
   return toRiders(
     RIDERS.filter((rider) => CLUB_BY_REF.get(rider.clubId)?.id === clubId),
     stats,

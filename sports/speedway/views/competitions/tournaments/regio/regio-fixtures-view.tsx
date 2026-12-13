@@ -1,4 +1,5 @@
 import { SegmentedControl } from "@/components/toggle/segmented-control";
+import { matchPath } from "@/lib/paths";
 import type { RegioFixturesView as RegioData, RegioGroupOption } from "@/sports/speedway/api/regio";
 import { buildTournamentHref, type TournamentParams, type TournamentRound } from "../search-params";
 import { RegioGroupFilter } from "./regio-group-filter";
@@ -50,6 +51,7 @@ export function RegioFixturesView({ params, data, groupOptions }: Props) {
             key={match.id}
             match={match}
             hrefFor={(clubId) => buildTournamentHref(params, { team: clubId })}
+            matchHref={matchPath(params.sport, match.id)}
           />
         ))}
       </div>

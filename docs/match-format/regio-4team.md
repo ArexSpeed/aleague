@@ -78,10 +78,12 @@ Remisy rozstrzygają biegi bezpośrednie: suma punktów remisujących drużyn (k
 
 ## Status implementacji
 
-| Element                                      | Stan         |
-| -------------------------------------------- | ------------ |
-| Format jako dane i walidacja tabeli biegowej | do zrobienia |
-| Składy 4 plus rezerwowy i reguły juniorskie  | do zrobienia |
-| Zmiany zawodników                            | do zrobienia |
-| Klasyfikacja meczu i remisy (biegi bezpośr.) | do zrobienia |
-| Tabela grupy i finał Regio                   | do zrobienia |
+| Element                                      | Stan   |
+| -------------------------------------------- | ------ |
+| Format jako dane i walidacja tabeli biegowej | gotowe |
+| Składy 4 plus rezerwowy i reguły juniorskie  | gotowe |
+| Zmiany zawodników (rezerwowy, ręcznie)       | gotowe |
+| Klasyfikacja meczu i remisy (biegi bezpośr.) | gotowe |
+| Tabela grupy i finał Regio                   | gotowe |
+| Strona meczu, symulacja rundy, statystyki    | gotowe |
+| Automatyczne zmiany w symulacji              | brak   |

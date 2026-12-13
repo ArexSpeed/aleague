@@ -8,6 +8,8 @@ import { getCupStatsView, getCupTeamDetail, getCupTeamStats } from "./cup";
 import { getTeamFixtures } from "./fixtures";
 import { getLeagueTeam, getTeamRiders } from "./league";
 import { getTournamentsClubRiders } from "./tournaments";
+import { getRegioClubPanel } from "./regio-match";
+import type { NationEventPanel } from "@/sports/speedway/sim/team-event/stats";
 
 /** One match of the club in the aside Games tab. */
 export type ClubPanelGame = {
@@ -36,12 +38,14 @@ export type ClubPanelData = {
   stats: TeamStats;
   riders: LeagueRider[];
   games: ClubPanelGame[];
+  /** Matches with more than two clubs (tournaments): replaces the Stats and Games tabs. */
+  event?: NationEventPanel | null;
 };
 
 /** Heavier parts of the panel, loaded only when the open tab shows them (otherwise empty). */
 export type ClubPanelPart = "riders" | "games";
 
-type SourceData = Pick<ClubPanelData, "place" | "stats" | "riders" | "games">;
+type SourceData = Pick<ClubPanelData, "place" | "stats" | "riders" | "games" | "event">;
 type Parts = ReadonlySet<ClubPanelPart>;
 
 const matchHref = (id: string) => sportPath("speedway", `matches/${id}`);
@@ -106,17 +110,13 @@ async function loadCup(clubId: string, parts: Parts): Promise<SourceData> {
   };
 }
 
-/**
- * Tournaments (Regio, Pairs, Fours together). Matches have several clubs and no results yet, so only
- * Riders can have numbers; place, stats and games stay empty until the tournament simulation.
- */
+/** Tournaments: only Regio is simulated, so place, stats and games come from its matches. */
 async function loadTournaments(clubId: string, parts: Parts): Promise<SourceData> {
-  return {
-    place: "–",
-    stats: emptyTeamStats(),
-    riders: parts.has("riders") ? await getTournamentsClubRiders(clubId) : [],
-    games: [],
-  };
+  const [event, riders] = await Promise.all([
+    getRegioClubPanel(clubId),
+    parts.has("riders") ? getTournamentsClubRiders(clubId) : Promise.resolve([] as LeagueRider[]),
+  ]);
+  return { place: event.stats.place, stats: emptyTeamStats(), riders, games: [], event };
 }
 
 /** A new source must be added here too: the record is exhaustive over `ClubStatsSource`. */

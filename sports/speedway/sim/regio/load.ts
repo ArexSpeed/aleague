@@ -6,10 +6,15 @@ import { getStoredTeamEvents } from "../team-event/store";
 import type { RegioMatchResult } from "./match-result";
 import { toRegioResult } from "./results";
 
-/** Every finished Regio match. Waits for the request, so results are never frozen into a prerendered page. */
-export async function loadRegioResults(): Promise<RegioMatchResult[]> {
+/** Started Regio matches by fixture id. Waits for the request, so results are never frozen into a page. */
+export async function loadRegioEvents() {
   await connection();
-  const stored = await getStoredTeamEvents(REGIO_FIXTURES.map((fixture) => fixture.id));
+  return getStoredTeamEvents(REGIO_FIXTURES.map((fixture) => fixture.id));
+}
+
+/** Every finished Regio match. */
+export async function loadRegioResults(): Promise<RegioMatchResult[]> {
+  const stored = await loadRegioEvents();
   const heatsTotal = getEventFormat(REGIO_DEFINITION.matchFormat).heats.length;
 
   return REGIO_FIXTURES.flatMap((fixture) => {
