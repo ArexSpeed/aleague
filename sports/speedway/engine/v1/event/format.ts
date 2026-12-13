@@ -62,8 +62,10 @@ export type EventFormat = {
    *   position of the team's rider in the last heat, then the team letter.
    * - "direct-meetings" (pairs): points in the heats between the tied pairs, then more 1st, 2nd and 3rd
    *   places, then the lower pair number.
+   *  - "direct-heats" (Regio): points in the heats between the tied teams, repeated for those still level, then
+   *   more 1st places, then the lower team index.
    */
-  tieBreak: "leaders-heat" | "direct-meetings";
+  tieBreak: "leaders-heat" | "direct-meetings" | "direct-heats";
   substitutions: EventSubstitutionRules;
 };
 

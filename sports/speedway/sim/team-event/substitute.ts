@@ -1,6 +1,6 @@
 import { validateEventSubstitution } from "@/sports/speedway/engine/v1/event";
 import type { SubstitutionKind } from "@/sports/speedway/engine/v1";
-import type { StoredTeamEvent, TeamEventFixture } from "@/sports/speedway/types/team-event";
+import type { StoredTeamEvent } from "@/sports/speedway/types/team-event";
 import { eventSetupOf } from "./setup";
 
 /**
@@ -13,7 +13,7 @@ export type ChangeSubstitutionResult =
   | { ok: false; error: string };
 
 export function changeEventSubstitution(input: {
-  fixture: TeamEventFixture;
+  fixture: Parameters<typeof eventSetupOf>[1];
   stored: StoredTeamEvent;
   heat: number;
   gate: number;

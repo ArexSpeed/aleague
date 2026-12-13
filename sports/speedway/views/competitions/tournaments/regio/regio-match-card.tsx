@@ -7,15 +7,15 @@ type Props = {
   match: RegioMatchView;
   /** Link that opens the club in the aside. */
   hrefFor: (clubId: string) => string;
+  matchHref: string;
 };
 
-/** One four-team match: the host and three guests. The card does not open a match page yet. */
-export function RegioMatchCard({ match, hrefFor }: Props) {
+/** One four-team match: the host and three guests, with a link to the match page. */
+export function RegioMatchCard({ match, hrefFor, matchHref }: Props) {
   return (
     <div
-      title="Coming soon"
       data-region="main"
-      className="flex cursor-default flex-col overflow-hidden rounded-2xl border border-line bg-surface p-3.5 shadow-xs"
+      className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface p-3.5 shadow-xs"
     >
       <div className="mb-2.5 flex items-center justify-between border-b border-line pb-2">
         <span className="text-sm font-black tracking-tight text-fg uppercase">
@@ -34,7 +34,7 @@ export function RegioMatchCard({ match, hrefFor }: Props) {
             className="grid grid-cols-[auto_1fr_auto] items-center gap-2 rounded-xl px-1.5 py-1.5"
           >
             <PositionBadge
-              value={club.number ?? "–"}
+              value={club.place ?? club.number ?? "–"}
               className="bg-chip text-[11px] font-black text-chip-foreground"
             />
 
@@ -54,19 +54,31 @@ export function RegioMatchCard({ match, hrefFor }: Props) {
               )}
             </div>
 
-            {club.position === 0 ? (
-              <span
-                title="Host of the match"
-                className="shrink-0 rounded bg-brand/15 px-1 py-0.5 text-[10px] font-black text-brand uppercase"
-              >
-                Host
-              </span>
-            ) : (
-              <span />
-            )}
+             <span className="flex shrink-0 items-center gap-2">
+              {club.position === 0 ? (
+                <span
+                  title="Host of the match"
+                  className="rounded bg-brand/15 px-1 py-0.5 text-[10px] font-black text-brand uppercase"
+                >
+                  {club.points === undefined ? "Host" : "H"}
+                </span>
+              ) : null}
+              {club.points !== undefined ? (
+                <span title="Heat points" className="w-6 text-right text-sm font-black text-fg tabular-nums">
+                  {club.points}
+                </span>
+              ) : null}
+            </span>
           </li>
         ))}
       </ol>
+
+      {/* A final without finalists has no match page worth opening yet. */}
+      {match.clubs.every((club) => club.clubId) ? (
+        <Link href={matchHref} className="mt-2 text-xs font-bold text-brand hover:underline">
+          Open match
+        </Link>
+      ) : null}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import type { Helmet, Surface, Weather } from "@/sports/speedway/engine/v1";
 import { overall, surfaceOf } from "@/sports/speedway/engine/v1";
 import {
   classifyEvent,
+  eventPlaces,
   eventGateChoices,
   eventShirtNumber,
   eventSquadSize,
@@ -163,8 +164,8 @@ export type EventRiderView = {
 
 export type EventMatchView = {
   id: string;
-  tag: TeamEventTag;
-  competition: "fours" | "pairs";
+  tag: TeamEventTag | `tournaments-${"regio" | "fours" | "pairs"}`;
+  competition: "fours" | "pairs" | "regio";
   category: "senior" | "junior";
   /** "Nation Fours", "Nation Junior Pairs". */
   title: string;
@@ -197,8 +198,15 @@ export type EventMatchView = {
   heats: EventHeatView[];
 };
 
+const TEAM_LABELS: Record<TeamEventFixture["matchFormat"], readonly string[] | null> = {
+  "four-team": ["A", "B", "C", "D"],
+  "regio-4team": ["I", "II", "III", "IV"],
+  "pairs-6": ["A", "B", "C", "D", "E", "F"],
+  "pairs-8": null,
+};
+
 export const teamLabel = (matchFormat: TeamEventFixture["matchFormat"], index: number) =>
-  matchFormat === "four-team" ? "ABCD"[index]! : String(index + 1);
+  TEAM_LABELS[matchFormat]?.[index] ?? String(index + 1);
 
 const competitionOf = (tag: TeamEventTag): "fours" | "pairs" =>
   tag.endsWith("fours") ? "fours" : "pairs";
@@ -227,8 +235,66 @@ function heatTitle(number: number, def: ReturnType<typeof getEventFormat>["heats
   return `Heat ${number} · ${best === 1 ? "Final" : `${ordinal(best)} place`}`;
 }
 
+/** What differs between a nation match and a club (Regio) match. */
+export type MatchViewContext = {
+  /** What the engine needs: id, format, host and competition. */
+  fixture: Parameters<typeof eventSetupOf>[1] & { matchFormat: TeamEventFixture["matchFormat"] };
+  head: Pick<
+    EventMatchView,
+    "tag" | "competition" | "category" | "title" | "label" | "host" | "track" | "advancing"
+  >;
+  /** A team by the ref kept in the stored match (nation code or club id). */
+  teamOf: (ref: string) => Pick<EventTeamView, "code" | "name" | "color">;
+  /** Everybody who may ride for the team in this match. */
+  candidatesOf: (ref: string) => EventCandidateView[];
+  /** Captions of the places the match waits for. */
+  waitingFor: string[];
+};
+
+/** Context of a Nation Fours / Pairs match. */
+function nationContext(
+  fixture: TeamEventFixture,
+  fixtures: readonly TeamEventFixture[],
+): MatchViewContext {
+  const tag = fixture.competitionId;
+  const host = NATION_BY_CODE.get(fixture.host);
+  const stadium = participantOf(tag, fixture.host)?.stadium;
+  if (!host || !stadium) throw new Error(`Unknown host ${fixture.host} in ${fixture.id}`);
+
+  return {
+    fixture,
+    head: {
+      tag,
+      competition: competitionOf(tag),
+      category: fixture.juniors === "only" ? "junior" : "senior",
+      title: eventTitle(tag),
+      label: fixture.label,
+      host: { code: host.code, name: host.name },
+      track: {
+        name: stadium.name,
+        trackLength: stadium.trackLength,
+        surface: surfaceOf(stadium.surface),
+      },
+      advancing: fixture.matchFormat === "four-team" && fixture.stage !== "final" ? 2 : 0,
+    },
+    teamOf: (code) => {
+      const nation = NATION_BY_CODE.get(code);
+      return { code, name: nation?.name ?? code, color: nation?.color ?? "#64748b" };
+    },
+    candidatesOf: (code) =>
+      eligibleRiders(code, squadKindOf(tag)).map((rider) => ({
+        id: rider.id,
+        firstName: rider.firstName,
+        lastName: rider.lastName,
+        age: rider.age,
+        overall: Math.round(overall(rider)),
+      })),
+    waitingFor: waitingCaptions(fixture, fixtures),
+  };
+}
+
 /**
- * The page data of one match.
+ * The page data of one nation match.
  * - `stored` = a match that has started (or a fresh one for a preview of a match that has not: no heats).
  * - `null` = the nations are not known yet.
  */
@@ -237,30 +303,24 @@ export function buildEventMatchView(
   stored: StoredTeamEvent | null,
   fixtures: readonly TeamEventFixture[],
 ): EventMatchView {
+  return buildMatchView(nationContext(fixture, fixtures), stored);
+}
+
+/** The page data of a match of more than two teams. */
+export function buildMatchView(
+  context: MatchViewContext,
+  stored: StoredTeamEvent | null,
+): EventMatchView {
+  const { fixture } = context;
   const format = getEventFormat(fixture.matchFormat);
-  const tag = fixture.competitionId;
-  const host = NATION_BY_CODE.get(fixture.host);
-  const stadium = participantOf(tag, fixture.host)?.stadium;
-  if (!host || !stadium) throw new Error(`Unknown host ${fixture.host} in ${fixture.id}`);
 
   const base = {
+    ...context.head,
     id: fixture.id,
-    tag,
-    competition: competitionOf(tag),
-    category: fixture.juniors === "only" ? ("junior" as const) : ("senior" as const),
-    title: eventTitle(tag),
-    label: fixture.label,
     matchFormat: fixture.matchFormat,
-    host: { code: host.code, name: host.name },
-    track: {
-      name: stadium.name,
-      trackLength: stadium.trackLength,
-      surface: surfaceOf(stadium.surface),
-    },
     heatsTotal: format.heats.length,
     heatPoints: [...format.pointsByPosition],
     locked: null,
-    advancing: fixture.matchFormat === "four-team" && fixture.stage !== "final" ? 2 : 0,
   };
 
   if (!stored) {
@@ -273,7 +333,7 @@ export function buildEventMatchView(
       teams: null,
       squads: null,
       riders: [],
-      waitingFor: waitingCaptions(fixture, fixtures),
+      waitingFor: context.waitingFor,
       standings: [],
       heats: [],
     };
@@ -282,19 +342,13 @@ export function buildEventMatchView(
   const setup = eventSetupOf(stored, fixture);
   const played = stored.heats as EventPlayedHeat[];
 
-  const teams = stored.nations.map((code, index): EventTeamView => {
-    const nation = NATION_BY_CODE.get(code);
-    return {
-      index,
-      label: teamLabel(fixture.matchFormat, index),
-      code,
-      name: nation?.name ?? code,
-      color: nation?.color ?? "#64748b",
-    };
-  });
+  const teams = stored.nations.map((ref, index): EventTeamView => ({
+    index,
+    label: teamLabel(fixture.matchFormat, index),
+    ...context.teamOf(ref),
+  }));
 
   const size = eventSquadSize(format);
-  const kind = squadKindOf(tag);
   const squads = teams.map((team): EventSquadView => ({
     team,
     riders: stored.squads[team.index]!.map((riderId, i): EventSquadRiderView => {
@@ -310,13 +364,7 @@ export function buildEventMatchView(
         overall: rider ? Math.round(overall(rider)) : 0,
       };
     }),
-    candidates: eligibleRiders(team.code, kind).map((rider) => ({
-      id: rider.id,
-      firstName: rider.firstName,
-      lastName: rider.lastName,
-      age: rider.age,
-      overall: Math.round(overall(rider)),
-    })),
+    candidates: context.candidatesOf(stored.nations[team.index]!),
   }));
 
   /** Shirt number of a rider: his own seat in the squad, so a substitute wears his own number. */
@@ -465,7 +513,11 @@ export function buildEventMatchView(
   });
 
   const finished = played.length >= format.heats.length;
-  const table = classifyEvent(format, played);
+  // Final places: the extra heats of pairs overrule the table for places 1-4.
+  const { order } = eventPlaces(format, played);
+  const table = classifyEvent(format, played)
+    .map((row) => ({ ...row, position: order.indexOf(row.team) + 1 }))
+    .sort((a, b) => a.position - b.position);
 
   // Results of every rider, from the heats above (a substitute scores for himself).
   const stats = new Map<

@@ -7,14 +7,15 @@ type Props = {
   group: TournamentGroupView;
   /** Link that opens the club in the aside. */
   hrefFor: (clubId: string) => string;
+  /** Set when the group's match has a page. */
+  matchHref?: string | undefined;
 };
 
-export function TournamentGroupCard({ group, hrefFor }: Props) {
+export function TournamentGroupCard({ group, hrefFor, matchHref }: Props) {
   return (
     <div
-      title="Coming soon"
       data-region="main"
-      className="flex cursor-default flex-col overflow-hidden rounded-2xl border border-line bg-surface p-3.5 shadow-xs transition-colors hover:border-line"
+      className="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface p-3.5 shadow-xs transition-colors hover:border-line"
     >
       {/* Group header */}
       <div className="mb-2.5 flex items-center justify-between border-b border-line pb-2">
@@ -118,6 +119,12 @@ export function TournamentGroupCard({ group, hrefFor }: Props) {
           })}
         </ol>
       </div>
+
+      {matchHref ? (
+        <Link href={matchHref} className="mt-2 text-xs font-bold text-brand hover:underline">
+          Open match
+        </Link>
+      ) : null}
     </div>
   );
 }

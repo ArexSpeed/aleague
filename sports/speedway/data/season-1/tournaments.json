@@ -2,6 +2,7 @@
   {
     "id": "tournaments-fours",
     "competition": "tournaments-fours",
+    "matchFormat": "four-team",
     "name": "Fours",
     "formatType": "multi-team-group-rounds",
     "groupingMethod": "seeded-pots",
@@ -53,6 +54,7 @@
   {
     "id": "tournaments-pairs",
     "competition": "tournaments-pairs",
+    "matchFormat": "pairs-6",
     "name": "Pairs",
     "formatType": "multi-team-group-rounds",
     "groupingMethod": "seeded-pots",

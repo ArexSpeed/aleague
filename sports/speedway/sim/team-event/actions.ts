@@ -4,27 +4,26 @@ import { revalidatePath } from "next/cache";
 
 import {
   finishEvent,
-  getEventFormat,
   playEventHeat,
   setEventHeat,
 } from "@/sports/speedway/engine/v1/event";
-import type { StoredTeamEvent, TeamEventFixture } from "@/sports/speedway/types/team-event";
-import { nationSquadsOf } from "../national-squad-store";
-import { isSimEnabled, simLuck } from "../sim-config";
 import type { SubstitutionKind } from "@/sports/speedway/engine/v1";
-import { changeEventRider } from "./lineup";
-import { changeEventSubstitution } from "./substitute";
-import { loadResolveInput } from "./context";
-import { idleDependents, lockedReason, resolveNations } from "./resolve";
-import { eventSetupOf, newStoredTeamEvent, TEAM_EVENT_FIXTURE_BY_ID } from "./setup";
+import type { StoredTeamEvent } from "@/sports/speedway/types/team-event";
+import { regioAdapter } from "../regio/adapter";
+import { parseRegioFixtureId } from "../regio/fixtures";
+import { isSimEnabled } from "../sim-config";
+import { tournamentAdapter } from "../tournament/adapter";
+import { parseTournamentFixtureId } from "../tournament/ids";
+import type { ActionResult, MatchAdapter } from "./adapter";
+import { nationAdapter } from "./nation-adapter";
+import { eventSetupOf } from "./setup";
 import { getStoredTeamEvent, removeStoredTeamEvent, saveStoredTeamEvent } from "./store";
+import { changeEventSubstitution } from "./substitute";
 
 /**
- * Server actions behind Start / Set / Undo / Simulate / Reset of a multi-nation match. Test version only
- * (SIM_TOOLS). Every action returns an ActionResult, none throws.
+ * Server actions behind Start / Set / Undo / Simulate / Reset of a match of more than two teams (Nation
+ * Fours and Pairs, club Regio). Test version only (SIM_TOOLS). Every action returns an ActionResult, none throws.
  */
-
-type ActionResult = { ok: true } | { ok: false; error: string };
 
 const refresh = () => revalidatePath("/", "layout");
 
@@ -38,67 +37,33 @@ const simOff = (): ActionResult | null =>
     ? null
     : { ok: false, error: "Simulation tools are off. Set SIM_TOOLS=true to use them." };
 
-function fixtureOf(fixtureId: string): TeamEventFixture {
-  const fixture = TEAM_EVENT_FIXTURE_BY_ID.get(fixtureId);
-  if (!fixture) throw new Error(`Unknown match ${fixtureId}`);
-  return fixture;
-}
-
-/**
- * Nations of a match that has not started: the seeding, or the places of earlier matches that are finished
- * (resolve.ts). A later stage waits for the earlier ones.
- */
-async function nationsOf(fixture: TeamEventFixture): Promise<string[]> {
-  const nations = resolveNations(await loadResolveInput(fixture.competitionId), fixture);
-  if (!nations)
-    throw new Error("The nations of this match are not known yet: finish the earlier matches");
-  return nations;
-}
-
-/**
- * A match that a later one waits for cannot be taken back once that later match has started. A later match that
- * is only saved (squads picked, no heat) is dropped, because its nations may change.
- */
-async function guardEarlier(fixtureId: string): Promise<ActionResult | null> {
-  const fixture = fixtureOf(fixtureId);
-  const input = await loadResolveInput(fixture.competitionId);
-  const reason = lockedReason(input, fixture);
-  if (reason) return { ok: false, error: `Cannot change this match: ${reason}` };
-  for (const id of idleDependents(input, fixture)) await removeStoredTeamEvent(id, false);
-  return null;
+async function adapterOf(fixtureId: string): Promise<MatchAdapter> {
+  if (parseRegioFixtureId(fixtureId)) return regioAdapter(fixtureId);
+  if (parseTournamentFixtureId(fixtureId)) return tournamentAdapter(fixtureId);
+  return nationAdapter(fixtureId);
 }
 
 /**
  * Runs `change` on the match and saves it. A match that has not started is created here, which also
- * freezes its nations and squads.
+ * freezes its teams and squads.
  */
 async function mutate(
   fixtureId: string,
-  change: (stored: StoredTeamEvent, fixture: TeamEventFixture) => void,
+  change: (stored: StoredTeamEvent, match: MatchAdapter) => void,
   { simTool = true }: { simTool?: boolean } = {},
 ): Promise<ActionResult> {
   const off = simTool ? simOff() : null;
   if (off) return off;
   try {
-    const fixture = fixtureOf(fixtureId);
+    const match = await adapterOf(fixtureId);
     const { attempt, stored: existing } = await getStoredTeamEvent(fixtureId);
 
-    let stored = existing;
-    if (!stored) {
-      const nations = await nationsOf(fixture);
-      stored = newStoredTeamEvent({
-        fixture,
-        attempt,
-        luck: simLuck(),
-        nations,
-        nationSquads: await nationSquadsOf(fixture.competitionId, nations),
-      });
-    }
-    if (stored.heats.length >= getEventFormat(fixture.matchFormat).heats.length) {
+    const stored = existing ?? (await match.create(attempt));
+    if (stored.heats.length >= match.heatsTotal) {
       return { ok: false, error: "The match is finished" };
     }
 
-    change(stored, fixture);
+    change(stored, match);
     await saveStoredTeamEvent(fixtureId, stored);
     refresh();
     return { ok: true };
@@ -109,8 +74,8 @@ async function mutate(
 
 /** Start: simulate the next heat. */
 export async function startTeamEventHeatAction(fixtureId: string): Promise<ActionResult> {
-  return mutate(fixtureId, (stored, fixture) => {
-    stored.heats.push(playEventHeat(eventSetupOf(stored, fixture), stored.heats));
+  return mutate(fixtureId, (stored, match) => {
+    stored.heats.push(playEventHeat(eventSetupOf(stored, match.setupFixture(stored)), stored.heats));
   });
 }
 
@@ -119,15 +84,16 @@ export async function setTeamEventHeatAction(
   fixtureId: string,
   positions: number[],
 ): Promise<ActionResult> {
-  return mutate(fixtureId, (stored, fixture) => {
-    stored.heats.push(setEventHeat(eventSetupOf(stored, fixture), stored.heats, positions));
+  return mutate(fixtureId, (stored, match) => {
+    const setup = eventSetupOf(stored, match.setupFixture(stored));
+    stored.heats.push(setEventHeat(setup, stored.heats, positions));
   });
 }
 
 /** Simulate match: ride every heat that is left. */
 export async function simulateTeamEventAction(fixtureId: string): Promise<ActionResult> {
-  return mutate(fixtureId, (stored, fixture) => {
-    stored.heats = finishEvent(eventSetupOf(stored, fixture), stored.heats);
+  return mutate(fixtureId, (stored, match) => {
+    stored.heats = finishEvent(eventSetupOf(stored, match.setupFixture(stored)), stored.heats);
   });
 }
 
@@ -140,7 +106,7 @@ export async function undoTeamEventHeatAction(fixtureId: string): Promise<Action
     if (!stored || stored.heats.length === 0) {
       return { ok: false, error: "There is no heat to take back" };
     }
-    const blocked = await guardEarlier(fixtureId);
+    const blocked = await (await adapterOf(fixtureId)).guard();
     if (blocked) return blocked;
     stored.heats.pop();
     await saveStoredTeamEvent(fixtureId, stored);
@@ -156,7 +122,7 @@ export async function resetTeamEventAction(fixtureId: string): Promise<ActionRes
   const off = simOff();
   if (off) return off;
   try {
-    const blocked = await guardEarlier(fixtureId);
+    const blocked = await (await adapterOf(fixtureId)).guard();
     if (blocked) return blocked;
     await removeStoredTeamEvent(fixtureId, true);
     refresh();
@@ -179,8 +145,8 @@ export async function changeTeamEventRiderAction(
 ): Promise<ActionResult> {
   return mutate(
     fixtureId,
-    (stored, fixture) => {
-      const result = changeEventRider({ fixture, stored, team, slot, riderId });
+    (stored, match) => {
+      const result = match.changeRider(stored, team, slot, riderId);
       if (!result.ok) throw new Error(result.error);
       stored.squads = result.squads;
       delete stored.substitutions;
@@ -203,7 +169,8 @@ export async function setTeamEventSubstitutionAction(
 ): Promise<ActionResult> {
   return mutate(
     fixtureId,
-    (stored, fixture) => {
+    (stored, match) => {
+      const fixture = match.setupFixture(stored);
       const result = changeEventSubstitution({ fixture, stored, heat, gate, riderId, kind });
       if (!result.ok) throw new Error(result.error);
       stored.substitutions = result.substitutions;

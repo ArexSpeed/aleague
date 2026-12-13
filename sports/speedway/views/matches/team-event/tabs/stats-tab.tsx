@@ -26,7 +26,7 @@ export function StatsTab({ match }: { match: EventMatchView }) {
         rides: 0,
         places: [0, 0, 0] as [number, number, number],
       }));
-  const unit = match.matchFormat === "four-team" ? "Team" : "Pair";
+  const unit = match.matchFormat.startsWith("pairs") ? "Pair" : "Team";
 
   return (
     <div className="space-y-3 pt-3 pb-3">
@@ -44,7 +44,7 @@ export function StatsTab({ match }: { match: EventMatchView }) {
             <thead>
               <tr className="text-left text-[11px] font-black tracking-wider text-fg-faint uppercase">
                 <th className="w-8 py-1.5">Pos</th>
-                <th className="py-1.5">Nation</th>
+                <th className="py-1.5">{match.tag.startsWith("tournaments-") ? "Club" : "Nation"}</th>
                 <th className="w-12 py-1.5 text-right">Pts</th>
                 <th className="w-10 py-1.5 text-right">1st</th>
                 <th className="w-10 py-1.5 text-right">2nd</th>

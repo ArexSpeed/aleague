@@ -100,7 +100,7 @@ export function RiderPanel({ match, params }: { match: EventMatchView; params: E
           {match.teams.map((item) => (
             <div key={item.index}>
               <p className="text-[10px] font-black tracking-wider text-fg-faint uppercase">
-                {item.name} {match.matchFormat === "four-team" ? item.label : `P${item.label}`}
+                {item.name} {match.matchFormat !== "pairs-8" ? item.label : `P${item.label}`}
               </p>
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {match.riders
