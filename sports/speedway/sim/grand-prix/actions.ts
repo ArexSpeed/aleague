@@ -14,7 +14,7 @@ import {
 import { getRow, removeMatch, saveRecord } from "../results-store";
 import { RIDER_BY_ID, toEngineRider } from "../match-setup";
 import { isSimEnabled, simLuck } from "../sim-config";
-import { gpFieldId, gpRoundId, parseGrandPrixId } from "./ids";
+import { gpFieldId, gpRoundId, parseGrandPrixId, roundsOf } from "./ids";
 import { withGrandPrixResult } from "./result";
 import { newStoredGrandPrix } from "./start";
 
@@ -39,7 +39,7 @@ function parseTournament(id: string) {
     !parsed ||
     !DEF.divisions.includes(parsed.division) ||
     parsed.round < 1 ||
-    parsed.round > (parsed.stage === "gpe" ? 1 : DEF.rounds)
+    parsed.round > (parsed.stage === "gpe" ? 1 : roundsOf(DEF, parsed.division))
   ) {
     throw new Error(`Unknown tournament ${id}`);
   }

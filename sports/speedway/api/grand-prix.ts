@@ -24,6 +24,7 @@ import {
   gpRoundId,
   GRAND_PRIX_PREFIX,
   parseGrandPrixId,
+  roundsOf,
   type GrandPrixStage,
 } from "@/sports/speedway/sim/grand-prix/ids";
 import {
@@ -235,7 +236,7 @@ export async function getGrandPrixTable(division: IndividualDivision): Promise<G
   const data = await readData();
   const field = await fieldView(division, data);
 
-  const results = Array.from({ length: DEF.rounds }, (_, i) => {
+  const results = Array.from({ length: roundsOf(DEF, division) }, (_, i) => {
     const stored = data.tournaments.get(gpRoundId(division, i + 1));
     if (!stored || stored.heats.length < GRAND_PRIX_16.heatsTotal) return null;
     return resultOf(stored, "gp").standings;
@@ -272,7 +273,7 @@ export async function getGrandPrixTable(division: IndividualDivision): Promise<G
     field,
     rows,
     played: perRound.flatMap((places, i) => (places ? [i + 1] : [])),
-    rounds: DEF.rounds,
+    rounds: roundsOf(DEF, division),
     riders: toView(field.entrants.map((entrant) => entrant.riderId)),
     roundLinks: results.map((_, i) => {
       const id = gpRoundId(division, i + 1);
@@ -404,7 +405,7 @@ export async function getGrandPrixTournament(id: string): Promise<IndividualTour
     !parsed ||
     !DEF.divisions.includes(parsed.division) ||
     parsed.round < 1 ||
-    parsed.round > (parsed.stage === "gpe" ? 1 : DEF.rounds)
+    parsed.round > (parsed.stage === "gpe" ? 1 : roundsOf(DEF, parsed.division))
   ) {
     return null;
   }
@@ -507,7 +508,7 @@ export async function getGrandPrixTournament(id: string): Promise<IndividualTour
     country: stage,
     division,
     tournament: round,
-    tournaments: stage === "gpe" ? 1 : DEF.rounds,
+    tournaments: stage === "gpe" ? 1 : roundsOf(DEF, division),
     status: statusOf(heatsPlayed, format.heatsTotal),
     heatsPlayed,
     heatsTotal: format.heatsTotal,
@@ -539,7 +540,7 @@ export type GrandPrixRoundView = {
 export async function getGrandPrixRounds(
   division: IndividualDivision,
 ): Promise<GrandPrixRoundView[]> {
-  return DEF.venues.map((venue, i) => ({
+  return DEF.venues.slice(0, roundsOf(DEF, division)).map((venue, i) => ({
     round: i + 1,
     id: gpRoundId(division, i + 1),
     venue: venue.name,

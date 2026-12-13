@@ -3,6 +3,7 @@ import type {
   IndividualDivision,
   IndividualFixture,
 } from "@/sports/speedway/types/individual";
+import { tournamentsOf } from "./definition";
 
 export const individualFixtureId = (
   competitionId: string,
@@ -21,7 +22,7 @@ export function generateIndividualFixtures(
   for (const code of nationCodes) {
     const country = code.toLowerCase();
     for (const division of def.divisions) {
-      for (let tournament = 1; tournament <= def.tournaments; tournament++) {
+      for (let tournament = 1; tournament <= tournamentsOf(def, division); tournament++) {
         fixtures.push({
           id: individualFixtureId(def.id, country, division, tournament),
           competitionId: def.id,

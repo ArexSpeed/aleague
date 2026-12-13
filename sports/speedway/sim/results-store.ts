@@ -218,6 +218,18 @@ export async function saveRecord(id: string, data: unknown) {
   if (error) fail(error);
 }
 
+/** Several records in one request. */
+export async function saveRecords(records: { id: string; data: unknown }[]) {
+  if (!records.length) return;
+  const { error } = await supabase()
+    .from(TABLE)
+    .upsert(
+      records.map((r) => ({ fixture_id: r.id, data: r.data })),
+      { onConflict: "fixture_id" },
+    );
+  if (error) fail(error);
+}
+
 /** Raw records whose id starts with the prefix. Throws on errors; the caller parses `data`. */
 export async function readRecordsByPrefix(prefix: string): Promise<Map<string, unknown>> {
   await connection();

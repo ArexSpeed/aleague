@@ -1,6 +1,12 @@
 import type { RiderRaw } from "@/sports/speedway/data/schema";
 import { JUNIOR_MAX_AGE } from "@/sports/speedway/engine/v1/squad";
-import type { IndividualDefinition } from "@/sports/speedway/types/individual";
+import type { IndividualDefinition, IndividualDivision } from "@/sports/speedway/types/individual";
+
+/** Tournaments in one cycle of this division (T1..Tn). */
+export const tournamentsOf = (
+  def: IndividualDefinition,
+  division: IndividualDivision,
+): number => def.tournamentsByDivision[division] ?? def.tournaments;
 
 /** Riders of a nation that may ride the given division: juniors only for Junior, everybody for Open. */
 export function divisionPool(riders: RiderRaw[], nationCode: string, division: string): RiderRaw[] {

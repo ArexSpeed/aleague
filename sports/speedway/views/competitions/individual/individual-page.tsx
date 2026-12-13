@@ -7,11 +7,13 @@ import {
   getIndividualFixtures,
   getIndividualPool,
   getIndividualTable,
+  getNextIndividualRound,
 } from "@/sports/speedway/api/individual";
 import { GrandPrixView } from "./grand-prix/grand-prix-view";
 import { getGrandPrixAside, getIndividualAside } from "./aside/rider-aside";
 import { getGrandPrixTable } from "@/sports/speedway/api/grand-prix";
 import { IndividualFixturesView } from "./individual-fixtures-view";
+import { IndividualRoundSimBar } from "./individual-sim-bar";
 import { IndividualSquadEditor } from "./individual-squad-editor";
 import { IndividualTableView } from "./individual-table-view";
 import { IndividualToolbar } from "./individual-toolbar";
@@ -75,6 +77,10 @@ async function IndividualContent({ searchParams, sport }: CompetitionViewProps) 
     return page(
       <div className="mt-1 min-w-0">
         <IndividualToolbar params={params} withSchedule />
+        <IndividualRoundSimBar
+          division={params.division}
+          round={await getNextIndividualRound(params.division)}
+        />
         <IndividualFixturesView
           tournaments={await getIndividualFixtures(params.country, params.division)}
           params={params}

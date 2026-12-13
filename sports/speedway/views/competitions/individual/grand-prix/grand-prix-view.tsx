@@ -18,6 +18,7 @@ import {
 } from "@/sports/speedway/api/grand-prix";
 import type { IndividualTournamentStatus } from "@/sports/speedway/api/individual";
 import { IndividualToolbar } from "../individual-toolbar";
+import { GrandPrixSimBar } from "../individual-sim-bar";
 import { buildIndividualHref, type IndividualParams } from "../search-params";
 
 const POINTS_WIDTH = "w-7 text-center sm:w-9";
@@ -267,6 +268,7 @@ export async function GrandPrixView({
     return (
       <div className="mt-1 min-w-0">
         <IndividualToolbar params={params} withSchedule />
+        <GrandPrixSimBar fixtures={all.filter((fixture) => fixture.stage === field)} />
         <Fixtures fixtures={all.filter((fixture) => fixture.stage === field)} params={params} />
       </div>
     );

@@ -82,7 +82,8 @@ assert.throws(
 
 assert.equal(def.rounds, 8);
 assert.equal(def.venues.every((venue) => venue.name === "TBD" && venue.city === null), true);
-assert.equal(GRAND_PRIX_FIXTURES.length, 18);
+// Open: GPE + 8 rounds, junior: GPE + 4 rounds.
+assert.equal(GRAND_PRIX_FIXTURES.length, 14);
 assert.deepEqual(parseGrandPrixId(gpeId("junior")), {
   stage: "gpe",
   division: "junior",

@@ -34,6 +34,10 @@ export const individualDefinitionSchema = z
     format: z.literal("individual-16"),
     /** Tournaments in one cycle (T1..Tn). */
     tournaments: positiveInt,
+    /** A division with a shorter cycle than `tournaments`. */
+    tournamentsByDivision: z
+      .object({ junior: positiveInt.optional(), open: positiveInt.optional() })
+      .default({}),
     ridersPerTournament: positiveInt,
     divisions: z.array(individualDivisionSchema).min(1),
     /**
