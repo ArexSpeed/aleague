@@ -140,9 +140,54 @@ export const PAIRS_8: EventFormat = {
   },
 };
 
+/**
+ * docs/match-format/regio-4team.md. Four clubs I-IV (index 0-3) with 4 starters each (shirts 1-16),
+ * reserves 17-20. Every heat is two riders of one club against two riders of another.
+ */
+const REGIO_TABLE: readonly ShirtRow[] = [
+  [5, 1, 6, 2],
+  [11, 15, 12, 16],
+  [13, 7, 14, 8],
+  [3, 9, 4, 10],
+  [9, 5, 10, 6],
+  [1, 13, 2, 14],
+  [7, 11, 8, 12],
+  [15, 3, 16, 4],
+  [14, 10, 13, 9],
+  [12, 2, 11, 1],
+  [6, 16, 5, 15],
+  [4, 8, 3, 7],
+  [4, 16, 1, 13],
+  [12, 2, 9, 3],
+  [8, 10, 5, 11],
+  [14, 6, 15, 7],
+  [16, 12, 13, 9],
+  [6, 4, 7, 1],
+];
+
+/** Club Regio: 18 heats, no nominated heats and no tactical substitution. */
+export const REGIO_4TEAM: EventFormat = {
+  id: "regio-4team",
+  teams: 4,
+  startersPerTeam: 4,
+  helmets: "team",
+  heats: plannedHeats(4, REGIO_TABLE),
+  pointsByPosition: [3, 2, 1, 0],
+  tableHeats: 18,
+  tieBreak: "direct-heats",
+  substitutions: {
+    reserveMaxHeats: 5,
+    tactical: null,
+    maxHeatsPerRider: 5,
+    maxHeatsPerRiderWithTactical: 5,
+    tacticalPointsMultiplier: 1,
+  },
+};
+
 export const EVENT_FORMATS: Record<string, EventFormat> = {
   [FOUR_TEAM.id]: FOUR_TEAM,
   [PAIRS_8.id]: PAIRS_8,
+  [REGIO_4TEAM.id]: REGIO_4TEAM,
 };
 
 export function getEventFormat(id: string): EventFormat {

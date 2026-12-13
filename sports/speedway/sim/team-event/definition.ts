@@ -5,6 +5,7 @@ import { TEAM_EVENT_TAGS } from "./ids";
 export const TEAMS_BY_FORMAT: Record<TeamEventFormatId, number> = {
   "four-team": 4,
   "pairs-8": 8,
+  "regio-4team": 4,
 };
 
 /** Checks nation-events.json against the real nations. Throws on start, like the cup does. */

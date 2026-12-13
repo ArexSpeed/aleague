@@ -26,7 +26,10 @@ export function rankEventTeam(
   }
 
   const empty: Tally = { points: 0, places: [0, 0, 0, 0] };
-  const slots = Array.from({ length: Math.min(format.startersPerTeam, squad.length) }, (_, i) => i + 1);
+  const slots = Array.from(
+    { length: Math.min(format.startersPerTeam, squad.length) },
+    (_, i) => i + 1,
+  );
 
   // Everything is counted by rider id: a substitute scores for himself, never for the rider he replaced.
   return slots.sort((a, b) => {
@@ -109,7 +112,24 @@ export function classifyEvent(
     return points;
   };
 
+  /** Splits tied teams by their direct points; a part that is still level is split again on its own heats. */
+  const byDirectHeats = (group: Row[]): Row[] => {
+    const direct = directPoints(group);
+    const sorted = [...group].sort((a, b) => direct.get(b.team)! - direct.get(a.team)!);
+    const levels: Row[][] = [];
+    for (const row of sorted) {
+      const last = levels[levels.length - 1];
+      if (last && direct.get(last[0]!.team) === direct.get(row.team)) last.push(row);
+      else levels.push([row]);
+    }
+    if (levels.length === 1) {
+      return sorted.sort((a, b) => b.places[0] - a.places[0] || a.team - b.team);
+    }
+    return levels.flatMap((level) => (level.length > 1 ? byDirectHeats(level) : level));
+  };
+
   const breakTie = (group: Row[]): Row[] => {
+    if (format.tieBreak === "direct-heats") return byDirectHeats(group);
     if (format.tieBreak === "leaders-heat") {
       return group.sort(
         (a, b) =>
@@ -135,7 +155,7 @@ export function classifyEvent(
 
   const byPoints = [...rows].sort((a, b) => b.points - a.points || a.team - b.team);
   const ordered: Row[] = [];
-  for (let i = 0; i < byPoints.length; ) {
+  for (let i = 0; i < byPoints.length;) {
     let j = i;
     while (j < byPoints.length && byPoints[j]!.points === byPoints[i]!.points) j++;
     const group = byPoints.slice(i, j);

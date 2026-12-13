@@ -3,6 +3,7 @@ import type { RegioFixturesView as RegioData, RegioGroupOption } from "@/sports/
 import { buildTournamentHref, type TournamentParams, type TournamentRound } from "../search-params";
 import { RegioGroupFilter } from "./regio-group-filter";
 import { RegioMatchCard } from "./regio-match-card";
+import { RegioSimBar } from "./regio-sim-bar";
 
 type Props = {
   params: TournamentParams;
@@ -29,6 +30,7 @@ export function RegioFixturesView({ params, data, groupOptions }: Props) {
       </div>
 
       <RegioGroupFilter params={params} options={groupOptions} />
+      <RegioSimBar round={data.activeRound.id} label={data.activeRound.label} group={params.group} />
 
       {data.note ? (
         <p className="mb-3 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-semibold text-fg-muted">

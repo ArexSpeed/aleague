@@ -92,7 +92,11 @@ export function newStoredTeamEvent(input: NewTeamEventInput): StoredTeamEvent {
 }
 
 /** Engine input of a stored match: riders by team and slot, conditions of the host's track. */
-export function eventSetupOf(stored: StoredTeamEvent, fixture: TeamEventFixture): EventSetup {
+export function eventSetupOf(
+  stored: StoredTeamEvent,
+  // Also a club Regio match (sim/regio/setup.ts): there the host and the squads are clubs.
+  fixture: Pick<TeamEventFixture, "id" | "matchFormat" | "host"> & { competitionId: string },
+): EventSetup {
   const format = getEventFormat(fixture.matchFormat);
   if (stored.squads.length !== format.teams) {
     throw new Error(`${fixture.id}: stored squads do not fit ${format.id}`);

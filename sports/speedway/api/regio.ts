@@ -1,10 +1,10 @@
 import regionsJson from "@/sports/speedway/data/season-1/regions.json";
 import { CLUB_BY_REF, REGIO_DEFINITION, REGIO_FIXTURES, REGIO_GROUPS } from "../data/season";
-import { getDeterministicDefaultClubOrder } from "../sim/club-ranking";
-import { regioFinalWinner, resolveRegioFinal } from "../sim/regio/final";
-import type { RegioMatchResult } from "../sim/regio/match-result";
-import { rankRegioGroup, type RegioTableRow } from "../sim/regio/table";
-import type { RegioFixture, RegioGroup } from "../types/regio";
+import { regioFinalWinner } from "../sim/regio/final";
+import { loadRegioResults } from "../sim/regio/load";
+import { classifyRegioMatch, type RegioMatchResult } from "../sim/regio/match-result";
+import { regioGroupState, regioParticipants } from "../sim/regio/state";
+import type { RegioFixture } from "../types/regio";
 
 const REGION_NAME = new Map(regionsJson.map((region) => [region.id, region.name]));
 
@@ -36,6 +36,9 @@ export type RegioClubView = {
   short?: string | undefined;
   color: string;
   icon?: string | undefined;
+  /** Result of a finished match: place 1-4 and heat points. */
+  place?: number | undefined;
+  points?: number | undefined;
 };
 
 export type RegioMatchView = {
@@ -86,37 +89,6 @@ export type RegioTableView = {
 
 const ORDINALS = ["1st", "2nd", "3rd", "4th"];
 
-/**
- * Finished Regio matches with their heats. No source yet: the simulation of four-team matches (task 8)
- * will fill this from the stored matches. Until then every table is at its start and every final is a placeholder.
- */
-async function loadRegioResults(): Promise<RegioMatchResult[]> {
-  return [];
-}
-
-type GroupState = {
-  table: RegioTableRow[];
-  played: number;
-  total: number;
-};
-
-/** Table of one group from its finished group matches. Before any match it follows the club numbers. */
-function groupState(group: RegioGroup, results: readonly RegioMatchResult[]): GroupState {
-  const matches = results.filter(
-    (match) => match.group === group.number && match.round !== REGIO_DEFINITION.final.id,
-  );
-  // Temporary club ranking (Elo comes later): it breaks the last ties once matches are played.
-  const ranking = new Map(getDeterministicDefaultClubOrder().map((id, i) => [id, i]));
-  const table = rankRegioGroup(
-    group.clubIds.map((clubId, i) => ({
-      clubId,
-      order: matches.length === 0 ? i : (ranking.get(clubId) ?? Number.MAX_SAFE_INTEGER),
-    })),
-    matches,
-  );
-  return { table, played: matches.length, total: REGIO_DEFINITION.rounds.length };
-}
-
 function roundOptions(): RegioRoundOption[] {
   return [
     ...REGIO_DEFINITION.rounds.map((round, i) => ({
@@ -153,16 +125,15 @@ export async function getRegioGroupClubIds(group: string): Promise<Set<string> |
 
 /** A final gets its clubs from the group table once the group is finished; before that it stays a placeholder. */
 function withFinalists(fixture: RegioFixture, results: readonly RegioMatchResult[]): RegioFixture {
-  if (fixture.round !== REGIO_DEFINITION.final.id) return fixture;
-  const group = REGIO_GROUPS.find((item) => item.number === fixture.group)!;
-  const { table, played, total } = groupState(group, results);
-  const final = resolveRegioFinal(table, played, total, REGIO_DEFINITION.final.size);
-  if (final.status === "pending") return fixture;
-  const [host = null, g1 = null, g2 = null, g3 = null] = final.participants;
+  const [host = null, g1 = null, g2 = null, g3 = null] = regioParticipants(fixture, results) ?? [];
   return { ...fixture, participants: [host, g1, g2, g3] };
 }
 
-function toMatchView(fixture: RegioFixture, roundLabel: string): RegioMatchView {
+function toMatchView(
+  fixture: RegioFixture,
+  roundLabel: string,
+  result: RegioMatchResult | undefined,
+): RegioMatchView {
   const group = REGIO_GROUPS.find((item) => item.number === fixture.group)!;
 
   const clubs = fixture.participants.map((clubId, position): RegioClubView => {
@@ -188,12 +159,19 @@ function toMatchView(fixture: RegioFixture, roundLabel: string): RegioMatchView 
     };
   });
 
+  // A finished match shows its clubs best first, with their points.
+  const rows = result ? classifyRegioMatch(result) : [];
+  const ranked = rows.flatMap((row) => {
+    const club = clubs.find((item) => item.clubId === row.clubId);
+    return club ? [{ ...club, place: row.place, points: row.points }] : [];
+  });
+
   return {
     id: fixture.id,
     group: fixture.group,
     regionName: REGION_NAME.get(group.regionId) ?? group.regionId,
     roundLabel,
-    clubs,
+    clubs: ranked.length === clubs.length ? ranked : clubs,
   };
 }
 
@@ -214,7 +192,13 @@ export async function getRegioFixturesView(
       fixture.round === activeRound.id && (group === "all" || String(fixture.group) === group),
   )
     .sort((a, b) => a.group - b.group)
-    .map((fixture) => toMatchView(withFinalists(fixture, results), activeRound.label));
+    .map((fixture) =>
+      toMatchView(
+        withFinalists(fixture, results),
+        activeRound.label,
+        results.find((result) => result.fixtureId === fixture.id),
+      ),
+    );
 
   return {
     rounds,
@@ -232,7 +216,7 @@ export async function getRegioTableView(group: string): Promise<RegioTableView> 
   const groups = REGIO_GROUPS.filter(
     (item) => group === "all" || String(item.number) === group,
   ).map((item): RegioGroupTableView => {
-    const { table, played, total } = groupState(item, results);
+    const { table, played, total } = regioGroupState(item, results);
     return {
       group: item.number,
       regionName: REGION_NAME.get(item.regionId) ?? item.regionId,
