@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { competitionsHref } from "@/lib/paths";
 import type { EventMatchView } from "@/sports/speedway/api/team-event-match";
 import { parseRegioFixtureId } from "@/sports/speedway/sim/regio/fixtures";
+import { parseTournamentFixtureId } from "@/sports/speedway/sim/tournament/ids";
 import type { SportId } from "@/sports/types";
 
 /** Back to the Fixtures of the competition (4Teams, Pairs or Regio) this match belongs to. */
@@ -15,7 +16,16 @@ export function BackLink({
   match: Pick<EventMatchView, "id" | "competition" | "category">;
 }) {
   const regio = parseRegioFixtureId(match.id);
-  const href = regio
+  const tournament = parseTournamentFixtureId(match.id);
+  const href = tournament
+    ? competitionsHref({
+        sport,
+        kind: "tournaments",
+        competition: tournament.competition,
+        round: tournament.round,
+        tab: "fixtures",
+      })
+    : regio
     ? competitionsHref({
         sport,
         kind: "tournaments",

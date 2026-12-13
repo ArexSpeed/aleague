@@ -163,7 +163,7 @@ export type EventRiderView = {
 
 export type EventMatchView = {
   id: string;
-  tag: TeamEventTag | "tournaments-regio";
+  tag: TeamEventTag | "tournaments-regio" | "tournaments-fours";
   competition: "fours" | "pairs" | "regio";
   category: "senior" | "junior";
   /** "Nation Fours", "Nation Junior Pairs". */

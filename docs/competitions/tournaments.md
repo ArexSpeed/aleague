@@ -83,7 +83,7 @@ Opis zasad rozgrywek i status implementacji. Konwencje wspólne (identyfikatory,
 | --------- | ---------------------------------------------- | -------------- | --------- |
 | Regio     | dane i terminarz zrobione, widoki do zrobienia | osobne zadanie | nie       |
 | Pairs     | zrobione (Rounds)                              | osobne zadanie | nie       |
-| Fours     | zrobione (Rounds)                              | osobne zadanie | nie       |
+| Fours     | zrobione (Rounds i strona meczu)               | `four-team`    | tak       |
 
 ## Szablon opisu rozgrywek (do kolejnych)
 

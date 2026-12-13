@@ -12,6 +12,8 @@ import type { StoredTeamEvent } from "@/sports/speedway/types/team-event";
 import { regioAdapter } from "../regio/adapter";
 import { parseRegioFixtureId } from "../regio/fixtures";
 import { isSimEnabled } from "../sim-config";
+import { tournamentAdapter } from "../tournament/adapter";
+import { parseTournamentFixtureId } from "../tournament/ids";
 import type { ActionResult, MatchAdapter } from "./adapter";
 import { nationAdapter } from "./nation-adapter";
 import { eventSetupOf } from "./setup";
@@ -35,8 +37,11 @@ const simOff = (): ActionResult | null =>
     ? null
     : { ok: false, error: "Simulation tools are off. Set SIM_TOOLS=true to use them." };
 
-const adapterOf = (fixtureId: string): MatchAdapter =>
-  parseRegioFixtureId(fixtureId) ? regioAdapter(fixtureId) : nationAdapter(fixtureId);
+async function adapterOf(fixtureId: string): Promise<MatchAdapter> {
+  if (parseRegioFixtureId(fixtureId)) return regioAdapter(fixtureId);
+  if (parseTournamentFixtureId(fixtureId)) return tournamentAdapter(fixtureId);
+  return nationAdapter(fixtureId);
+}
 
 /**
  * Runs `change` on the match and saves it. A match that has not started is created here, which also
@@ -50,7 +55,7 @@ async function mutate(
   const off = simTool ? simOff() : null;
   if (off) return off;
   try {
-    const match = adapterOf(fixtureId);
+    const match = await adapterOf(fixtureId);
     const { attempt, stored: existing } = await getStoredTeamEvent(fixtureId);
 
     const stored = existing ?? (await match.create(attempt));
@@ -101,7 +106,7 @@ export async function undoTeamEventHeatAction(fixtureId: string): Promise<Action
     if (!stored || stored.heats.length === 0) {
       return { ok: false, error: "There is no heat to take back" };
     }
-    const blocked = await adapterOf(fixtureId).guard();
+    const blocked = await (await adapterOf(fixtureId)).guard();
     if (blocked) return blocked;
     stored.heats.pop();
     await saveStoredTeamEvent(fixtureId, stored);
@@ -117,7 +122,7 @@ export async function resetTeamEventAction(fixtureId: string): Promise<ActionRes
   const off = simOff();
   if (off) return off;
   try {
-    const blocked = await adapterOf(fixtureId).guard();
+    const blocked = await (await adapterOf(fixtureId)).guard();
     if (blocked) return blocked;
     await removeStoredTeamEvent(fixtureId, true);
     refresh();

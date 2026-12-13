@@ -19,6 +19,8 @@ import {
 import { getRegioGroupClubIds } from "./regio";
 import { loadRegioEvents } from "../sim/regio/load";
 import { computeStatsOfEvents } from "../sim/team-event/stats";
+import { loadTournament } from "../sim/tournament/load";
+import { tournamentRoundView } from "./tournament-rounds";
 
 export type TournamentGroupClubView = {
   slot: number;
@@ -37,6 +39,8 @@ export type TournamentGroupClubView = {
 export type TournamentGroupView = {
   groupNumber: number;
   groupLabel: string;
+  /** Set when the match can be opened (simulated tournaments with known clubs). */
+  matchId?: string;
   clubs: TournamentGroupClubView[];
 };
 
@@ -73,6 +77,9 @@ export async function getTournamentData(
 
   const rounds = def.rounds;
   const activeRound = rounds.find((r) => r.id === roundId) ?? rounds[0]!;
+
+  // A simulated tournament takes its groups from the played matches.
+  if (def.matchFormat) return tournamentRoundView(def, activeRound);
 
   let matches: Record<string, StoredMatch> = {};
   try {
@@ -247,10 +254,13 @@ export async function getTournamentsStatsView(
   group = "all",
 ): Promise<LeagueRiderWithSkills[]> {
   // Regio matches have four clubs and live in their own records.
-  const stats =
+  const events =
     competition === "regio"
-      ? computeStatsOfEvents(await loadRegioEvents())
-      : computeRiderStats(await loadMatches(), isTournamentsFixture(tournamentsTag(competition)));
+      ? await loadRegioEvents()
+      : (await loadTournament(competition))?.events;
+  const stats = events
+    ? computeStatsOfEvents(events)
+    : computeRiderStats(await loadMatches(), isTournamentsFixture(tournamentsTag(competition)));
   // Regio only: riders of the clubs of the chosen group ("all" = no filtering).
   const groupClubs = competition === "regio" ? await getRegioGroupClubIds(group) : null;
   return toRiders(
@@ -262,7 +272,7 @@ export async function getTournamentsStatsView(
   );
 }
 
-/** Squad of one club in the tournaments (only Regio is simulated so far); zeros before the first match. */
+/** Squad of one club with its Regio statistics; zeros before the first match. */
 export async function getTournamentsClubRiders(clubId: string): Promise<LeagueRiderWithSkills[]> {
   const stats = computeStatsOfEvents(await loadRegioEvents());
   return toRiders(
@@ -300,13 +310,17 @@ export async function getTournamentsTableView(
   const def = TOURNAMENT_BY_ID.get(tournamentsTag(competition));
   if (!def) return null;
 
-  const [matches, views] = await Promise.all([
+  const [matches, views, simulated] = await Promise.all([
     loadMatches(),
     Promise.all(def.rounds.map((round) => getTournamentData(competition, round.id))),
+    loadTournament(competition),
   ]);
 
   const ranking = getTemporaryClubRanking({ matches, manualClubOrder: def.manualClubOrder });
-  const order = ranking.status === "resolved" ? ranking.clubs : getDeterministicDefaultClubOrder();
+  const order =
+    simulated?.ranking ??
+    (ranking.status === "resolved" ? ranking.clubs : getDeterministicDefaultClubOrder());
+  const temporary = simulated ? simulated.temporary : ranking.status === "pending";
 
   const sizes = def.rounds.map((round) => round.groupCount * round.groupSize);
   const last = def.rounds.length - 1;
@@ -357,10 +371,7 @@ export async function getTournamentsTableView(
   });
 
   return {
-    blocked:
-      ranking.status === "pending"
-        ? "Order by temporary seeding until the leagues are finished"
-        : null,
+    blocked: temporary ? "Order by temporary seeding until the leagues are finished" : null,
     rows,
   };
 }

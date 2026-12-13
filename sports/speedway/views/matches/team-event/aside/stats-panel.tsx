@@ -65,7 +65,7 @@ export function StatsPanel({ match, params }: { match: EventMatchView; params: E
         <div className="grid grid-cols-[1.5rem_minmax(0,1fr)_2.25rem_2rem_2.5rem] items-center gap-x-2 px-1 pt-2 text-[10px] font-black tracking-wider text-fg-faint uppercase">
           <span />
           <span>Rider</span>
-          <span className="text-center">{match.competition === "regio" ? "Club" : "Nat"}</span>
+          <span className="text-center">{match.tag.startsWith("tournaments-") ? "Club" : "Nat"}</span>
           <span className="text-center" title="Heats ridden">
             Hts
           </span>

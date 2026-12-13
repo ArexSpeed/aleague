@@ -6,6 +6,7 @@ import { getMatch } from "@/sports/speedway/api/match";
 import { parseIndividualFixtureId } from "@/sports/speedway/sim/individual/fixtures";
 import { parseGrandPrixId } from "@/sports/speedway/sim/grand-prix/ids";
 import { parseRegioFixtureId } from "@/sports/speedway/sim/regio/fixtures";
+import { parseTournamentFixtureId } from "@/sports/speedway/sim/tournament/ids";
 import { matchCapabilities } from "@/sports/speedway/sim/match-capabilities";
 import { isSimEnabled } from "@/sports/speedway/sim/sim-config";
 import type { MatchViewProps } from "@/sports/types";
@@ -30,7 +31,11 @@ async function MatchContent({ sport, matchId, basePath, searchParams }: MatchVie
     );
   }
   // A match of more than two teams (Nation Fours and Pairs, club Regio) has its own page too.
-  if (teamEventTagOf(matchId) || parseRegioFixtureId(matchId)) {
+  if (
+    teamEventTagOf(matchId) ||
+    parseRegioFixtureId(matchId) ||
+    parseTournamentFixtureId(matchId)
+  ) {
     return (
       <EventPage sport={sport} matchId={matchId} basePath={basePath} searchParams={searchParams} />
     );

@@ -2,6 +2,7 @@
   {
     "id": "tournaments-fours",
     "competition": "tournaments-fours",
+    "matchFormat": "four-team",
     "name": "Fours",
     "formatType": "multi-team-group-rounds",
     "groupingMethod": "seeded-pots",

@@ -31,6 +31,8 @@ export const tournamentDefSchema = z.object({
   id: z.string(),
   competition: z.enum(["tournaments-fours", "tournaments-pairs"]),
   name: z.string(),
+  /** Event format of the matches; a tournament without it has no simulation yet. */
+  matchFormat: z.enum(["four-team"]).optional(),
   formatType: z.literal("multi-team-group-rounds"),
   groupingMethod: z.literal("seeded-pots"),
   rankingSource: z.literal("league-rank"),

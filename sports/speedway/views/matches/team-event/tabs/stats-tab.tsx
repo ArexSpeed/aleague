@@ -44,7 +44,7 @@ export function StatsTab({ match }: { match: EventMatchView }) {
             <thead>
               <tr className="text-left text-[11px] font-black tracking-wider text-fg-faint uppercase">
                 <th className="w-8 py-1.5">Pos</th>
-                <th className="py-1.5">{match.competition === "regio" ? "Club" : "Nation"}</th>
+                <th className="py-1.5">{match.tag.startsWith("tournaments-") ? "Club" : "Nation"}</th>
                 <th className="w-12 py-1.5 text-right">Pts</th>
                 <th className="w-10 py-1.5 text-right">1st</th>
                 <th className="w-10 py-1.5 text-right">2nd</th>

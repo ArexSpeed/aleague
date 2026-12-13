@@ -9,6 +9,8 @@ import { newStoredTeamEvent, TEAM_EVENT_FIXTURE_BY_ID } from "@/sports/speedway/
 import { getStoredTeamEvent } from "@/sports/speedway/sim/team-event/store";
 import { buildEventMatchView, type EventMatchView } from "@/sports/speedway/sim/team-event/view";
 import { getRegioMatch } from "./regio-match";
+import { parseTournamentFixtureId } from "@/sports/speedway/sim/tournament/ids";
+import { getTournamentMatch } from "./tournament-match";
 
 export type {
   EventHeatView,
@@ -31,6 +33,7 @@ export type {
  */
 export async function getEventMatch(matchId: string): Promise<EventMatchView | null> {
   if (parseRegioFixtureId(matchId)) return getRegioMatch(matchId);
+  if (parseTournamentFixtureId(matchId)) return getTournamentMatch(matchId);
 
   const fixture = TEAM_EVENT_FIXTURE_BY_ID.get(matchId);
   if (!fixture) return null;
