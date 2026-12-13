@@ -4,6 +4,7 @@ import { TEAM_EVENT_TAGS } from "./ids";
 /** Nations in one match of a format. */
 export const TEAMS_BY_FORMAT: Record<TeamEventFormatId, number> = {
   "four-team": 4,
+  "pairs-6": 6,
   "pairs-8": 8,
   "regio-4team": 4,
 };

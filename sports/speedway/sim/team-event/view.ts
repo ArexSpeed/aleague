@@ -3,6 +3,7 @@ import type { Helmet, Surface, Weather } from "@/sports/speedway/engine/v1";
 import { overall, surfaceOf } from "@/sports/speedway/engine/v1";
 import {
   classifyEvent,
+  eventPlaces,
   eventGateChoices,
   eventShirtNumber,
   eventSquadSize,
@@ -163,7 +164,7 @@ export type EventRiderView = {
 
 export type EventMatchView = {
   id: string;
-  tag: TeamEventTag | "tournaments-regio" | "tournaments-fours";
+  tag: TeamEventTag | `tournaments-${"regio" | "fours" | "pairs"}`;
   competition: "fours" | "pairs" | "regio";
   category: "senior" | "junior";
   /** "Nation Fours", "Nation Junior Pairs". */
@@ -200,6 +201,7 @@ export type EventMatchView = {
 const TEAM_LABELS: Record<TeamEventFixture["matchFormat"], readonly string[] | null> = {
   "four-team": ["A", "B", "C", "D"],
   "regio-4team": ["I", "II", "III", "IV"],
+  "pairs-6": ["A", "B", "C", "D", "E", "F"],
   "pairs-8": null,
 };
 
@@ -511,7 +513,11 @@ export function buildMatchView(
   });
 
   const finished = played.length >= format.heats.length;
-  const table = classifyEvent(format, played);
+  // Final places: the extra heats of pairs overrule the table for places 1-4.
+  const { order } = eventPlaces(format, played);
+  const table = classifyEvent(format, played)
+    .map((row) => ({ ...row, position: order.indexOf(row.team) + 1 }))
+    .sort((a, b) => a.position - b.position);
 
   // Results of every rider, from the heats above (a substitute scores for himself).
   const stats = new Map<

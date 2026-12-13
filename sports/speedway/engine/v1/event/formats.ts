@@ -109,9 +109,9 @@ const PAIRS_8_TABLE: readonly ShirtRow[] = [
   [7, 9, 8, 10],
 ];
 
-/** An extra heat of two pairs from the table after heat 28: the higher placed pair on tracks A and C. */
-const extraHeat = (higher: number, lower: number): EventHeatDef => ({
-  rankAfter: 28,
+/** An extra heat of two pairs from the table after `rankAfter` heats: the higher placed pair on tracks A and C. */
+const extraHeat = (higher: number, lower: number, rankAfter: number): EventHeatDef => ({
+  rankAfter,
   gates: [
     { place: higher, slot: 1 },
     { place: lower, slot: 1 },
@@ -126,7 +126,7 @@ export const PAIRS_8: EventFormat = {
   teams: 8,
   startersPerTeam: 2,
   helmets: "gate",
-  heats: [...plannedHeats(2, PAIRS_8_TABLE), extraHeat(3, 4), extraHeat(1, 2)],
+  heats: [...plannedHeats(2, PAIRS_8_TABLE), extraHeat(3, 4, PAIRS_8_TABLE.length), extraHeat(1, 2, PAIRS_8_TABLE.length)],
   pointsByPosition: [4, 3, 2, 0],
   tableHeats: 28,
   tieBreak: "direct-meetings",
@@ -184,7 +184,54 @@ export const REGIO_4TEAM: EventFormat = {
   },
 };
 
+/**
+ * docs/match-format/pairs-6.md, heats 1-15. Six pairs A-F (index 0-5) with 2 starters each:
+ * shirts 1-2 = A, 3-4 = B and so on, reserves 13-18. Shirt numbers per gate as in the document.
+ */
+const PAIRS_6_TABLE: readonly ShirtRow[] = [
+  [1, 3, 2, 4],
+  [5, 7, 6, 8],
+  [11, 9, 12, 10],
+  [5, 1, 6, 2],
+  [9, 3, 10, 4],
+  [11, 7, 12, 8],
+  [1, 7, 2, 8],
+  [9, 5, 10, 6],
+  [11, 3, 12, 4],
+  [5, 11, 6, 12],
+  [1, 9, 2, 10],
+  [7, 3, 8, 4],
+  [7, 9, 8, 10],
+  [5, 3, 6, 4],
+  [11, 1, 12, 2],
+];
+
+/** Six pairs, 15 heats (every pair meets every other once) and two extra heats: for 3rd and for 1st place. */
+export const PAIRS_6: EventFormat = {
+  id: "pairs-6",
+  teams: 6,
+  startersPerTeam: 2,
+  helmets: "gate",
+  heats: [
+    ...plannedHeats(2, PAIRS_6_TABLE),
+    extraHeat(3, 4, PAIRS_6_TABLE.length),
+    extraHeat(1, 2, PAIRS_6_TABLE.length),
+  ],
+  pointsByPosition: [4, 3, 2, 0],
+  tableHeats: 15,
+  tieBreak: "direct-meetings",
+  substitutions: {
+    reserveMaxHeats: 5,
+    tactical: null,
+    // 5 table heats and an extra heat.
+    maxHeatsPerRider: 6,
+    maxHeatsPerRiderWithTactical: 6,
+    tacticalPointsMultiplier: 1,
+  },
+};
+
 export const EVENT_FORMATS: Record<string, EventFormat> = {
+  [PAIRS_6.id]: PAIRS_6,
   [FOUR_TEAM.id]: FOUR_TEAM,
   [PAIRS_8.id]: PAIRS_8,
   [REGIO_4TEAM.id]: REGIO_4TEAM,

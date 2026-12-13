@@ -20,7 +20,7 @@ const STATUS_LABEL = {
 
 /** Info tab: which match it is, its conditions and the teams (in the table order once heats are ridden). */
 export function InfoTab({ match, params }: { match: EventMatchView; params: EventParams }) {
-  const unit = match.matchFormat !== "pairs-8" ? "Team" : "Pair";
+  const unit = match.matchFormat.startsWith("pairs") ? "Pair" : "Team";
   const started = match.heatsPlayed > 0;
   const standingOf = new Map(match.standings.map((row) => [row.team, row]));
   const teams = [...(match.teams ?? [])].sort(
@@ -72,7 +72,7 @@ export function InfoTab({ match, params }: { match: EventMatchView; params: Even
                 <span className="w-5 text-center text-xs font-black text-fg-muted">
                   {started ? standingOf.get(team.index)!.position : i + 1}
                 </span>
-                {match.matchFormat !== "pairs-8" ? (
+                {!match.matchFormat.startsWith("pairs") ? (
                   <HelmetBadge
                     helmet={FOURS_HELMETS[team.index]!}
                     number={team.label}

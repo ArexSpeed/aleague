@@ -54,6 +54,7 @@
   {
     "id": "tournaments-pairs",
     "competition": "tournaments-pairs",
+    "matchFormat": "pairs-6",
     "name": "Pairs",
     "formatType": "multi-team-group-rounds",
     "groupingMethod": "seeded-pots",

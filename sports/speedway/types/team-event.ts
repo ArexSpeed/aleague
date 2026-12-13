@@ -3,7 +3,7 @@ import { z } from "zod";
 import { TEAM_EVENT_TAGS } from "../sim/team-event/ids";
 import { helmetSchema } from "./match";
 
-export const teamEventFormatSchema = z.enum(["four-team", "pairs-8", "regio-4team"]);
+export const teamEventFormatSchema = z.enum(["four-team", "pairs-6", "pairs-8", "regio-4team"]);
 
 /** A place in an earlier stage of the same competition. */
 export const qualifierSchema = z.object({

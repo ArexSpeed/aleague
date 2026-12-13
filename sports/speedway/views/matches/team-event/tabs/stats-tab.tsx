@@ -26,7 +26,7 @@ export function StatsTab({ match }: { match: EventMatchView }) {
         rides: 0,
         places: [0, 0, 0] as [number, number, number],
       }));
-  const unit = match.matchFormat !== "pairs-8" ? "Team" : "Pair";
+  const unit = match.matchFormat.startsWith("pairs") ? "Pair" : "Team";
 
   return (
     <div className="space-y-3 pt-3 pb-3">

@@ -14,6 +14,7 @@ export async function getTournamentsAside(params: TournamentParams): Promise<Tou
       <TeamPanel
         clubId={clubId}
         source={params.source}
+        competition={params.competition}
         panel={params.panel}
         venue="all"
         hrefFor={(patch) => buildTournamentHref(params, patch)}

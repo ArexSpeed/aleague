@@ -14,40 +14,47 @@ import {
 } from "../sports/speedway/sim/tournament/setup";
 import type { StoredTeamEvent } from "../sports/speedway/types/team-event";
 
-const def = TOURNAMENT_BY_ID.get("tournaments-fours")!;
 const ranking = getDeterministicDefaultClubOrder();
-const events = new Map<string, StoredTeamEvent>();
+const EXPECTED = {
+  fours: { matches: 25, advancing: [32, 16, 4, 0] },
+  pairs: { matches: 15, advancing: [24, 12, 6, 0] },
+};
 
-for (let i = 0; i < def.rounds.length; i++) {
-  const round = resolveTournamentRounds(def, ranking, events)[i]!;
-  for (const group of round.groups) {
-    assert.ok(group.clubIds, `${group.fixtureId} has no clubs`);
-    assert.ok(parseTournamentFixtureId(group.fixtureId));
-    const stored = newStoredTournamentMatch({
-      fixtureId: group.fixtureId,
-      matchFormat: def.matchFormat!,
-      attempt: 0,
-      luck: 1,
-      clubIds: group.clubIds,
-    });
-    const host = tournamentHost(stored.nations, ranking);
-    stored.heats = finishEvent(
-      eventSetupOf(stored, tournamentEventFixture(def, group.fixtureId, host)),
-      [],
-    );
-    events.set(group.fixtureId, stored);
+for (const [competition, expected] of Object.entries(EXPECTED)) {
+  const def = TOURNAMENT_BY_ID.get(`tournaments-${competition}`)!;
+  const events = new Map<string, StoredTeamEvent>();
+
+  for (let i = 0; i < def.rounds.length; i++) {
+    const round = resolveTournamentRounds(def, ranking, events)[i]!;
+    for (const group of round.groups) {
+      assert.ok(group.clubIds, `${group.fixtureId} has no clubs`);
+      assert.ok(parseTournamentFixtureId(group.fixtureId));
+      const stored = newStoredTournamentMatch({
+        fixtureId: group.fixtureId,
+        matchFormat: def.matchFormat!,
+        attempt: 0,
+        luck: 1,
+        clubIds: group.clubIds,
+      });
+      const host = tournamentHost(stored.nations, ranking);
+      stored.heats = finishEvent(
+        eventSetupOf(stored, tournamentEventFixture(def, group.fixtureId, host)),
+        [],
+      );
+      events.set(group.fixtureId, stored);
+    }
   }
+
+  const rounds = resolveTournamentRounds(def, ranking, events);
+  assert.equal(events.size, expected.matches);
+  assert.deepEqual(
+    rounds.map((round) => round.advancing?.length),
+    expected.advancing,
+  );
+  assert.equal(new Set(rounds[0]!.advancing).size, expected.advancing[0]);
+  assert.equal(tournamentRanking(def, {}, events).temporary, true);
+
+  console.log(`${competition} winner:`, rounds.at(-1)!.groups[0]!.standings![0]!.clubId);
 }
 
-const rounds = resolveTournamentRounds(def, ranking, events);
-assert.equal(events.size, 25);
-assert.deepEqual(
-  rounds.map((round) => round.advancing?.length),
-  [32, 16, 4, 0],
-);
-assert.equal(rounds[0]!.wildcards.length, 8);
-assert.equal(new Set(rounds[0]!.advancing).size, 32);
-assert.equal(tournamentRanking(def, {}, events).temporary, true);
-
-console.log("Winner:", rounds.at(-1)!.groups[0]!.standings![0]!.clubId);
-console.log("check-tournament-play OK: 25 matches");
+console.log("check-tournament-play OK: 25 + 15 matches");

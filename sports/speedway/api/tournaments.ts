@@ -235,7 +235,7 @@ async function loadMatches(): Promise<Record<string, StoredMatch>> {
   }
 }
 
-function toRiders(
+export function toRiders(
   raws: typeof RIDERS,
   stats: ReturnType<typeof computeRiderStats>,
 ): LeagueRiderWithSkills[] {
@@ -268,15 +268,6 @@ export async function getTournamentsStatsView(
       (rider) =>
         stats.has(rider.id) && (!groupClubs || groupClubs.has(CLUB_BY_REF.get(rider.clubId)!.id)),
     ),
-    stats,
-  );
-}
-
-/** Squad of one club with its Regio statistics; zeros before the first match. */
-export async function getTournamentsClubRiders(clubId: string): Promise<LeagueRiderWithSkills[]> {
-  const stats = computeStatsOfEvents(await loadRegioEvents());
-  return toRiders(
-    RIDERS.filter((rider) => CLUB_BY_REF.get(rider.clubId)?.id === clubId),
     stats,
   );
 }

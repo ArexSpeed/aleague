@@ -74,7 +74,7 @@ Tor A jest wewnętrzny, tor D zewnętrzny. W każdym biegu jadą obie pary po 2 
 ## Status implementacji
 | Element | Stan |
 |---|---|
-| Format jako dane (6 par, punktacja miejsc) | do zrobienia |
-| Biegi 1-15, składy 2 plus rezerwowy | do zrobienia |
-| Biegi dodatkowe 16-17 i klasyfikacja końcowa | do zrobienia |
-| Zmiany zawodników | do zrobienia |
+| Format jako dane (6 par, punktacja miejsc) | gotowe |
+| Biegi 1-15, składy 2 plus rezerwowy | gotowe |
+| Biegi dodatkowe 16-17 i klasyfikacja końcowa | gotowe |
+| Zmiany zawodników | gotowe |

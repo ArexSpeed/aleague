@@ -49,6 +49,7 @@ export async function tournamentAdapter(fixtureId: string): Promise<MatchAdapter
         team,
         slot,
         riderId,
+        starters: getEventFormat(state.matchFormat).startersPerTeam,
         rules: { minJuniorsAmongRiders: 0, reserveMustBeJunior: false },
       }),
   };

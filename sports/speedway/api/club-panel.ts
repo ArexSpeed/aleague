@@ -7,8 +7,7 @@ import type { LeagueRider, LeagueRiderWithSkills } from "@/sports/speedway/types
 import { getCupStatsView, getCupTeamDetail, getCupTeamStats } from "./cup";
 import { getTeamFixtures } from "./fixtures";
 import { getLeagueTeam, getTeamRiders } from "./league";
-import { getTournamentsClubRiders } from "./tournaments";
-import { getRegioClubPanel } from "./regio-match";
+import { getTournamentsClubPanel, getTournamentsClubRiders } from "./tournament-club";
 import type { NationEventPanel } from "@/sports/speedway/sim/team-event/stats";
 
 /** One match of the club in the aside Games tab. */
@@ -47,6 +46,7 @@ export type ClubPanelPart = "riders" | "games";
 
 type SourceData = Pick<ClubPanelData, "place" | "stats" | "riders" | "games" | "event">;
 type Parts = ReadonlySet<ClubPanelPart>;
+type Loader = (clubId: string, parts: Parts, competition?: string) => Promise<SourceData>;
 
 const matchHref = (id: string) => sportPath("speedway", `matches/${id}`);
 
@@ -110,17 +110,23 @@ async function loadCup(clubId: string, parts: Parts): Promise<SourceData> {
   };
 }
 
-/** Tournaments: only Regio is simulated, so place, stats and games come from its matches. */
-async function loadTournaments(clubId: string, parts: Parts): Promise<SourceData> {
+/** Tournaments: the chosen one (regio, fours, pairs), or all of them together. */
+async function loadTournaments(
+  clubId: string,
+  parts: Parts,
+  competition?: string,
+): Promise<SourceData> {
   const [event, riders] = await Promise.all([
-    getRegioClubPanel(clubId),
-    parts.has("riders") ? getTournamentsClubRiders(clubId) : Promise.resolve([] as LeagueRider[]),
+    getTournamentsClubPanel(clubId, competition),
+    parts.has("riders")
+      ? getTournamentsClubRiders(clubId, competition)
+      : Promise.resolve([] as LeagueRider[]),
   ]);
   return { place: event.stats.place, stats: emptyTeamStats(), riders, games: [], event };
 }
 
 /** A new source must be added here too: the record is exhaustive over `ClubStatsSource`. */
-const LOADERS: Record<ClubStatsSource, (clubId: string, parts: Parts) => Promise<SourceData>> = {
+const LOADERS: Record<ClubStatsSource, Loader> = {
   league: loadLeague,
   cup: loadCup,
   tournaments: loadTournaments,
@@ -131,11 +137,13 @@ export async function getClubPanelData(
   clubRef: string,
   source: ClubStatsSource,
   parts: readonly ClubPanelPart[] = [],
+  /** Tournament of the page; other sources ignore it. */
+  competition?: string,
 ): Promise<ClubPanelData | null> {
   const club = CLUB_BY_REF.get(clubRef);
   if (!club) return null;
 
-  const data = await LOADERS[source](club.id, new Set(parts));
+  const data = await LOADERS[source](club.id, new Set(parts), competition);
   return {
     source,
     team: {

@@ -1,4 +1,4 @@
-import { classifyEvent, getEventFormat } from "../../engine/v1/event";
+import { classifyEvent, eventPlaces, getEventFormat } from "../../engine/v1/event";
 import type { StoredTeamEvent } from "../../types/team-event";
 import type { TournamentDef, TournamentRoundDef } from "../../types/tournaments";
 import { drawGroups, resolveNextRound } from "../tournaments";
@@ -50,13 +50,13 @@ export function matchStandings(
 ): TournamentStanding[] | null {
   const format = getEventFormat(matchFormat);
   if (stored.heats.length < format.heats.length) return null;
-  return classifyEvent(format, stored.heats)
-    .map((row) => ({
-      clubId: stored.nations[row.team]!,
-      position: row.position,
-      points: row.points,
-    }))
-    .sort((a, b) => a.position - b.position);
+  const table = classifyEvent(format, stored.heats);
+  // Pairs: the extra heats decide places 1-4, the points are those of the table.
+  return eventPlaces(format, stored.heats).order.map((team, i) => ({
+    clubId: stored.nations[team]!,
+    position: i + 1,
+    points: table.find((row) => row.team === team)!.points,
+  }));
 }
 
 export function resolveTournamentRounds(

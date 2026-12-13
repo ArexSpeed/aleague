@@ -17,12 +17,13 @@ export function tournamentViewContext(
   const hostId = group.clubIds ? tournamentHost(group.clubIds, ranking) : null;
   const host = hostId ? CLUB_BY_REF.get(hostId) : undefined;
   const isFinal = round.groupCount === 1;
+  const competition = def.competition === "tournaments-pairs" ? "pairs" : "fours";
 
   return {
     fixture: tournamentEventFixture(def, group.fixtureId, hostId ?? ""),
     head: {
-      tag: "tournaments-fours",
-      competition: "fours",
+      tag: `tournaments-${competition}`,
+      competition,
       category: "senior",
       title: isFinal ? def.name : `${def.name} · Group ${group.number}`,
       label: round.label,

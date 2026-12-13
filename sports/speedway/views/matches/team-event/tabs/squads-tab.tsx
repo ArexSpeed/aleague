@@ -19,7 +19,7 @@ export function SquadsTab({ match, params }: { match: EventMatchView; params: Ev
   }
 
   const editable = match.heatsPlayed === 0;
-  const unit = match.matchFormat !== "pairs-8" ? "Team" : "Pair";
+  const unit = match.matchFormat.startsWith("pairs") ? "Pair" : "Team";
 
   if (!editable) {
     const standingOf = new Map(match.standings.map((row) => [row.team, row]));

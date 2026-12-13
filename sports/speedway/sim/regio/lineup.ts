@@ -49,15 +49,17 @@ export function changeRegioRider(input: {
   slot: number;
   riderId: string;
   rules: RegioLineupRules;
+  /** Riders before the reserve (club Pairs have 2). */
+  starters?: number;
 }): ChangeRiderResult {
-  const { stored, team, slot, riderId, rules } = input;
+  const { stored, team, slot, riderId, rules, starters = STARTERS } = input;
   if (stored.heats.length > 0) {
     return { ok: false, error: "The match has started, the squads are locked" };
   }
   const squad = stored.squads[team];
   if (!squad) return { ok: false, error: "Unknown team" };
-  if (!Number.isInteger(slot) || slot < 1 || slot > STARTERS + 1) {
-    return { ok: false, error: `A squad has seats 1-${STARTERS + 1}` };
+  if (!Number.isInteger(slot) || slot < 1 || slot > starters + 1) {
+    return { ok: false, error: `A squad has seats 1-${starters + 1}` };
   }
   const roster = new Map(clubRiders(stored.nations[team]!).map((r) => [r.id, r]));
   if (!roster.has(riderId)) return { ok: false, error: "Rider is not from this club" };
@@ -68,10 +70,10 @@ export function changeRegioRider(input: {
   else next[slot - 1] = riderId;
 
   const isJunior = (id: string) => (roster.get(id)?.age ?? 99) <= JUNIOR_MAX_AGE;
-  if (rules.reserveMustBeJunior && !isJunior(next[STARTERS]!)) {
+  if (rules.reserveMustBeJunior && !isJunior(next[starters]!)) {
     return { ok: false, error: `The reserve must be a junior (${JUNIOR_MAX_AGE} or younger)` };
   }
-  if (next.slice(0, STARTERS).filter(isJunior).length < rules.minJuniorsAmongRiders) {
+  if (next.slice(0, starters).filter(isJunior).length < rules.minJuniorsAmongRiders) {
     return {
       ok: false,
       error: `Riders 1-4 need at least ${rules.minJuniorsAmongRiders} junior`,

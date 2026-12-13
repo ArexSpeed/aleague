@@ -19,6 +19,8 @@ type TeamPanelProps = {
   clubId: string;
   /** Competition whose matches are counted in every tab. */
   source: ClubStatsSource;
+  /** Tournaments page: regio, fours or pairs. */
+  competition?: string;
   panel: PanelTab;
   venue: Venue;
   /** Link to the current page with another tab or source; the page keeps the rest of its params. */
@@ -26,8 +28,15 @@ type TeamPanelProps = {
 };
 
 /** Club panel (?team=...) in the league, the cup and the tournaments. Nations use TeamPanelView directly. */
-export async function TeamPanel({ clubId, source, panel, venue, hrefFor }: TeamPanelProps) {
-  const data = await getClubPanelData(clubId, source, panelParts(panel));
+export async function TeamPanel({
+  clubId,
+  source,
+  competition,
+  panel,
+  venue,
+  hrefFor,
+}: TeamPanelProps) {
+  const data = await getClubPanelData(clubId, source, panelParts(panel), competition);
   if (!data) return null;
 
   return (

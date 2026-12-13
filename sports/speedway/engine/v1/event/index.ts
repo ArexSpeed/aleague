@@ -11,7 +11,7 @@ export {
   eventSquadSize,
 } from "./format";
 export type { EventFormat, EventGate, EventHeatDef, EventSubstitutionRules } from "./format";
-export { EVENT_FORMATS, FOUR_TEAM, PAIRS_8, REGIO_4TEAM, getEventFormat } from "./formats";
+export { EVENT_FORMATS, FOUR_TEAM, PAIRS_6, PAIRS_8, REGIO_4TEAM, getEventFormat } from "./formats";
 export {
   eventRiderOf,
   eventStarts,
