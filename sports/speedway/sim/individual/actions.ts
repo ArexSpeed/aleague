@@ -2,7 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
-import { ensureCycle, resetCycleRiders, saveCycleRiders } from "@/sports/speedway/api/individual";
+import {
+  ensureCycle,
+  ensureCycles,
+  resetCycleRiders,
+  saveCycleRiders,
+} from "@/sports/speedway/api/individual";
 import { INDIVIDUAL_DEFINITION as DEFINITION, NATIONS } from "@/sports/speedway/data/season";
 import {
   individualDivisionSchema,
@@ -10,7 +15,7 @@ import {
   type StoredTournament,
 } from "@/sports/speedway/types/individual";
 import { RIDER_BY_ID, toEngineRider } from "../match-setup";
-import { getRow, removeMatch, saveRecord } from "../results-store";
+import { getRow, getRows, removeMatch, saveRecord, saveRecords } from "../results-store";
 import { isSimEnabled, simLuck } from "../sim-config";
 import { tournamentsOf } from "./definition";
 import { individualFixtureId, parseIndividualFixtureId } from "./fixtures";
@@ -81,13 +86,17 @@ function parseTournament(fixtureId: string) {
   return parsed;
 }
 
+function parseStored(data: unknown): StoredTournament {
+  const parsed = storedTournamentSchema.safeParse(data);
+  if (!parsed.success) throw new Error("The stored tournament is damaged, reset it");
+  return parsed.data;
+}
+
 /** The stored tournament (null = not started) and the reset counter of its row. */
 async function readStored(fixtureId: string) {
   const row = await getRow(fixtureId);
   if (!row.data) return { attempt: row.attempt, stored: null };
-  const parsed = storedTournamentSchema.safeParse(row.data);
-  if (!parsed.success) throw new Error("The stored tournament is damaged, reset it");
-  return { attempt: row.attempt, stored: parsed.data };
+  return { attempt: row.attempt, stored: parseStored(row.data) };
 }
 
 function riderOf(riderId: string) {
@@ -158,31 +167,60 @@ export async function simulateIndividualTournamentAction(fixtureId: string): Pro
   });
 }
 
-/** Simulate round: tournament `round` of every nation's cycle in the division. */
+/**
+ * Simulate round: tournament `round` of every nation's cycle in the division.
+ * Everything is read and written in batches, not tournament by tournament.
+ */
 export async function simulateIndividualRoundAction(
   division: string,
   round: number,
 ): Promise<ActionResult> {
   const off = simOff();
   if (off) return off;
-  const parsed = individualDivisionSchema.safeParse(division);
-  if (!parsed.success) return { ok: false, error: `Unknown division ${division}` };
+  try {
+    const parsed = individualDivisionSchema.safeParse(division);
+    if (!parsed.success) return { ok: false, error: `Unknown division ${division}` };
 
-  const results = await Promise.all(
-    NATIONS.map((nation) =>
-      simulateIndividualTournamentAction(
-        individualFixtureId(DEFINITION.id, nation.code.toLowerCase(), parsed.data, round),
-      ),
-    ),
-  );
-  // A nation that has already ridden this round is fine, anything else is reported.
-  const failed = results.find(
-    (result) => !result.ok && result.error !== "The tournament is finished",
-  );
-  if (failed) return failed;
-  return results.some((result) => result.ok)
-    ? { ok: true }
-    : { ok: false, error: `Round ${round} is already finished` };
+    const fixtures = NATIONS.map((nation) => {
+      const country = nation.code.toLowerCase();
+      const id = individualFixtureId(DEFINITION.id, country, parsed.data, round);
+      parseTournament(id);
+      return { country, id };
+    });
+    const rows = await getRows(fixtures.map((fixture) => fixture.id));
+    const open = fixtures.flatMap((fixture) => {
+      const row = rows.get(fixture.id);
+      const stored = row?.data ? parseStored(row.data) : null;
+      if (stored && nextHeatNumber(stored) === null) return [];
+      return [{ ...fixture, stored, attempt: row?.attempt ?? 0 }];
+    });
+    if (!open.length) return { ok: false, error: `Round ${round} is already finished` };
+
+    const cycles = await ensureCycles(
+      open.filter((fixture) => !fixture.stored).map((fixture) => fixture.country),
+      parsed.data,
+    );
+    const records = open.map(({ country, id, stored: existing, attempt }) => {
+      const stored =
+        existing ??
+        newStoredTournament({
+          def: DEFINITION,
+          country,
+          division: parsed.data,
+          tournament: round,
+          riderIds: cycles.get(country)!.riderIds,
+          attempt,
+          luck: simLuck(),
+        });
+      stored.heats = finishIndividualTournament(stored, DEFINITION, riderOf);
+      return { id, data: withResult(stored, DEFINITION) };
+    });
+    await saveRecords(records);
+    refresh();
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
 }
 
 /** Takes back the last heat. The first heat taken back empties the row, so the riders can be edited again. */

@@ -22,11 +22,13 @@ import {
 import { newStoredTournament } from "@/sports/speedway/sim/individual/start";
 import { tournamentResult } from "@/sports/speedway/sim/individual/result";
 import {
+  getRow,
+  getRows,
   readMatches,
   readRecordsByPrefix,
   removeMatch,
   saveRecord,
-  getRow,
+  saveRecords,
 } from "@/sports/speedway/sim/results-store";
 import { simLuck } from "@/sports/speedway/sim/sim-config";
 import { computeRiderStats } from "@/sports/speedway/sim/stats";
@@ -116,12 +118,17 @@ async function seasonAverages() {
   return new Map([...stats].map(([id, s]) => [id, { heats: s.heats, avgHeat: s.avgHeat }]));
 }
 
-async function pick(country: string, division: IndividualDivision, override?: readonly string[]) {
+async function pick(
+  country: string,
+  division: IndividualDivision,
+  override?: readonly string[],
+  stats?: Awaited<ReturnType<typeof seasonAverages>>,
+) {
   return selectRiders({
     riders: RIDERS,
     country,
     division,
-    stats: await seasonAverages(),
+    stats: stats ?? (await seasonAverages()),
     selection: DEFINITION.selection,
     count: DEFINITION.ridersPerTournament,
     override: override ?? DEFINITION.override[`${country.toLowerCase()}-${division}`],
@@ -171,6 +178,38 @@ export async function ensureCycle(
   };
   await saveRecord(cycleRecordId(DEFINITION.id, country, division), created);
   return created;
+}
+
+/**
+ * `ensureCycle` for many nations at once (Simulate round): one read of the cycle records,
+ * one read of the season and one write, however many cycles are missing.
+ */
+export async function ensureCycles(
+  countries: string[],
+  division: IndividualDivision,
+): Promise<Map<string, CycleRecord>> {
+  const idOf = (country: string) => cycleRecordId(DEFINITION.id, country, division);
+  const rows = await getRows(countries.map(idOf));
+  const cycles = new Map<string, CycleRecord>();
+  const missing: string[] = [];
+  for (const country of countries) {
+    const data = rows.get(idOf(country))?.data;
+    if (data) cycles.set(country, cycleRecordSchema.parse(data));
+    else missing.push(country);
+  }
+  if (!missing.length) return cycles;
+
+  const stats = await seasonAverages();
+  for (const country of missing) {
+    const override = DEFINITION.override[`${country}-${division}`];
+    cycles.set(country, {
+      riderIds: await pick(country, division, override, stats),
+      selectedAt: new Date().toISOString(),
+      manual: false,
+    });
+  }
+  await saveRecords(missing.map((country) => ({ id: idOf(country), data: cycles.get(country)! })));
+  return cycles;
 }
 
 /** Hand-picked riders. Allowed only until the first heat; returns the problems, empty = saved. */
