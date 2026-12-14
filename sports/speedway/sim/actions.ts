@@ -6,6 +6,7 @@ import {
   SEASON_FIXTURES,
   LEAGUE_FINAL_FIXTURES,
   NATION_GAMES_FIXTURES,
+  SUPERCUP_FIXTURES,
   CUP_FIXTURES,
 } from "@/sports/speedway/data/season";
 import { finishMatch, MATCH_HEATS, playNextHeat, setNextHeat } from "@/sports/speedway/engine/v1";
@@ -40,6 +41,7 @@ import {
   readMatchesByPrefix,
   type StoredMatch,
 } from "./results-store";
+import { getSuperCupRuntime } from "./supercup/runtime";
 import { isSimEnabled } from "./sim-config";
 import { isFinished } from "./stats";
 import {
@@ -389,6 +391,31 @@ export async function simulateCupRoundAction(roundId: string): Promise<ActionRes
     const row = rows.get(fixture.id);
     const match =
       row?.data ?? newStoredMatch(fixture.id, row?.attempt ?? 0, participants.get(fixture.id)!);
+    if (match.heats.length >= MATCH_HEATS) continue;
+    match.heats = finishMatch(setupOf(match), match.heats);
+    changed.push(match);
+  }
+  await saveMatches(changed);
+  refresh();
+  return { ok: true };
+}
+
+/** Simulate SuperCup round: every match of the round whose pair is known (both legs). */
+export async function simulateSuperCupRoundAction(roundId: string): Promise<ActionResult> {
+  guard();
+  const { bracket } = await getSuperCupRuntime();
+  const fixtures = SUPERCUP_FIXTURES.filter(
+    (f) => f.stage === roundId && bracket.participants.has(f.id),
+  );
+  if (fixtures.length === 0) return { ok: false, error: "Nothing to simulate: pairs are not known" };
+
+  const rows = await getRows(fixtures.map((f) => f.id));
+  const changed: StoredMatch[] = [];
+  for (const fixture of fixtures) {
+    const row = rows.get(fixture.id);
+    const match =
+      row?.data ??
+      newStoredMatch(fixture.id, row?.attempt ?? 0, bracket.participants.get(fixture.id)!);
     if (match.heats.length >= MATCH_HEATS) continue;
     match.heats = finishMatch(setupOf(match), match.heats);
     changed.push(match);

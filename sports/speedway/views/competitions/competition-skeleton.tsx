@@ -14,6 +14,7 @@ export async function CompetitionSkeleton({
   searchParams,
   children,
   aside,
+  tabLabels,
 }: {
   sport: "speedway";
   kind: CompetitionKind;
@@ -21,6 +22,8 @@ export async function CompetitionSkeleton({
   children?: ReactNode;
   /** Optional detail pane (e.g. the cup's club panel). Without it the detail stays empty. */
   aside?: { detail: ReactNode; open: boolean; closeHref: string };
+  /** Other names of tabs by id (SuperCup: table -> "Field"). */
+  tabLabels?: Partial<Record<string, string>> | undefined;
 }) {
   const raw = await searchParams;
   const config = getCompetitionKind(kind);
@@ -72,7 +75,7 @@ export async function CompetitionSkeleton({
           active={tab}
           tabs={config.tabs.map((item) => ({
             id: item.id,
-            label: item.label,
+            label: tabLabels?.[item.id] ?? item.label,
             href: competitionsHref({ sport, kind, competition, country, category, division, tab: item.id }),
           }))}
         />

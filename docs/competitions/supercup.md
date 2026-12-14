@@ -40,32 +40,36 @@ Tylko mistrzowie z danego sezonu:
 
 ## Format rozgrywek
 
-- Do ustalenia: liczba rund (propozycja jak w Cup: 1/8, 1/4, 1/2, Final), mecz czy dwumecz, losowanie (otwarte czy rozstawione według źródła lub rankingu), gospodarz.
+Przyjęto (do potwierdzenia), wszystko jako dane w `sports/speedway/data/season-1/supercup.json`:
+
+- Puchar od 1/8: `r1` 1/8, `r2` 1/4, `r3` 1/2, `r4` Final. Bez meczu o 3. miejsce.
+- Jeden mecz (`legs: 1`); `legs: 2` włącza dwumecz (suma punktów).
+- Rozstawienie 1-16, 8-9, ... według tymczasowego rankingu (pozycja w lidze). Wyższy rozstawiony jest gospodarzem (w dwumeczu gospodarzem rewanżu) i awansuje przy remisie, do czasu biegu dodatkowego.
+- `testField`: 16 id klubów zastępuje kwalifikację (tylko do testów, w sezonie puste).
 
 ## Id meczów
 
-Do ustalenia razem z formatem, według konwencji `cup-supercup-<round>-<pair>-<leg>`.
+`cup-supercup-<round>-<pair>-<leg>`, np. `cup-supercup-r1-1-1`.
 
 ## Widok w UI
 
-- `kind=cup&competition=supercup`, tab Field: lista 16 miejsc (klub lub "TBD" z nazwą źródła), powody kwalifikacji, oznaczenie miejsc uzupełnionych z rezerwy oraz komunikat, na jakie źródła jeszcze czekamy.
+- `kind=cup&competition=supercup`, taby Field, Fixtures (drabinka i Simulate), Stats, History (pusty).
+- Mecz: zwykły widok meczu klubowego (Info, Squads, Heats; Stats jak w lidze jeszcze "coming soon").
+- Tab Field: lista 16 miejsc (klub lub "TBD" z nazwą źródła), powody kwalifikacji, oznaczenie miejsc uzupełnionych z rezerwy oraz komunikat, na jakie źródła jeszcze czekamy.
 
 ## Do ustalenia
 
-- Format rozgrywek (rundy, mecz lub dwumecz, losowanie, gospodarz).
-- Kolejność medalistów Gold w rezerwie (przyjęto: srebrni East i West, potem brązowi East i West).
-- Kolejność przegranych półfinalistów Cup na miejscach 3 i 4.
+- Potwierdzenie formatu z sekcji "Format rozgrywek".
 - Ranking klubów (model, aktualizacja).
-- Definicja mistrza w ligach z fazą finałową (grupa mistrzowska lub awansowa).
-- Wygrani Regio, Pairs i 4Teams: definicje tych rozgrywek (osobne dokumenty).
+- Obrońca trofeum od drugiego sezonu (`defender` w `supercup.json`).
 
 ## Status implementacji
 
-| Element                                 | Stan            |
-| --------------------------------------- | --------------- |
-| Lista uczestników (logika kwalifikacji) | do zrobienia    |
-| Terminarz i mecze                       | czeka na format |
-| Ranking klubów                          | osobne zadanie  |
+| Element                                 | Stan                        |
+| --------------------------------------- | --------------------------- |
+| Lista uczestników (logika kwalifikacji) | zrobione                    |
+| Terminarz i mecze                       | zrobione (format przyjęty)  |
+| Ranking klubów                          | osobne zadanie (tymczasowy) |
 
 ## Szablon opisu rozgrywek (do kolejnych)
 

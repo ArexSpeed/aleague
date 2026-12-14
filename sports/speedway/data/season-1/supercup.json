@@ -1,0 +1,41 @@
+{
+  "id": "cup-supercup",
+  "size": 16,
+  "slots": [
+    { "id": "champion-east-gold", "source": { "type": "league-champion", "leagueId": "east-gold" } },
+    { "id": "champion-west-gold", "source": { "type": "league-champion", "leagueId": "west-gold" } },
+    { "id": "champion-east-silver", "source": { "type": "league-champion", "leagueId": "east-silver" } },
+    { "id": "champion-west-silver", "source": { "type": "league-champion", "leagueId": "west-silver" } },
+    { "id": "defender", "source": { "type": "defender" } },
+    { "id": "cup-winner", "source": { "type": "cup-winner" } },
+    { "id": "regio-1", "source": { "type": "regio-winner", "group": 1 } },
+    { "id": "regio-2", "source": { "type": "regio-winner", "group": 2 } },
+    { "id": "regio-3", "source": { "type": "regio-winner", "group": 3 } },
+    { "id": "regio-4", "source": { "type": "regio-winner", "group": 4 } },
+    { "id": "regio-5", "source": { "type": "regio-winner", "group": 5 } },
+    { "id": "regio-6", "source": { "type": "regio-winner", "group": 6 } },
+    { "id": "regio-7", "source": { "type": "regio-winner", "group": 7 } },
+    { "id": "regio-8", "source": { "type": "regio-winner", "group": 8 } },
+    { "id": "pairs-winner", "source": { "type": "pairs-winner" } },
+    { "id": "fours-winner", "source": { "type": "fours-winner" } }
+  ],
+  "reserve": [
+    { "type": "league-place", "leagueId": "east-gold", "place": 2 },
+    { "type": "league-place", "leagueId": "west-gold", "place": 2 },
+    { "type": "league-place", "leagueId": "east-gold", "place": 3 },
+    { "type": "league-place", "leagueId": "west-gold", "place": 3 },
+    { "type": "cup-place", "place": 2 },
+    { "type": "cup-place", "place": 3 },
+    { "type": "cup-place", "place": 4 },
+    { "type": "club-ranking" }
+  ],
+  "defender": null,
+  "rounds": [
+    { "id": "r1", "label": "1/8 Final" },
+    { "id": "r2", "label": "Quarter-finals" },
+    { "id": "r3", "label": "Semi-finals" },
+    { "id": "r4", "label": "Final" }
+  ],
+  "legs": 1,
+  "testField": []
+}

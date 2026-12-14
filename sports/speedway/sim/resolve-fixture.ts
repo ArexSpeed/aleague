@@ -9,6 +9,8 @@ import { resolveLeagueStages } from "./league/resolve";
 import { FIXTURE_BY_ID } from "./match-setup";
 import { isNationGamesKnockout, NATION_GAMES_TAG, resolveNationGames } from "./nation-games";
 import { readMatchesByPrefix } from "./results-store";
+import { parseSuperCupFixtureId } from "./supercup/fixtures";
+import { canRewindSuperCup, resolveSuperCupFixture } from "./supercup/runtime";
 
 const FINAL_IDS = new Set(LEAGUE_FINAL_FIXTURES.map((f) => f.id));
 
@@ -16,6 +18,7 @@ const readNationGames = () => readMatchesByPrefix([`${NATION_GAMES_TAG}-`]);
 
 /** Who plays a fixture: league final stages and Nation Games from the results, the cup from its draw. */
 export async function resolveFixture(fixtureId: string): Promise<ResolvedFixture> {
+  if (parseSuperCupFixtureId(fixtureId)) return resolveSuperCupFixture(fixtureId);
   if (isNationGamesKnockout(fixtureId)) {
     const clubs = resolveNationGames(await readNationGames()).participants.get(fixtureId);
     return clubs
@@ -36,6 +39,7 @@ export async function resolveFixture(fixtureId: string): Promise<ResolvedFixture
 export async function canRewind(
   fixtureId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (parseSuperCupFixtureId(fixtureId)) return canRewindSuperCup(fixtureId);
   const fixture = FIXTURE_BY_ID.get(fixtureId);
   if (fixture?.competitionId === NATION_GAMES_TAG) return canRewindNationGames(fixtureId);
   const hasFinal = LEAGUE_FINAL_FIXTURES.some((f) => f.competitionId === fixture?.competitionId);
