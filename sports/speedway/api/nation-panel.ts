@@ -12,6 +12,7 @@ import {
   nationFixtures,
   NATION_SOURCE_TAGS,
 } from "@/sports/speedway/sim/nation-panel";
+import { resolveNationGames } from "@/sports/speedway/sim/nation-games";
 import { squadKindOf } from "@/sports/speedway/sim/national-squad";
 import { getSquad } from "@/sports/speedway/sim/national-squad-store";
 import { readMatches } from "@/sports/speedway/sim/results-store";
@@ -52,8 +53,17 @@ export async function getNationPanelData(
   if (!nation) return null;
   const wanted = new Set(parts);
 
+  // The knockout of Nation Games gets its nations from the results.
+  const drawn =
+    wanted.has("games") && source === "games"
+      ? resolveNationGames(await readMatches()).participants
+      : null;
+  const fixtures = drawn
+    ? NATION_FIXTURES.map((fixture) => ({ ...fixture, ...drawn.get(fixture.id) }))
+    : NATION_FIXTURES;
+
   const games: ClubPanelGame[] = wanted.has("games")
-    ? nationFixtures(source, nation.code, NATION_FIXTURES).map((fixture): ClubPanelGame => {
+    ? nationFixtures(source, nation.code, fixtures).map((fixture): ClubPanelGame => {
         const home = fixture.homeId === nation.code;
         const opponentId = home ? fixture.awayId : fixture.homeId;
         return {

@@ -17,7 +17,9 @@ const nationFixtures = [...SEASON_FIXTURES, ...NATION_GAMES_FIXTURES].filter((f)
 );
 
 // 1. Every participant of every national fixture resolves to a nation.
-for (const f of nationFixtures) {
+// The Games knockout has no nations until the groups are played (check-nation-games.ts).
+const withNations = nationFixtures.filter((f) => f.homeId && f.awayId);
+for (const f of withNations) {
   for (const ref of [f.homeId, f.awayId]) {
     const p = participantOf(f.competitionId, ref);
     assert.ok(p, `${f.id}: unknown participant "${ref}"`);
@@ -48,9 +50,9 @@ for (const nation of NATIONS) {
 }
 
 // 4. Every national match can be created: 8 riders per side, all from the right nation, setup builds.
-for (const f of nationFixtures) {
+for (const f of withNations) {
   const stored = newStoredMatch(f.id, 0);
-  const size = ["nation-league", "nation-junior"].includes(f.competitionId) ? 7 : 8;
+  const size = 7;
   for (const [side, code] of [
     ["home", f.homeId],
     ["away", f.awayId],
@@ -64,10 +66,10 @@ for (const f of nationFixtures) {
   assert.doesNotThrow(() => setupOf(stored), `${f.id}: setupOf`);
 }
 
-// 5. Capabilities: League and Junior are open, the other national matches are locked.
+// 5. Capabilities: League, Junior and Games are open.
 assert.deepEqual(matchCapabilities("nation-league-regular-01-1"), { simulate: true, editLineup: true });
 assert.deepEqual(matchCapabilities("nation-junior-regular-01-1"), { simulate: true, editLineup: true });
-assert.deepEqual(matchCapabilities("nation-games-group-01-1"), { simulate: false, editLineup: false });
+assert.deepEqual(matchCapabilities("nation-games-group-01-1"), { simulate: true, editLineup: true });
 const clubFixture = SEASON_FIXTURES.find((f) => f.competitionId === "east-gold")!;
 assert.deepEqual(matchCapabilities(clubFixture.id), { simulate: true, editLineup: true });
 assert.deepEqual(matchCapabilities("cup-r1-g1-p1-l1"), { simulate: true, editLineup: true });

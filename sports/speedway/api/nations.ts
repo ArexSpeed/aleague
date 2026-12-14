@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { NATION_GAMES_FIXTURES, NATIONS, SEASON_FIXTURES } from "@/sports/speedway/data/season";
 import { matchScore } from "@/sports/speedway/engine/v1";
+import { resolveNationGames } from "@/sports/speedway/sim/nation-games";
 import { participantOf } from "@/sports/speedway/sim/participants";
 import { readMatches } from "@/sports/speedway/sim/results-store";
 import { compareTable } from "@/sports/speedway/sim/standings";
@@ -70,11 +71,17 @@ export async function getNationFixture(id: string): Promise<FixtureWithTeams | n
   );
   if (!fixture) return null;
 
-  const home = nationRefs.get(fixture.homeId);
-  const away = nationRefs.get(fixture.awayId);
+  const matches = await readMatches();
+  // Nation Games knockout: the nations come from the results.
+  const nations =
+    fixture.competitionId === "nation-games"
+      ? resolveNationGames(matches).participants.get(id)
+      : fixture;
+  const home = nations && nationRefs.get(nations.homeId);
+  const away = nations && nationRefs.get(nations.awayId);
   if (!home || !away) return null;
 
-  const stored = (await readMatches())[id];
+  const stored = matches[id];
   const score = stored && isFinished(stored) ? matchScore(stored.heats) : null;
 
   return fixtureWithTeamsSchema.parse({
@@ -83,9 +90,9 @@ export async function getNationFixture(id: string): Promise<FixtureWithTeams | n
     matchday: fixture.matchday,
     date: new Date(FIRST_WEEK + (fixture.week - 1) * 7 * 86400000).toISOString().slice(0, 10),
     time: KICKOFF_TIMES[(fixture.matchday - 1) % KICKOFF_TIMES.length]!,
-    homeId: fixture.homeId,
-    awayId: fixture.awayId,
-    stadium: participantOf(fixture.competitionId, fixture.homeId)?.stadium.name ?? "",
+    homeId: home.id,
+    awayId: away.id,
+    stadium: participantOf(fixture.competitionId, home.id)?.stadium.name ?? "",
     homeScore: score?.home ?? null,
     awayScore: score?.away ?? null,
     home,
@@ -133,45 +140,62 @@ export async function getNationJuniorFixtures(): Promise<FixtureWithTeams[]> {
 
 export type NationGamesView = {
   groups: Record<"A" | "B", FixtureWithTeams[]>;
+  /** Semi-finals, third place match, final. A side not known yet has an empty id. */
   final: FixtureWithTeams[];
 };
 
+/** Placeholder names of the knockout sides, [home, away]. */
+const KNOCKOUT_SIDES: Record<string, [string, string]> = {
+  "nation-games-semi-1": ["1st Group A", "2nd Group B"],
+  "nation-games-semi-2": ["1st Group B", "2nd Group A"],
+  "nation-games-third": ["Loser SF 1", "Loser SF 2"],
+  "nation-games-final": ["Winner SF 1", "Winner SF 2"],
+};
+
+const placeholderRef = (name: string): TeamRef => ({
+  id: "",
+  name,
+  subName: "",
+  short: "TBD",
+  color: "#334155",
+  badgeIcon: "?",
+});
+
 export async function getNationGames(): Promise<NationGamesView> {
-  const hydrated = NATION_GAMES_FIXTURES.flatMap((fixture) => {
-    const home = nationRefs.get(fixture.homeId);
-    const away = nationRefs.get(fixture.awayId);
-    if (!home || !away) return [];
-    return [
-      fixtureWithTeamsSchema.parse({
-        id: fixture.id,
-        competitionId: fixture.competitionId,
-        matchday: fixture.matchday,
-        date: new Date(FIRST_WEEK + (fixture.week - 1) * 7 * 86400000).toISOString().slice(0, 10),
-        time: KICKOFF_TIMES[(fixture.matchday - 1) % KICKOFF_TIMES.length]!,
-        homeId: fixture.homeId,
-        awayId: fixture.awayId,
-        stadium: "TBD",
-        homeScore: null,
-        awayScore: null,
-        home,
-        away,
-      }),
-    ];
+  const matches = await readMatches();
+  const { participants } = resolveNationGames(matches);
+
+  const hydrated = NATION_GAMES_FIXTURES.map((fixture) => {
+    const nations = participants.get(fixture.id);
+    const names = KNOCKOUT_SIDES[fixture.id] ?? ["TBD", "TBD"];
+    const home = (nations && nationRefs.get(nations.homeId)) ?? placeholderRef(names[0]);
+    const away = (nations && nationRefs.get(nations.awayId)) ?? placeholderRef(names[1]);
+    const stored = matches[fixture.id];
+    const score = stored && isFinished(stored) ? matchScore(stored.heats) : null;
+
+    return fixtureWithTeamsSchema.parse({
+      id: fixture.id,
+      competitionId: fixture.competitionId,
+      matchday: fixture.matchday,
+      date: new Date(FIRST_WEEK + (fixture.week - 1) * 7 * 86400000).toISOString().slice(0, 10),
+      time: KICKOFF_TIMES[(fixture.matchday - 1) % KICKOFF_TIMES.length]!,
+      homeId: home.id,
+      awayId: away.id,
+      stadium: "TBD",
+      homeScore: score?.home ?? null,
+      awayScore: score?.away ?? null,
+      home,
+      away,
+    });
   });
 
+  const groupOf = new Map(NATION_GAMES_FIXTURES.map((f) => [f.id, f.group]));
   return {
     groups: {
-      A: hydrated.filter(
-        (fixture) => NATION_GAMES_FIXTURES.find((item) => item.id === fixture.id)?.group === "A",
-      ),
-      B: hydrated.filter(
-        (fixture) => NATION_GAMES_FIXTURES.find((item) => item.id === fixture.id)?.group === "B",
-      ),
+      A: hydrated.filter((f) => groupOf.get(f.id) === "A"),
+      B: hydrated.filter((f) => groupOf.get(f.id) === "B"),
     },
-    final: hydrated.filter(
-      (fixture) =>
-        NATION_GAMES_FIXTURES.find((item) => item.id === fixture.id)?.stage !== "regular",
-    ),
+    final: hydrated.filter((f) => f.id in KNOCKOUT_SIDES),
   };
 }
 

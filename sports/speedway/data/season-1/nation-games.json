@@ -126,8 +126,8 @@
     "group": "A-v-B",
     "matchday": 4,
     "week": 4,
-    "homeId": "ARK",
-    "awayId": "RIV"
+    "homeId": "",
+    "awayId": ""
   },
   {
     "id": "nation-games-semi-2",
@@ -136,8 +136,8 @@
     "group": "B-v-A",
     "matchday": 4,
     "week": 4,
-    "homeId": "ARV",
-    "awayId": "COS"
+    "homeId": "",
+    "awayId": ""
   },
   {
     "id": "nation-games-third",
@@ -146,8 +146,8 @@
     "group": "third-place",
     "matchday": 5,
     "week": 5,
-    "homeId": "COS",
-    "awayId": "RIV"
+    "homeId": "",
+    "awayId": ""
   },
   {
     "id": "nation-games-final",
@@ -156,7 +156,7 @@
     "group": "final",
     "matchday": 5,
     "week": 5,
-    "homeId": "ARK",
-    "awayId": "ARV"
+    "homeId": "",
+    "awayId": ""
   }
 ]
