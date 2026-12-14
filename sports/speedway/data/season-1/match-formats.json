@@ -3,6 +3,7 @@
   "default": { "format": "classic-15", "juniors": "slots" },
   "competitions": {
     "nation-league": { "format": "nation-league", "juniors": "none" },
-    "nation-junior": { "format": "nation-league", "juniors": "only" }
+    "nation-junior": { "format": "nation-league", "juniors": "only" },
+    "nation-games": { "format": "nation-league", "juniors": "none" }
   }
 }

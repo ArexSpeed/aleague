@@ -14,6 +14,7 @@ import {
 import { resolveLeagueIds } from "./league";
 import { getCupFixture } from "./cup";
 import { getNationFixture } from "./nations";
+import { getSuperCupFixture } from "./supercup";
 
 const KICKOFF_TIMES = ["16:30", "17:00", "18:00", "19:30"];
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -134,6 +135,7 @@ export async function getFinalStageNotice(group?: string): Promise<string | null
 }
 
 export async function getFixture(id: string): Promise<FixtureWithTeams | null> {
+  if (id.startsWith("cup-supercup-")) return getSuperCupFixture(id);
   if (id.startsWith("cup-")) return getCupFixture(id);
   if (id.startsWith("nation-")) return getNationFixture(id);
   const matches = await readMatches();

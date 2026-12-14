@@ -11,10 +11,13 @@ export function RoundSimBar({
   group,
   matchday,
   nationCompetition,
+  label,
 }: {
   group: string;
   matchday: number | null;
-  nationCompetition?: "nation-league" | "nation-junior";
+  nationCompetition?: "nation-league" | "nation-junior" | "nation-games";
+  /** Replaces "round N" on the button, e.g. "semi-finals". */
+  label?: string;
 }) {
   if (!isSimEnabled()) return null;
 
@@ -32,7 +35,7 @@ export function RoundSimBar({
       </span>
       {simAction && matchday !== null ? (
         <SimButton tone="primary" action={simAction}>
-          Simulate round {matchday}
+          Simulate {label ?? `round ${matchday}`}
         </SimButton>
       ) : null}
       <SimButton tone="danger" action={resetSeasonAction}>

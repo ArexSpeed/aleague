@@ -6,10 +6,10 @@ export const SIM_UNAVAILABLE_ERROR = "Simulation is not available for this compe
 export const SIM_UNAVAILABLE_HINT = "Not available for this competition yet";
 
 /**
- * Nations competitions that have a match format (docs/match-format/nation-league.md). The other ones
- * (games, fours, pairs) stay locked. Client-safe: no data imports, only the tag in the fixture id.
+ * Nations competitions that have a match format (docs/match-format/nation-league.md). Fours and
+ * Pairs have their own actions. Client-safe: no data imports, only the tag in the fixture id.
  */
-const NATION_TAGS_WITH_FORMAT = ["nation-league", "nation-junior"];
+const NATION_TAGS_WITH_FORMAT = ["nation-league", "nation-junior", "nation-games"];
 
 /** What the test tools may do with a match. */
 export function matchCapabilities(fixtureId: string): MatchCapabilities {

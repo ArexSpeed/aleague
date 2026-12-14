@@ -9,7 +9,7 @@ export function NationDetails({ team }: { team: ClubPanelData["team"] }) {
         <span className="font-bold">{team.name}</span>
       </InfoRow>
       <InfoRow label="Code">
-        <span className="font-mono text-positive">{team.short}</span>
+        <span className="text-positive font-mono">{team.short}</span>
       </InfoRow>
       <InfoRow label="Home venue">
         <span>National Stadium</span>

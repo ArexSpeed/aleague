@@ -10,6 +10,7 @@ import cupJson from "./season-1/cup.json";
 import individualJson from "./season-1/individual.json";
 import grandPrixJson from "./season-1/grand-prix.json";
 import regioJson from "./season-1/regio.json";
+import superCupJson from "./season-1/supercup.json";
 import matchFormatsJson from "./season-1/match-formats.json";
 import { getFormat } from "../engine/v1/formats";
 import { cupDefinitionSchema } from "../types/cup";
@@ -20,6 +21,7 @@ import { assertCupDefinition } from "../sim/cup/definition";
 import { assertIndividualDefinition } from "../sim/individual/definition";
 import { generateIndividualFixtures } from "../sim/individual/fixtures";
 import { regioDefinitionSchema } from "../types/regio";
+import { superCupDefinitionSchema } from "../types/supercup";
 import { assertRegioDefinition } from "../sim/regio/definition";
 import { generateRegioFixtures } from "../sim/regio/fixtures";
 import { buildRegioGroups } from "../sim/regio/groups";
@@ -35,6 +37,7 @@ import {
 } from "./schema";
 import { tournamentDefSchema, type TournamentDef } from "../types/tournaments";
 import { generateCupFixtures } from "../sim/cup/fixtures";
+import { generateSuperCupFixtures } from "../sim/supercup/fixtures";
 import { buildCupPlan } from "../sim/cup/plan";
 import competitionsJson from "./season-1/competitions.json";
 import { generateLeagueFinalFixtures } from "../sim/league/fixtures";
@@ -74,6 +77,14 @@ const CUP_CLUB_COUNT = CLUBS.filter((club) =>
 export const CUP_PLAN = buildCupPlan(CUP_DEFINITION, CUP_CLUB_COUNT);
 export const CUP_FIXTURES = generateCupFixtures(CUP_DEFINITION, CUP_PLAN);
 
+export const SUPERCUP_DEFINITION = superCupDefinitionSchema.parse(superCupJson);
+const unknownTestClub = SUPERCUP_DEFINITION.testField.find(
+  (id) => !CLUBS.some((club) => club.id === id),
+);
+if (unknownTestClub) throw new Error(`supercup.json: unknown club "${unknownTestClub}"`);
+
+export const SUPERCUP_FIXTURES = generateSuperCupFixtures(SUPERCUP_DEFINITION);
+
 export const INDIVIDUAL_DEFINITION = individualDefinitionSchema.parse(individualJson);
 assertIndividualDefinition(
   INDIVIDUAL_DEFINITION,
@@ -110,12 +121,13 @@ assertTeamEventDefinitions(
 );
 export const NATION_EVENT_FIXTURES = generateTeamEventFixtures(NATION_EVENT_DEFINITIONS);
 
-/** Every fixture a match can be opened from: league, nations (league, junior, games) and cup. */
+/** Every fixture a match can be opened from: league, nations (league, junior, games), cup and SuperCup. */
 export const MATCH_FIXTURES: Fixture[] = [
   ...SEASON_FIXTURES,
   ...LEAGUE_FINAL_FIXTURES,
   ...NATION_GAMES_FIXTURES,
   ...CUP_FIXTURES,
+  ...SUPERCUP_FIXTURES,
 ];
 
 /** Club by id or by 3-letter short code (riders.json references clubs by short code). */

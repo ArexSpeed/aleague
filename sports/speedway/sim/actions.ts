@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import {
   SEASON_FIXTURES,
   LEAGUE_FINAL_FIXTURES,
+  NATION_GAMES_FIXTURES,
+  SUPERCUP_FIXTURES,
   CUP_FIXTURES,
 } from "@/sports/speedway/data/season";
 import { finishMatch, MATCH_HEATS, playNextHeat, setNextHeat } from "@/sports/speedway/engine/v1";
@@ -26,6 +28,7 @@ import { applySubstitutions } from "./substitution-draft";
 import { nationSquadsOf } from "./national-squad-store";
 import { getCupRuntime } from "./cup/resolve-fixture";
 import { resolveLeagueStages } from "./league/resolve";
+import { NATION_GAMES_TAG, resolveNationGames } from "./nation-games";
 import { canRewind, resolveFixture } from "./resolve-fixture";
 import { validateSquad } from "./lineup-draft";
 import {
@@ -38,6 +41,7 @@ import {
   readMatchesByPrefix,
   type StoredMatch,
 } from "./results-store";
+import { getSuperCupRuntime } from "./supercup/runtime";
 import { isSimEnabled } from "./sim-config";
 import { isFinished } from "./stats";
 import {
@@ -326,31 +330,44 @@ export async function simulateRoundAction(group: string, matchday: number) {
   refresh();
 }
 
-/** Simulate round for Nation League or Nation Junior: every unfinished match of this matchday. */
+/** Simulate round for Nation League, Junior or Games: every unfinished match of this matchday. */
 export async function simulateNationRoundAction(
-  competitionId: "nation-league" | "nation-junior",
+  competitionId: "nation-league" | "nation-junior" | "nation-games",
   matchday: number,
-) {
+): Promise<ActionResult> {
   guard();
-  const fixtures = SEASON_FIXTURES.filter(
+  const isGames = competitionId === NATION_GAMES_TAG;
+  const fixtures = (isGames ? NATION_GAMES_FIXTURES : SEASON_FIXTURES).filter(
     (f) => f.competitionId === competitionId && f.matchday === matchday,
   );
-  const nationCodes = Array.from(
-    new Set(fixtures.flatMap((f) => [f.homeId, f.awayId]).filter((id): id is string => Boolean(id))),
-  );
-  const nationSquads = await nationSquadsOf(competitionId, nationCodes);
+  // Nations of the Games knockout come from the results of the previous stage.
+  const drawn = isGames
+    ? resolveNationGames(await readMatchesByPrefix([`${NATION_GAMES_TAG}-`])).participants
+    : undefined;
+  const playable = fixtures.flatMap((fixture) => {
+    const nations = drawn ? drawn.get(fixture.id) : fixture;
+    return nations ? [{ id: fixture.id, homeId: nations.homeId, awayId: nations.awayId }] : [];
+  });
+  if (playable.length === 0) {
+    return { ok: false, error: "Nothing to simulate: the previous stage is not finished" };
+  }
+  const nationSquads = await nationSquadsOf(competitionId, [
+    ...new Set(playable.flatMap((f) => [f.homeId, f.awayId])),
+  ]);
 
-  const rows = await getRows(fixtures.map((f) => f.id));
+  const rows = await getRows(playable.map((f) => f.id));
   const changed: StoredMatch[] = [];
-  for (const fixture of fixtures) {
+  for (const fixture of playable) {
     const row = rows.get(fixture.id);
-    const match = row?.data ?? newStoredMatch(fixture.id, row?.attempt ?? 0, undefined, nationSquads);
+    const match =
+      row?.data ?? newStoredMatch(fixture.id, row?.attempt ?? 0, fixture, nationSquads);
     if (match.heats.length >= MATCH_HEATS) continue;
     match.heats = finishMatch(setupOf(match), match.heats);
     changed.push(match);
   }
   await saveMatches(changed);
   refresh();
+  return { ok: true };
 }
 
 /** Removes every result of the season. */
@@ -374,6 +391,31 @@ export async function simulateCupRoundAction(roundId: string): Promise<ActionRes
     const row = rows.get(fixture.id);
     const match =
       row?.data ?? newStoredMatch(fixture.id, row?.attempt ?? 0, participants.get(fixture.id)!);
+    if (match.heats.length >= MATCH_HEATS) continue;
+    match.heats = finishMatch(setupOf(match), match.heats);
+    changed.push(match);
+  }
+  await saveMatches(changed);
+  refresh();
+  return { ok: true };
+}
+
+/** Simulate SuperCup round: every match of the round whose pair is known (both legs). */
+export async function simulateSuperCupRoundAction(roundId: string): Promise<ActionResult> {
+  guard();
+  const { bracket } = await getSuperCupRuntime();
+  const fixtures = SUPERCUP_FIXTURES.filter(
+    (f) => f.stage === roundId && bracket.participants.has(f.id),
+  );
+  if (fixtures.length === 0) return { ok: false, error: "Nothing to simulate: pairs are not known" };
+
+  const rows = await getRows(fixtures.map((f) => f.id));
+  const changed: StoredMatch[] = [];
+  for (const fixture of fixtures) {
+    const row = rows.get(fixture.id);
+    const match =
+      row?.data ??
+      newStoredMatch(fixture.id, row?.attempt ?? 0, bracket.participants.get(fixture.id)!);
     if (match.heats.length >= MATCH_HEATS) continue;
     match.heats = finishMatch(setupOf(match), match.heats);
     changed.push(match);

@@ -12,6 +12,10 @@ import { CupTableView } from "./cup-table-view";
 import { CupToolbar } from "./cup-toolbar";
 import { parseCupParams } from "./search-params";
 import { CupStatsView } from "./cup-stats-view";
+import { teamPath } from "@/lib/paths";
+import { getSuperCupFieldView, getSuperCupFixturesView } from "@/sports/speedway/api/supercup";
+import { SuperCupStatsView } from "./supercup-stats-view";
+import { SuperCupFieldView } from "./supercup-field-view";
 
 export function CupPage(props: CompetitionViewProps) {
   return (
@@ -31,17 +35,48 @@ const hasAside =
   const aside = hasAside ? await getCupAside(params) : undefined;
 
   const page = (content?: ReactNode) => (
-    <CompetitionSkeleton sport={sport} kind="cup" searchParams={Promise.resolve(raw)} aside={aside}>
+    <CompetitionSkeleton
+      sport={sport}
+      kind="cup"
+      searchParams={Promise.resolve(raw)}
+      aside={aside}
+      tabLabels={params.competition === "supercup" ? { table: "Field" } : undefined}
+    >
       {content}
     </CompetitionSkeleton>
   );
 
   if (params.competition === "supercup") {
-    return page(
-      <div className="flex flex-1 items-center justify-center text-sm font-semibold text-fg-faint">
-        Not defined yet
-      </div>,
-    );
+    // The first tab of the SuperCup is the list of clubs.
+    if (params.tab === "table") {
+      return page(<SuperCupFieldView view={await getSuperCupFieldView()} />);
+    }
+    if (params.tab === "fixtures") {
+      await connection();
+      const view = await getSuperCupFixturesView();
+      return page(
+        <div className="mt-1 min-w-0">
+          <CupToolbar params={params} withSchedule />
+          {view.nextRound ? (
+            <CupSimBar
+              competition="supercup"
+              roundId={view.nextRound.id}
+              label={view.nextRound.label}
+            />
+          ) : null}
+          <CupFixturesView
+            view={view}
+            params={params}
+            today={todayIso()}
+            teamHref={(team) => teamPath("speedway", team)}
+          />
+        </div>,
+      );
+    }
+    if (params.tab === "stats") {
+      return page(<SuperCupStatsView params={params} />);
+    }
+    return page();
   }
 
   if (params.tab === "table") {

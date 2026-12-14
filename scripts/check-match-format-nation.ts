@@ -795,22 +795,18 @@ assert.equal(formatOfCompetition("nation-league").id, "nation-league");
 assert.equal(formatOfCompetition("nation-junior").id, "nation-league");
 assert.equal(formatOfCompetition("east-gold").id, "classic-15");
 assert.equal(formatOfCompetition(CUP_DEFINITION.id).id, "classic-15");
-assert.equal(
-  formatOfCompetition("nation-games").id,
-  "classic-15",
-  "other Nations competitions are out of scope",
-);
+assert.equal(formatOfCompetition("nation-games").id, "nation-league");
 assert.deepEqual(squadRulesOf("nation-league"), { size: 7, juniors: "none" });
 assert.deepEqual(squadRulesOf("nation-junior"), { size: 7, juniors: "only" });
 assert.deepEqual(squadRulesOf("east-gold"), { size: 8, juniors: "slots" });
 
-// Capabilities: League and Junior are open, the rest of Nations is locked, clubs and cup are open.
+// Capabilities: League, Junior and Games are open, clubs and cup too.
 for (const tag of TAGS) {
   assert.deepEqual(matchCapabilities(fixtureOf(tag).id), { simulate: true, editLineup: true }, tag);
 }
 assert.deepEqual(matchCapabilities("nation-games-group-01-1"), {
-  simulate: false,
-  editLineup: false,
+  simulate: true,
+  editLineup: true,
 });
 assert.deepEqual(matchCapabilities("cup-r1-g1-p1-l1"), { simulate: true, editLineup: true });
 

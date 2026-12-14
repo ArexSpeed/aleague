@@ -23,7 +23,7 @@ export function MatchView({ match, params, sport }: { match: Match; params: Matc
             }))}
           />
         </div>
-        <BackLink sport={sport} matchday={match.matchday} />
+        <BackLink sport={sport} match={match} />
       </div>
 
       {/* key: a new tab starts at the top */}
