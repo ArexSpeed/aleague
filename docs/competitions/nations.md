@@ -34,6 +34,7 @@ Opis zasad rozgrywek i status implementacji. Kolejne rozgrywki (Cup, Individual,
 - Faza grupowa: w grupie każdy z każdym raz, 3 kolejki po 2 mecze, razem 12 meczów.
 - Faza pucharowa: dwa półfinały (1. miejsce A vs 2. miejsce B, 1. miejsce B vs 2. miejsce A), mecz o 3. miejsce (przegrani półfinałów), finał (zwycięzcy półfinałów). Razem 16 meczów w rozgrywkach.
 - Gospodarz: jedno miasto i stadion dla całego turnieju (patrz Zasady wspólne).
+- Przyjęto (do potwierdzenia): grupy są wpisane ręcznie w `nation-games.json` (A = ARK, COS, GOT, ROT; B = ARV, CEL, MON, RIV), tabela biegowa `nation-league`, składy jak w League (7 z kadry). Remis w półfinale: awansuje zwycięzca grupy (gospodarz meczu), do czasu biegu dodatkowego. Tabela grupy: punkty, bilans małych punktów, małe punkty.
 - Widok: tab Groups (osobna tabela dla każdej grupy i jej terminarz), tab Final (drabinka: półfinały, mecz o 3. miejsce, finał).
 - Id meczów: `nation-games-group-<round>-<match>`, `nation-games-semi-<n>`, `nation-games-third`, `nation-games-final`.
 
@@ -75,7 +76,7 @@ Opis zasad rozgrywek i status implementacji. Kolejne rozgrywki (Cup, Individual,
 | --------- | ------------------------- | -------------- | --------- |
 | League    | zrobione                  | zrobiona       | tak       |
 | Junior    | zrobione                  | zrobiona       | tak       |
-| Games     | terminarz, bez tabel grup | do podpięcia   | nie       |
+| Games     | terminarz i tabele grup   | nation-league  | tak       |
 | 4Teams    | do zrobienia              | opisana        | nie       |
 | Pairs     | do zrobienia              | opisana        | nie       |
 

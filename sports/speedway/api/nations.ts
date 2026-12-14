@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { NATION_GAMES_FIXTURES, NATIONS, SEASON_FIXTURES } from "@/sports/speedway/data/season";
 import { matchScore } from "@/sports/speedway/engine/v1";
-import { resolveNationGames } from "@/sports/speedway/sim/nation-games";
+import { resolveNationGames, type NationGroupRow } from "@/sports/speedway/sim/nation-games";
 import { participantOf } from "@/sports/speedway/sim/participants";
 import { readMatches } from "@/sports/speedway/sim/results-store";
 import { compareTable } from "@/sports/speedway/sim/standings";
@@ -138,7 +138,10 @@ export async function getNationJuniorFixtures(): Promise<FixtureWithTeams[]> {
   return getNationFixtures("nation-junior");
 }
 
+export type NationGroupTableRow = NationGroupRow & { name: string; color: string };
+
 export type NationGamesView = {
+  tables: Record<"A" | "B", NationGroupTableRow[]>;
   groups: Record<"A" | "B", FixtureWithTeams[]>;
   /** Semi-finals, third place match, final. A side not known yet has an empty id. */
   final: FixtureWithTeams[];
@@ -163,7 +166,12 @@ const placeholderRef = (name: string): TeamRef => ({
 
 export async function getNationGames(): Promise<NationGamesView> {
   const matches = await readMatches();
-  const { participants } = resolveNationGames(matches);
+  const { participants, tables } = resolveNationGames(matches);
+  const named = (rows: NationGroupRow[]): NationGroupTableRow[] =>
+    rows.map((row) => {
+      const nation = nationRefs.get(row.code)!;
+      return { ...row, name: nation.name, color: nation.color };
+    });
 
   const hydrated = NATION_GAMES_FIXTURES.map((fixture) => {
     const nations = participants.get(fixture.id);
@@ -191,6 +199,7 @@ export async function getNationGames(): Promise<NationGamesView> {
 
   const groupOf = new Map(NATION_GAMES_FIXTURES.map((f) => [f.id, f.group]));
   return {
+    tables: { A: named(tables.A), B: named(tables.B) },
     groups: {
       A: hydrated.filter((f) => groupOf.get(f.id) === "A"),
       B: hydrated.filter((f) => groupOf.get(f.id) === "B"),

@@ -25,7 +25,8 @@ export type NationGamesState = {
 };
 
 export const isNationGamesKnockout = (fixtureId: string) =>
-  fixtureId.startsWith(`${NATION_GAMES_TAG}-`) && !fixtureId.startsWith(`${NATION_GAMES_TAG}-group-`);
+  fixtureId.startsWith(`${NATION_GAMES_TAG}-`) &&
+  !fixtureId.startsWith(`${NATION_GAMES_TAG}-group-`);
 
 const groupFixtures = (group: NationGamesGroup) =>
   NATION_GAMES_FIXTURES.filter((f) => f.stage === "regular" && f.group === group);

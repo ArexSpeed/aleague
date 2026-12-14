@@ -30,7 +30,7 @@ export function BackLink({ sport, match }: { sport: SportId; match: Match }) {
   return (
     <Link
       href={backHref(sport, match)}
-      className="flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-1.5 text-sm font-bold text-fg shadow-xs transition-colors hover:bg-surface-hover"
+      className="border-line bg-surface text-fg hover:bg-surface-hover flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-bold shadow-xs transition-colors"
     >
       <ArrowLeft className="size-4" aria-hidden />
       Back
