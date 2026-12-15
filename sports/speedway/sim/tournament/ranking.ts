@@ -1,7 +1,7 @@
 import type { StoredTeamEvent } from "../../types/team-event";
 import type { TournamentDef } from "../../types/tournaments";
 import { getDeterministicDefaultClubOrder, getTemporaryClubRanking } from "../club-ranking";
-import type { StoredMatch } from "../results-store";
+import type { MatchLike } from "../match-summary";
 import { drawGroups } from "../tournaments";
 import { roundSeed, tournamentFixtureId } from "./rounds";
 
@@ -12,7 +12,7 @@ import { roundSeed, tournamentFixtureId } from "./rounds";
  */
 export function tournamentRanking(
   def: TournamentDef,
-  matches: Record<string, StoredMatch>,
+  matches: Record<string, MatchLike>,
   events: ReadonlyMap<string, StoredTeamEvent>,
 ): { clubs: string[]; temporary: boolean } {
   if (def.manualClubOrder) return { clubs: def.manualClubOrder, temporary: false };

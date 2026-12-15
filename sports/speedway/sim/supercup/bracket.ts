@@ -1,8 +1,7 @@
-import { matchScore } from "@/sports/speedway/engine/v1";
 import type { SuperCupDefinition } from "@/sports/speedway/types/supercup";
 
 import { resolvePair, type PairResult } from "../cup/resolve";
-import type { StoredMatch } from "../results-store";
+import { scoreOf, type MatchLike } from "../match-summary";
 import { isFinished } from "../stats";
 import { superCupFixtureId, superCupPairsIn } from "./fixtures";
 
@@ -42,7 +41,7 @@ export function resolveSuperCupBracket(input: {
   field: readonly string[] | null;
   /** All clubs, best first. */
   ranking: readonly string[];
-  matches: Record<string, StoredMatch>;
+  matches: Record<string, MatchLike>;
 }): SuperCupBracket {
   const { definition, field, ranking, matches } = input;
   const position = new Map(ranking.map((id, i) => [id, i]));
@@ -87,7 +86,7 @@ export function resolveSuperCupBracket(input: {
         });
         const scores = fixtureIds.map((id) => {
           const match = matches[id];
-          return match && isFinished(match) ? matchScore(match.heats) : null;
+          return match && isFinished(match) ? scoreOf(match) : null;
         });
         result = resolvePair(first, second, scores, seedRank);
       }

@@ -6,7 +6,7 @@ import {
   SEASON_FIXTURES,
 } from "@/sports/speedway/data/season";
 
-import type { StoredMatch } from "../results-store";
+import type { MatchLike } from "../match-summary";
 import { takeRanks } from "../schedule";
 import { compareTable } from "../standings";
 import { computeTeamStats, emptyTeamStats, isFinished } from "../stats";
@@ -23,7 +23,7 @@ export type LeagueStages = {
 };
 
 /** Pure: the same results always give the same final groups. */
-export function resolveLeagueStages(matches: Record<string, StoredMatch>): LeagueStages {
+export function resolveLeagueStages(matches: Record<string, MatchLike>): LeagueStages {
   const finals = new Map<string, FinalStageState>();
   const participants: LeagueStages["participants"] = new Map();
 

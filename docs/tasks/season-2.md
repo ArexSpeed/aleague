@@ -57,12 +57,19 @@ Kontekst i zadania dla nowego czatu. Po każdym ukończonym kroku odhacz go tuta
 ### Etap 2: skrót meczu
 
 - [ ] 2.1 Pola `summary` na podstawie tego, czego używają tabele i statystyki
+  - [ ] 2.1a `sim/match-summary.ts` (NOWY PLIK), `stats.ts` liczy ze skrótów lub pełnych meczów
+  - [ ] 2.1b typy `MatchLike` w czystym kodzie tabel
+  - [ ] 2.1c `scripts/check-summary.ts`: tabele ze skrótów = tabele z pełnych meczów
 - [ ] 2.2 Kolumna `summary`, zapisywana razem z meczem
-- [ ] 2.3 Uzupełnienie `summary` dla sezonu 1
-- [ ] 2.4 Przełączanie odczytów: liga, puchar, kadry, turnieje
-- [ ] 2.5 Pełne `data` tylko dla otwartego meczu
-
-Gotowe, gdy tabele i statystyki są takie same jak przed zmianą.
+  - [ ] 2.2a SQL w Supabase (przed wdrożeniem kodu)
+  - [ ] 2.2b `results-store.ts`: zapis, reset, `readSummaries`, `readSummariesByPrefix`
+- [ ] 2.3 Uzupełnienie `summary` dla sezonu 1 (`scripts/backfill-summary.ts`, potem `--verify`)
+- [ ] 2.4 Przełączanie odczytów
+  - [ ] 2.4a liga (`api/league.ts`, `api/fixtures.ts`)
+  - [ ] 2.4b puchar i SuperPuchar
+  - [ ] 2.4c reprezentacje i akcje symulacji
+  - [ ] 2.4d turnieje i kadry (statystyki zawodników)
+- [ ] 2.5 Pełne `data` tylko dla otwartego meczu (`api/match.ts`), usunięcie `readMatches`
 
 ### Etap 3: zamknięcie sezonu 1
 

@@ -1,7 +1,7 @@
 import type { Club, Fixture } from "@/sports/speedway/data/schema";
 import type { CupDefinition } from "@/sports/speedway/types/cup";
 
-import type { StoredMatch } from "../results-store";
+import type { MatchLike } from "../match-summary";
 import { standingsAsOfRound } from "../standings";
 import { leagueLabel, snapshotMatchdays } from "./seeding";
 
@@ -19,7 +19,7 @@ export type SeededResult =
 export function resolveSeeded(
   def: CupDefinition,
   fixtures: readonly Fixture[],
-  matches: Record<string, StoredMatch>,
+  matches: Record<string, MatchLike>,
   clubs: readonly Club[],
 ): SeededResult {
   const snapshots = snapshotMatchdays(def, fixtures);
