@@ -5,7 +5,7 @@ import {
   SEASON_FIXTURES,
 } from "@/sports/speedway/data/season";
 import type { TeamEventFixture } from "@/sports/speedway/types/team-event";
-import { readMatches } from "../results-store";
+import { readSummaries } from "../results-store";
 import { compareTable } from "../standings";
 import { computeTeamStats, emptyTeamStats, isFinished } from "../stats";
 import type { TeamEventTag } from "./ids";
@@ -21,7 +21,7 @@ const leagueTagOf = (tag: TeamEventTag) =>
 /** Nation codes best first, or null while a match of the league has not been ridden. */
 async function finalLeagueOrder(tag: TeamEventTag): Promise<string[] | null> {
   const league = leagueTagOf(tag);
-  const matches = await readMatches();
+  const matches = await readSummaries();
   const fixtures = SEASON_FIXTURES.filter((fixture) => fixture.competitionId === league);
   if (fixtures.length === 0) return null;
   if (fixtures.some((fixture) => !matches[fixture.id] || !isFinished(matches[fixture.id]!))) {

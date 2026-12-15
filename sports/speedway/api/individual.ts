@@ -24,7 +24,7 @@ import { tournamentResult } from "@/sports/speedway/sim/individual/result";
 import {
   getRow,
   getRows,
-  readMatches,
+  readSummaries,
   readRecordsByPrefix,
   removeMatch,
   saveRecord,
@@ -114,7 +114,7 @@ export const toView = (riderIds: readonly string[]): IndividualRiderView[] =>
 
 /** Season average points per heat from the league matches (the selection ranking). */
 async function seasonAverages() {
-  const stats = computeRiderStats(await readMatches());
+  const stats = computeRiderStats(await readSummaries());
   return new Map([...stats].map(([id, s]) => [id, { heats: s.heats, avgHeat: s.avgHeat }]));
 }
 

@@ -7,7 +7,8 @@ import {
 } from "../sim/stats";
 import { leagueRiderSchema, type LeagueRiderWithSkills } from "../types/league";
 import { mapRawRiderToLeagueRider, skillsOf } from "./league";
-import { readMatches, type StoredMatch } from "../sim/results-store";
+import type { MatchLike } from "../sim/match-summary";
+import { readSummaries } from "../sim/results-store";
 import { getDeterministicDefaultClubOrder, getTemporaryClubRanking } from "../sim/club-ranking";
 import { drawGroups, generateTournamentFixtures } from "../sim/tournaments";
 import type { TournamentDef, TournamentRoundDef } from "../types/tournaments";
@@ -81,9 +82,9 @@ export async function getTournamentData(
   // A simulated tournament takes its groups from the played matches.
   if (def.matchFormat) return tournamentRoundView(def, activeRound);
 
-  let matches: Record<string, StoredMatch> = {};
+  let matches: Record<string, MatchLike> = {};
   try {
-    matches = await readMatches();
+    matches = await readSummaries();
   } catch {
     matches = {};
   }
@@ -227,9 +228,9 @@ export async function getTournamentData(
  * Riders with at least one heat in the matches of the chosen tournament (tag tournaments-<competition>),
  * in the shape the league Stats tab uses. No match yet = empty list.
  */
-async function loadMatches(): Promise<Record<string, StoredMatch>> {
+async function loadMatches(): Promise<Record<string, MatchLike>> {
   try {
-    return await readMatches();
+    return await readSummaries();
   } catch {
     return {};
   }
