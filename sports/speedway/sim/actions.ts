@@ -38,7 +38,7 @@ import {
   removeMatch,
   saveMatch,
   saveMatches,
-  readMatchesByPrefix,
+  readSummariesByPrefix,
   type StoredMatch,
 } from "./results-store";
 import { getSuperCupRuntime } from "./supercup/runtime";
@@ -310,7 +310,7 @@ export async function simulateRoundAction(group: string, matchday: number) {
   );
   // Clubs of the final stages come from the regular season tables.
   const { participants } = resolveLeagueStages(
-    await readMatchesByPrefix(leagues.map((league) => `${league}-`)),
+    await readSummariesByPrefix(leagues.map((league) => `${league}-`)),
   );
 
   // One read for the whole round, one write for everything that changed.
@@ -342,7 +342,7 @@ export async function simulateNationRoundAction(
   );
   // Nations of the Games knockout come from the results of the previous stage.
   const drawn = isGames
-    ? resolveNationGames(await readMatchesByPrefix([`${NATION_GAMES_TAG}-`])).participants
+    ? resolveNationGames(await readSummariesByPrefix([`${NATION_GAMES_TAG}-`])).participants
     : undefined;
   const playable = fixtures.flatMap((fixture) => {
     const nations = drawn ? drawn.get(fixture.id) : fixture;
