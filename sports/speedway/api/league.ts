@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { Club } from "@/sports/speedway/data/schema";
 import { CLUB_BY_REF, RIDERS } from "@/sports/speedway/data/season";
-import { readMatches } from "@/sports/speedway/sim/results-store";
+import { readSummaries } from "@/sports/speedway/sim/results-store";
 import {
   computeRiderStats,
   emptyTelemetry,
@@ -64,7 +64,7 @@ export type LeagueTableGroup = { id: string; title: string | null; teams: League
  * 1 bonus point for the better result over the two legs). Grouping and places: sim/league/table.ts.
  */
 export async function getLeagueTables(group?: string): Promise<LeagueTableGroup[]> {
-  const matches = await readMatches();
+  const matches = await readSummaries();
   const stages = resolveLeagueStages(matches);
 
   return resolveLeagueIds(group).flatMap((leagueId) =>
@@ -123,7 +123,7 @@ export function skillsOf(raw: RawRider): RiderSkills {
 
 export async function getTeamRiders(teamId: string): Promise<LeagueRider[]> {
   const clubId = CLUB_BY_REF.get(teamId)?.id;
-  const stats = computeRiderStats(await readMatches());
+  const stats = computeRiderStats(await readSummaries());
   const riders = RIDERS.filter((rider) => CLUB_BY_REF.get(rider.clubId)?.id === clubId).map((rider) =>
     mapRawRiderToLeagueRider(rider, stats.get(rider.id)),
   );
@@ -132,7 +132,7 @@ export async function getTeamRiders(teamId: string): Promise<LeagueRider[]> {
 
 export async function getLeagueRiders(group?: string): Promise<LeagueRiderWithSkills[]> {
   const leagueIds = resolveLeagueIds(group);
-  const stats = computeRiderStats(await readMatches());
+  const stats = computeRiderStats(await readSummaries());
   const raws = RIDERS.filter((rider) => leagueIds.includes(CLUB_BY_REF.get(rider.clubId)!.leagueId));
   const riders = z.array(leagueRiderSchema).parse(raws.map((rider) => mapRawRiderToLeagueRider(rider, stats.get(rider.id))));
   return riders.map((rider, index) => ({ ...rider, skills: skillsOf(raws[index]!) }));

@@ -1,9 +1,9 @@
 import { z } from "zod";
 
 import { CLUBS, LEAGUE_FINAL_FIXTURES, SEASON_FIXTURES } from "@/sports/speedway/data/season";
-import { matchScore } from "@/sports/speedway/engine/v1";
+import { scoreOf, type MatchLike } from "@/sports/speedway/sim/match-summary";
 import { resolveLeagueStages } from "@/sports/speedway/sim/league/resolve";
-import { readMatches, type StoredMatch } from "@/sports/speedway/sim/results-store";
+import { readSummaries } from "@/sports/speedway/sim/results-store";
 import { isFinished } from "@/sports/speedway/sim/stats";
 import {
   fixtureSchema,
@@ -74,7 +74,7 @@ function inGroup(group?: string): Fixture[] {
  * Final stage fixtures get their clubs from the results. Those whose clubs are not known yet
  * are left out, so the lists never show empty cards.
  */
-function withClubs(fixtures: Fixture[], matches: Record<string, StoredMatch>): Fixture[] {
+function withClubs(fixtures: Fixture[], matches: Record<string, MatchLike>): Fixture[] {
   const { participants } = resolveLeagueStages(matches);
   return fixtures.flatMap((fixture) => {
     if (fixture.homeId && fixture.awayId) return [fixture];
@@ -86,14 +86,14 @@ function withClubs(fixtures: Fixture[], matches: Record<string, StoredMatch>): F
 }
 
 /** Teams and, for finished matches, the final score. */
-function hydrate(fixtures: Fixture[], matches: Record<string, StoredMatch>): FixtureWithTeams[] {
+function hydrate(fixtures: Fixture[], matches: Record<string, MatchLike>): FixtureWithTeams[] {
   return fixtures.flatMap((fixture) => {
     const home = TEAM_REFS.get(fixture.homeId);
     const away = TEAM_REFS.get(fixture.awayId);
     if (!home || !away) return [];
 
     const stored = matches[fixture.id];
-    const score = stored && isFinished(stored) ? matchScore(stored.heats) : null;
+    const score = stored && isFinished(stored) ? scoreOf(stored) : null;
     return [
       { ...fixture, homeScore: score?.home ?? null, awayScore: score?.away ?? null, home, away },
     ];
@@ -102,7 +102,7 @@ function hydrate(fixtures: Fixture[], matches: Record<string, StoredMatch>): Fix
 
 /** `current` = the first matchday that still has a match to play; `total` = the longest league in the group. */
 export async function getMatchdayInfo(group?: string): Promise<{ current: number; total: number }> {
-  const matches = await readMatches();
+  const matches = await readSummaries();
   const fixtures = withClubs(inGroup(group), matches);
   const total = Math.max(1, ...fixtures.map((f) => f.matchday));
   const open = fixtures.filter((f) => !(matches[f.id] && isFinished(matches[f.id]!)));
@@ -113,14 +113,14 @@ export async function getMatchdayFixtures(
   matchday: number,
   group?: string,
 ): Promise<FixtureWithTeams[]> {
-  const matches = await readMatches();
+  const matches = await readSummaries();
   const fixtures = inGroup(group).filter((f) => f.matchday === matchday);
   return hydrate(withClubs(fixtures, matches), matches);
 }
 
 /** All league fixtures of the group, with teams; the tab filters and groups them. */
 export async function getFixtures(group?: string): Promise<FixtureWithTeams[]> {
-  const matches = await readMatches();
+  const matches = await readSummaries();
   return hydrate(withClubs(inGroup(group), matches), matches);
 }
 
@@ -128,7 +128,7 @@ export async function getFixtures(group?: string): Promise<FixtureWithTeams[]> {
 export async function getFinalStageNotice(group?: string): Promise<string | null> {
   const [leagueId, ...others] = resolveLeagueIds(group);
   if (!leagueId || others.length > 0) return null;
-  const state = resolveLeagueStages(await readMatches()).finals.get(leagueId);
+  const state = resolveLeagueStages(await readSummaries()).finals.get(leagueId);
   if (state?.status !== "pending") return null;
   const unit = state.missing === 1 ? "match" : "matches";
   return `Final stage starts after round ${state.lastRound} (${state.missing} ${unit} left)`;
@@ -138,7 +138,7 @@ export async function getFixture(id: string): Promise<FixtureWithTeams | null> {
   if (id.startsWith("cup-supercup-")) return getSuperCupFixture(id);
   if (id.startsWith("cup-")) return getCupFixture(id);
   if (id.startsWith("nation-")) return getNationFixture(id);
-  const matches = await readMatches();
+  const matches = await readSummaries();
   const fixtures = FIXTURES.filter((f) => f.id === id);
   const [fixture] = hydrate(withClubs(fixtures, matches), matches);
   return fixture ?? null;
@@ -146,7 +146,7 @@ export async function getFixture(id: string): Promise<FixtureWithTeams | null> {
 
 /** Every league match of one club (home and away), by round. Regional matches join later. */
 export async function getTeamFixtures(teamId: string): Promise<FixtureWithTeams[]> {
-  const matches = await readMatches();
+  const matches = await readSummaries();
   const own = withClubs(FIXTURES, matches)
     .filter((f) => f.homeId === teamId || f.awayId === teamId)
     .sort((a, b) => a.matchday - b.matchday);
