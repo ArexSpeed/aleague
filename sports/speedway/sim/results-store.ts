@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { connection } from "next/server";
 
@@ -149,7 +150,7 @@ export async function clearMatches() {
 }
 
 /** For pages: waits for the request first, so results are never frozen into a prerendered page. */
-export async function readMatches(): Promise<Record<string, StoredMatch>> {
+async function loadMatches(): Promise<Record<string, StoredMatch>> {
   await connection();
   const matches: Record<string, StoredMatch> = {};
   try {
@@ -181,6 +182,8 @@ export async function readMatches(): Promise<Record<string, StoredMatch>> {
   }
   return matches;
 }
+
+export const readMatches = cache(loadMatches);
 
 /**
  * Matches whose fixture id starts with one of the prefixes ("cup-", "east-gold-", ...).
