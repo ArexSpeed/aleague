@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
+import { JUNIOR_MAX_AGE } from "../sports/speedway/engine/v1/squad";
 
 import {
   clubSchema,
@@ -46,6 +47,7 @@ const plan = planNextSeason({
   clubs,
   riders,
   progressionSeed: "season-2:progression",
+  juniorMaxAge: JUNIOR_MAX_AGE,
 });
 
 const nameOf = new Map(clubs.map((club) => [club.id, club.fullName]));
@@ -99,14 +101,13 @@ const ageNext = new Map(plan.riders.map((r) => [r.id, r.age]));
 for (const division of ["junior", "open"] as const) {
   const top = plan.carryOver.grandPrixTop[division];
   console.log(
-    `  GP ${division} top 3: ${top.map((id) => `${riderName.get(id)} (${ageNext.get(id)})`).join(", ")}`,
+    `  GP ${division} previous top: ${top.map((id) => `${riderName.get(id)} (${ageNext.get(id)})`).join(", ")}`,
   );
-  if (division === "junior") {
-    for (const id of top) {
-      if ((ageNext.get(id) ?? 0) > 21)
-        console.log(`    WARNING: ${riderName.get(id)} is over 21 in season 2`);
-    }
-  }
+}
+for (const id of plan.carryOver.grandPrixDropped) {
+  console.log(
+    `  GP junior: ${riderName.get(id)} is ${ageNext.get(id)} in season 2, over ${JUNIOR_MAX_AGE}: left out, the GPE fills his place`,
+  );
 }
 console.log(
   `  SuperCup defender: ${plan.carryOver.superCupDefender} ${nameOf.get(plan.carryOver.superCupDefender)}`,

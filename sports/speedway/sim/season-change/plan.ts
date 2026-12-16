@@ -23,6 +23,7 @@ export type PlanInput<C extends ClubPlacing, R extends ProgressionRider> = {
   clubs: readonly C[];
   riders: readonly R[];
   progressionSeed: string;
+  juniorMaxAge: number;
 };
 
 export type SeasonPlan<C extends ClubPlacing, R extends ProgressionRider> = {
@@ -36,7 +37,7 @@ export type SeasonPlan<C extends ClubPlacing, R extends ProgressionRider> = {
 export function planNextSeason<C extends ClubPlacing, R extends ProgressionRider>(
   input: PlanInput<C, R>,
 ): SeasonPlan<C, R> {
-  const { archive, leagues, movement, clubs, riders, progressionSeed } = input;
+  const { archive, leagues, movement, clubs, riders, progressionSeed, juniorMaxAge } = input;
   const levelOf = (leagueId: string) => leagues.find((l) => l.id === leagueId)?.level ?? 0;
 
   const moves = computeMovement(archive, movement, clubs);
@@ -71,11 +72,21 @@ export function planNextSeason<C extends ClubPlacing, R extends ProgressionRider
         (leagueOrder.get(a.leagueId) ?? 0) - (leagueOrder.get(b.leagueId) ?? 0) || byRank(a, b),
     );
 
+  const nextRiders = progressRiders(riders, progressionSeed);
+  const ageNext = new Map(nextRiders.map((rider) => [rider.id, rider.age]));
+
   return {
     moves,
     clubs: nextClubs,
-    riders: progressRiders(riders, progressionSeed),
-    carryOver: carryOverOf(archive),
+    riders: nextRiders,
+    carryOver: carryOverOf(archive, {
+      ageNext: (riderId) => {
+        const age = ageNext.get(riderId);
+        if (age === undefined) throw new Error(`Unknown rider ${riderId}`);
+        return age;
+      },
+      juniorMaxAge,
+    }),
     clubRanking: [...clubs].sort(byRank).map((club) => club.id),
   };
 }

@@ -8,6 +8,7 @@ import {
   riderSchema,
 } from "../sports/speedway/data/schema";
 import { SEASON_FILES, type SeasonId } from "../sports/speedway/data/seasons";
+import { JUNIOR_MAX_AGE } from "../sports/speedway/engine/v1/squad";
 
 const arg = (name: string, fallback: string) => {
   const i = process.argv.indexOf(name);
@@ -44,7 +45,10 @@ for (const league of season.competitions) {
       );
     }
   } else {
-    assert.ok(members.every((c) => c.group === undefined), `${league.id}: no groups`);
+    assert.ok(
+      members.every((c) => c.group === undefined),
+      `${league.id}: no groups`,
+    );
   }
 }
 
@@ -78,8 +82,19 @@ if (seasonId !== "season-1") {
   assert.ok(supercup.defender && clubIds.has(supercup.defender), "SuperCup defender is a club");
   const riderIds = new Set(riders.map((r) => r.id));
   for (const [division, top] of Object.entries(gp.previousTop)) {
-    assert.equal(top.length, 3, `GP ${division}: top 3`);
-    assert.ok(top.every((id) => riderIds.has(id)), `GP ${division}: unknown rider`);
+    assert.ok(top.length <= 3, `GP ${division}: at most 3`);
+    if (division === "junior") {
+      for (const id of top) {
+        assert.ok(
+          riders.find((r) => r.id === id)!.age <= JUNIOR_MAX_AGE,
+          `GP junior: ${id} is too old`,
+        );
+      }
+    }
+    assert.ok(
+      top.every((id) => riderIds.has(id)),
+      `GP ${division}: unknown rider`,
+    );
   }
 }
 
