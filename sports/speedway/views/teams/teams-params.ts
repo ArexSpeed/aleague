@@ -1,4 +1,5 @@
 import type { ViewMode } from "@/components/toggle/view-mode-toggle";
+import { CURRENT_SEASON_ID, SEASON_FILES, type SeasonId } from "@/sports/speedway/data/seasons";
 import type { Division } from "@/sports/speedway/types/teams";
 import type { SquadKind } from "@/sports/speedway/types/national-squad";
 import type { RawSearchParams, SportId } from "@/sports/types";
@@ -32,6 +33,7 @@ export const DIVISION_LABELS: Record<Division, string> = {
 };
 
 export const CLUB_LEAGUE_ORDER = ["east-gold", "west-gold", "east-silver", "west-silver"] as const;
+const SEASON_IDS = Object.keys(SEASON_FILES) as SeasonId[];
 
 export type TeamsTab = (typeof TEAMS_TABS)[number]["id"];
 export type PanelTab = (typeof PANEL_TABS)[number]["id"];
@@ -50,6 +52,10 @@ export type TeamsParams = {
   team: string | undefined;
   panel: PanelTab;
   squad: SquadKind;
+  /** Riders tab: selected club / nation / free agents (undefined = first club). */
+  roster: string | undefined;
+  /** Riders tab: season whose riders are listed. */
+  season: SeasonId;
 };
 
 type Patch = Partial<Omit<TeamsParams, "sport" | "basePath">>;
@@ -92,6 +98,8 @@ export function parseTeamsParams(
         first(raw.squad),
         SQUAD_KINDS.map((kind) => kind.id),
       ) ?? "open",
+    roster: first(raw.roster) || undefined,
+    season: pick(first(raw.season), SEASON_IDS) ?? CURRENT_SEASON_ID,
   };
 }
 
@@ -115,6 +123,10 @@ export function buildTeamsHref(params: TeamsParams, patch: Patch = {}): string {
   if (next.team) query.set("team", next.team);
   if (next.panel !== "info") query.set("panel", next.panel);
   if (next.squad !== "open") query.set("squad", next.squad);
+  if (next.tab === "riders") {
+    if (next.roster) query.set("roster", next.roster);
+    if (next.season !== CURRENT_SEASON_ID) query.set("season", next.season);
+  }
   const qs = query.toString();
   return qs ? `${params.basePath}?${qs}` : params.basePath;
 }

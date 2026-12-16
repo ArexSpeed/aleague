@@ -1,0 +1,32 @@
+import { getRoster, getRosterOptions } from "@/sports/speedway/api/roster";
+import { FREE_AGENTS_ID } from "@/sports/speedway/types/roster";
+import type { TeamsParams } from "../teams-params";
+import { RosterTable } from "./roster-table";
+import { RosterToolbar } from "./roster-toolbar";
+
+/** Riders tab: pick a club / nation / free agents and a season, see the riders with their skills. */
+export async function RidersTab({ params }: { params: TeamsParams }) {
+  const options = getRosterOptions(params.season);
+  const roster = await getRoster(params.season, params.roster);
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col pb-3">
+      <RosterToolbar
+        params={params}
+        options={options}
+        teamId={roster.teamId}
+        count={roster.riders.length}
+      />
+
+      <div className="mt-2 flex min-h-0 min-w-0 flex-1 flex-col">
+        {roster.riders.length === 0 ? (
+          <p className="p-6 text-center text-sm font-semibold text-fg-faint">
+            {roster.teamId === FREE_AGENTS_ID ? "No free agents in this season" : "No riders"}
+          </p>
+        ) : (
+          <RosterTable riders={roster.riders} />
+        )}
+      </div>
+    </div>
+  );
+}

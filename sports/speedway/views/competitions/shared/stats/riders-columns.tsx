@@ -55,11 +55,13 @@ const SKILLS = [
   { key: "condition", header: "C", title: "Condition" },
 ] as const;
 
-/** S, T, F, R, C, AVG. */
-export function getRiderSkillsColumns(): Column<LeagueRiderWithSkills>[] {
+/** S, T, F, R, C, AVG. Works for every row type that carries `skills` (league riders, roster riders). */
+export function getRiderSkillsColumns<
+  T extends { skills: RiderSkills } = LeagueRiderWithSkills,
+>(): Column<T>[] {
   return [
     ...SKILLS.map(
-      (skill): Column<LeagueRiderWithSkills> => ({
+      (skill): Column<T> => ({
         id: skill.key,
         header: skill.header,
         title: skill.title,
