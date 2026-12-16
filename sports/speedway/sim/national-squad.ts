@@ -69,9 +69,6 @@ export function autoPickSquad(nationCode: string, kind: SquadKind): string[] {
     .map((rider) => rider.id);
 }
 
-/** TODO: the current season from the config. For now squads belong to season 1, like data/season-1/. */
-export const SQUAD_SEASON_ID = "season-1";
-
 /**
  * Id of a squad record in the results table. The "squad-" prefix must match SQUAD_PREFIX in
  * results-store.ts, which keeps these rows out of the match results.

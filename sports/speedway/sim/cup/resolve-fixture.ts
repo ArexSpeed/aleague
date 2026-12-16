@@ -1,10 +1,10 @@
 import { cache } from "react";
 
 import { CLUBS, CUP_DEFINITION, CUP_PLAN, SEASON_FIXTURES } from "@/sports/speedway/data/season";
-import { matchScore } from "@/sports/speedway/engine/v1";
 
 import { FIXTURE_BY_ID } from "../match-setup";
-import { readMatchesByPrefix, type StoredMatch } from "../results-store";
+import { heatsPlayed, scoreOf, type MatchSummary } from "../match-summary";
+import { readSummariesByPrefix } from "../results-store";
 import { isFinished } from "../stats";
 import { cupFixtureId, parseCupFixtureId } from "./fixtures";
 import { fixtureParticipants, resolveCup, type CupState } from "./resolve";
@@ -16,14 +16,14 @@ const PREFIXES = ["cup-", ...CUP_DEFINITION.leagues.map((league) => `${league}-`
 
 export type CupRuntime = {
   state: CupState;
-  matches: Record<string, StoredMatch>;
+  matches: Record<string, MatchSummary>;
   participants: Map<string, { homeId: string; awayId: string }>;
   seeded: SeededResult;
 };
 
 /** The whole cup from the stored results. Cached per request. */
 export const getCupRuntime = cache(async (): Promise<CupRuntime> => {
-  const matches = await readMatchesByPrefix(PREFIXES);
+  const matches = await readSummariesByPrefix(PREFIXES);
   const seeded = resolveSeeded(CUP_DEFINITION, SEASON_FIXTURES, matches, CLUBS);
   const state = resolveCup({
     def: CUP_DEFINITION,
@@ -32,7 +32,7 @@ export const getCupRuntime = cache(async (): Promise<CupRuntime> => {
     seeded,
     scoreOf: (id) => {
       const match = matches[id];
-      return match && isFinished(match) ? matchScore(match.heats) : null;
+      return match && isFinished(match) ? scoreOf(match) : null;
     },
     seedRank: buildSeedRank(CUP_DEFINITION, SEASON_FIXTURES, matches, CLUBS),
   });
@@ -90,7 +90,7 @@ export async function canRewind(fixtureId: string): Promise<{ ok: true } | { ok:
 
   const { matches } = await getCupRuntime();
   for (const [otherId, match] of Object.entries(matches)) {
-    if (match.heats.length === 0) continue;
+    if (heatsPlayed(match) === 0) continue;
     const other = parseCupFixtureId(otherId);
     if (!other) continue;
     const laterRound = other.roundNumber > id.roundNumber;

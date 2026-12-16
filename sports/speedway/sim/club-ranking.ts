@@ -5,7 +5,7 @@ import {
   emptyTeamStats,
   isFinished,
 } from "./stats";
-import type { StoredMatch } from "./results-store";
+import type { MatchLike } from "./match-summary";
 
 // TODO: club ranking (Elo)
 // This is a temporary module calculating club ranking based on league standings.
@@ -56,7 +56,7 @@ export function getDeterministicDefaultClubOrder(clubs: Club[] = CLUBS): string[
  * Returns { status: "pending" } if leagues are not finished, or accepts manual list.
  */
 export function getTemporaryClubRanking(options?: {
-  matches?: Record<string, StoredMatch>;
+  matches?: Record<string, MatchLike>;
   manualClubOrder?: string[];
   clubs?: Club[];
 }): ClubRankingResult {

@@ -1,6 +1,6 @@
 import { CLUBS } from "@/sports/speedway/data/season";
 import type { Fixture } from "@/sports/speedway/data/schema";
-import { MATCH_HEATS, matchScore } from "@/sports/speedway/engine/v1";
+import { MATCH_HEATS } from "@/sports/speedway/engine/v1";
 import type {
   LeagueTeam,
   RiderTelemetry,
@@ -8,12 +8,12 @@ import type {
   VenueStats,
 } from "@/sports/speedway/types/league";
 import { clubsOfMatch, FIXTURE_BY_ID } from "./match-setup";
+import { heatsPlayed, scoreOf, toSummary, type MatchLike } from "./match-summary";
 import { participantOf } from "./participants";
-import type { StoredMatch } from "./results-store";
 
 /** League table and rider statistics, calculated from the stored matches. Pure: no I/O. */
 
-export const isFinished = (match: StoredMatch) => match.heats.length >= MATCH_HEATS;
+export const isFinished = (match: MatchLike) => heatsPlayed(match) >= MATCH_HEATS;
 
 /** Which fixtures a calculation counts. Default: club leagues only (east-gold, west-gold, ...). */
 export type FixtureFilter = (fixture: Fixture) => boolean;
@@ -40,7 +40,7 @@ const WIN_POINTS = 2;
 const DRAW_POINTS = 1;
 const BONUS_POINTS = 1;
 
-type Matches = Record<string, StoredMatch>;
+type Matches = Record<string, MatchLike>;
 
 export type TeamStats = Pick<
   LeagueTeam,
@@ -96,12 +96,16 @@ export function computeTeamStats(
   // Two legs of the same pair (match and return match) decide the bonus point.
   const legs = new Map<string, { clubId: string; scored: number }[][]>();
 
-  for (const match of Object.values(matches)) {
+  for (const [fixtureId, match] of Object.entries(matches)) {
     if (!isFinished(match)) continue;
-    const fixture = FIXTURE_BY_ID.get(match.fixtureId);
+    const fixture = FIXTURE_BY_ID.get(fixtureId);
     if (!fixture || !include(fixture)) continue;
-    const { homeId, awayId } = clubsOfMatch(match);
-    const score = matchScore(match.heats);
+    const { homeId, awayId } = clubsOfMatch({
+      fixtureId,
+      homeId: match.homeId,
+      awayId: match.awayId,
+    });
+    const score = scoreOf(match);
 
     const apply = (
       clubId: string,
@@ -220,21 +224,18 @@ export function computeRiderStats(
 ): Map<string, RiderStats> {
   const acc = new Map<string, { total: Acc; home: Acc; away: Acc }>();
 
-  for (const match of Object.values(matches)) {
-    const fixture = FIXTURE_BY_ID.get(match.fixtureId);
+  for (const [fixtureId, match] of Object.entries(matches)) {
+    const fixture = FIXTURE_BY_ID.get(fixtureId);
     if (!fixture || !include(fixture)) continue;
-    for (const heat of match.heats) {
-      for (const r of heat.riders) {
-        if (!acc.has(r.riderId))
-          acc.set(r.riderId, { total: newAcc(), home: newAcc(), away: newAcc() });
-        const rider = acc.get(r.riderId)!;
-        for (const a of [rider.total, rider[r.side]]) {
-          a.matches.add(match.fixtureId);
-          a.heats++;
-          a.points += r.points;
-          if (r.bonus) a.bonus++;
-          a.places[r.position - 1]!++;
-        }
+    for (const line of toSummary(match).riders) {
+      if (!acc.has(line.id)) acc.set(line.id, { total: newAcc(), home: newAcc(), away: newAcc() });
+      const rider = acc.get(line.id)!;
+      for (const a of [rider.total, rider[line.side]]) {
+        a.matches.add(fixtureId);
+        a.heats += line.heats;
+        a.points += line.points;
+        a.bonus += line.bonus;
+        line.places.forEach((count, i) => (a.places[i]! += count));
       }
     }
   }

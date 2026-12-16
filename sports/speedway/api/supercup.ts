@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { sportPath } from "@/lib/paths";
 import { CLUB_BY_REF, RIDERS, SUPERCUP_DEFINITION } from "@/sports/speedway/data/season";
-import { matchScore } from "@/sports/speedway/engine/v1";
+import { scoreOf as scoreOfMatch } from "@/sports/speedway/sim/match-summary";
 import { computeRiderStats, isFinished } from "@/sports/speedway/sim/stats";
 import { parseSuperCupFixtureId } from "@/sports/speedway/sim/supercup/fixtures";
 import { getSuperCupRuntime } from "@/sports/speedway/sim/supercup/runtime";
@@ -58,7 +58,7 @@ const scoreOf = (
 ) => {
   const match = matches[id];
   if (!match || !isFinished(match)) return null;
-  const score = matchScore(match.heats);
+  const score = scoreOfMatch(match);
   return { home: score.home, away: score.away };
 };
 

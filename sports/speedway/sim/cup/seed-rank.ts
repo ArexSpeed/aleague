@@ -1,7 +1,7 @@
 import type { Club, Fixture } from "@/sports/speedway/data/schema";
 import type { CupDefinition } from "@/sports/speedway/types/cup";
 
-import type { StoredMatch } from "../results-store";
+import type { MatchLike } from "../match-summary";
 import { standingsAsOfRound } from "../standings";
 import type { SeedRank } from "./resolve";
 import { snapshotMatchday } from "./seeding";
@@ -15,7 +15,7 @@ import { snapshotMatchday } from "./seeding";
 export function buildSeedRank(
   def: CupDefinition,
   fixtures: readonly Fixture[],
-  matches: Record<string, StoredMatch>,
+  matches: Record<string, MatchLike>,
   clubs: readonly Club[],
 ): SeedRank {
   const stage = def.seeding.snapshot.stage;

@@ -3,7 +3,8 @@ import { cache } from "react";
 import { SUPERCUP_DEFINITION } from "@/sports/speedway/data/season";
 
 import type { ResolvedFixture } from "../cup/resolve-fixture";
-import { readMatchesByPrefix, type StoredMatch } from "../results-store";
+import { heatsPlayed, type MatchSummary } from "../match-summary";
+import { readSummariesByPrefix } from "../results-store";
 import { isFinished } from "../stats";
 import { resolveSuperCupBracket, type SuperCupBracket } from "./bracket";
 import { resolveSuperCupField, type SuperCupField } from "./field";
@@ -15,12 +16,12 @@ const PREFIXES = ["east-gold-", "west-gold-", "east-silver-", "west-silver-", "c
 export type SuperCupRuntime = {
   field: SuperCupField;
   bracket: SuperCupBracket;
-  matches: Record<string, StoredMatch>;
+  matches: Record<string, MatchSummary>;
 };
 
 /** The whole SuperCup from the stored results. Cached per request. */
 export const getSuperCupRuntime = cache(async (): Promise<SuperCupRuntime> => {
-  const matches = await readMatchesByPrefix(PREFIXES);
+  const matches = await readSummariesByPrefix(PREFIXES);
   const inputs = await loadQualificationInputs(matches);
   const field = resolveSuperCupField(SUPERCUP_DEFINITION, inputs);
   const bracket = resolveSuperCupBracket({
@@ -52,10 +53,10 @@ export async function canRewindSuperCup(
   fixtureId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const id = parseSuperCupFixtureId(fixtureId)!;
-  const saved = await readMatchesByPrefix(["cup-supercup-"]);
+  const saved = await readSummariesByPrefix(["cup-supercup-"]);
   const blocking = Object.keys(saved).find((otherId) => {
     const other = parseSuperCupFixtureId(otherId);
-    if (!other || saved[otherId]!.heats.length === 0) return false;
+    if (!other || heatsPlayed(saved[otherId]!) === 0) return false;
     return (
       other.roundNumber > id.roundNumber ||
       (other.roundNumber === id.roundNumber && other.pair === id.pair && other.leg > id.leg)

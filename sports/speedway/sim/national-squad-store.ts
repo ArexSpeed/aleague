@@ -1,9 +1,9 @@
 import { connection } from "next/server";
 
+import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import { storedSquadSchema, type SquadKind, type StoredSquad } from "@/sports/speedway/types/national-squad";
 import {
   resolveSquad,
-  SQUAD_SEASON_ID,
   squadKindOf,
   squadRecordId,
   type ResolvedSquad,
@@ -49,7 +49,7 @@ export async function saveNationalSquad(
 
 /** The squad of a nation as the rest of the app uses it: saved when valid, otherwise automatic. */
 export async function getSquad(nationCode: string, kind: SquadKind): Promise<ResolvedSquad> {
-  return resolveSquad(await getNationalSquad(SQUAD_SEASON_ID, nationCode, kind), nationCode, kind);
+  return resolveSquad(await getNationalSquad(CURRENT_SEASON_ID, nationCode, kind), nationCode, kind);
 }
 
 /** Squads of the nations playing a fixture, by nation code (rider ids). Empty for club competitions. */

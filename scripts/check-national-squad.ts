@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import { NATIONS, RIDERS, SEASON_FIXTURES } from "../sports/speedway/data/season";
+import { CURRENT_SEASON_ID } from "../sports/speedway/data/seasons";
 import { overall } from "../sports/speedway/engine/v1";
 import { JUNIOR_MAX_AGE } from "../sports/speedway/engine/v1/squad";
 import { newStoredMatch } from "../sports/speedway/sim/match-setup";
@@ -9,7 +10,6 @@ import {
   eligibleRiders,
   NATIONAL_SQUAD_SIZE,
   resolveSquad,
-  SQUAD_SEASON_ID,
   squadKindOf,
   squadRecordId,
   validateNationalSquad,
@@ -150,7 +150,7 @@ for (const tag of ["nation-league", "nation-junior"]) {
 }
 
 // Record ids: one per season, nation and kind, and never mistaken for a match or an individual record.
-const ids = NATIONS.flatMap((nation) => KINDS.map((kind) => squadRecordId(SQUAD_SEASON_ID, nation.code, kind)));
+const ids = NATIONS.flatMap((nation) => KINDS.map((kind) => squadRecordId(CURRENT_SEASON_ID, nation.code, kind)));
 assert.equal(new Set(ids).size, ids.length, "squad record ids are not unique");
 assert.equal(squadRecordId("season-1", "ARK", "open"), "squad-season-1-ARK-open");
 assert.ok(ids.every((id) => id.startsWith("squad-") && !id.startsWith("individual-")), "squad record id prefix");

@@ -13,7 +13,7 @@ import { resolveLeagueStages } from "../league/resolve";
 import { leagueTable } from "../league/table";
 import { regioFinalWinner } from "../regio/final";
 import { loadRegioResults } from "../regio/load";
-import type { StoredMatch } from "../results-store";
+import type { MatchLike } from "../match-summary";
 import { isFinished } from "../stats";
 import { loadTournament } from "../tournament/load";
 import type { QualificationInputs, SourceValue } from "./field";
@@ -23,7 +23,7 @@ import type { QualificationInputs, SourceValue } from "./field";
 const LEAGUES = ["east-gold", "west-gold", "east-silver", "west-silver"];
 
 /** Final tables of the finished leagues (every match, final stage included). */
-function leagueTables(matches: Record<string, StoredMatch>): QualificationInputs["leagues"] {
+function leagueTables(matches: Record<string, MatchLike>): QualificationInputs["leagues"] {
   const stages = resolveLeagueStages(matches);
   return Object.fromEntries(
     LEAGUES.map((leagueId) => {
@@ -67,7 +67,7 @@ function cupPlaces(state: CupState): QualificationInputs["cup"] {
  * Temporary order of all clubs until the club ranking exists: Gold before Silver, then the league
  * position, East before West. Leagues that are not finished use their current table. TODO: club ranking.
  */
-export function temporaryRanking(matches: Record<string, StoredMatch>): string[] {
+export function temporaryRanking(matches: Record<string, MatchLike>): string[] {
   const stages = resolveLeagueStages(matches);
   const tableOf = (leagueId: string) =>
     leagueTable(leagueId, matches, { stages }).flatMap((group) =>
@@ -102,7 +102,7 @@ async function tournamentWinner(competition: "pairs" | "fours"): Promise<SourceV
 }
 
 export async function loadQualificationInputs(
-  matches: Record<string, StoredMatch>,
+  matches: Record<string, MatchLike>,
 ): Promise<QualificationInputs> {
   const [cup, regio, pairs, fours] = await Promise.all([
     getCupRuntime(),

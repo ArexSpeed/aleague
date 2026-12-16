@@ -3,7 +3,7 @@ import { z } from "zod";
 import { sportPath } from "@/lib/paths";
 import { mapRawRiderToLeagueRider, skillsOf } from "@/sports/speedway/api/league";
 import { CLUB_BY_REF, CLUBS, CUP_DEFINITION, CUP_PLAN, RIDERS } from "@/sports/speedway/data/season";
-import { matchScore } from "@/sports/speedway/engine/v1";
+import { scoreOf as scoreOfMatch } from "@/sports/speedway/sim/match-summary";
 import { cupFixtureId, parseCupFixtureId } from "@/sports/speedway/sim/cup/fixtures";
 import type { CupGroupPlan } from "@/sports/speedway/sim/cup/plan";
 import type { CupPair } from "@/sports/speedway/sim/cup/resolve";
@@ -80,7 +80,7 @@ export async function getCupFixturesView(): Promise<CupFixturesView> {
   const scoreOf = (id: string) => {
     const match = matches[id];
     if (!match || !isFinished(match)) return null;
-    const score = matchScore(match.heats);
+    const score = scoreOfMatch(match);
     return { home: score.home, away: score.away };
   };
 
@@ -220,7 +220,7 @@ export async function getCupFixture(id: string): Promise<FixtureWithTeams | null
   if (!clubs) return null;
 
   const stored = matches[id];
-  const score = stored && isFinished(stored) ? matchScore(stored.heats) : null;
+  const score = stored && isFinished(stored) ? scoreOfMatch(stored) : null;
   return {
     id,
     competitionId: CUP_DEFINITION.id,

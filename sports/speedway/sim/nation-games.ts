@@ -1,7 +1,6 @@
 import { NATION_GAMES_FIXTURES } from "@/sports/speedway/data/season";
-import { matchScore } from "@/sports/speedway/engine/v1";
 
-import type { StoredMatch } from "./results-store";
+import { scoreOf, type MatchLike } from "./match-summary";
 import { compareTable } from "./standings";
 import { computeTeamStats, emptyTeamStats, isFinished, type TeamStats } from "./stats";
 
@@ -43,15 +42,15 @@ function groupTable(group: NationGamesGroup, stats: Map<string, TeamStats>): Nat
  * Winner and loser of a knockout match, null while it is not finished. On a draw the home side goes on
  * (in a semi-final: the group winner). TODO: run-off heat.
  */
-function outcome(pair: Pair | undefined, match: StoredMatch | undefined) {
+function outcome(pair: Pair | undefined, match: MatchLike | undefined) {
   if (!pair || !match || !isFinished(match)) return null;
-  const score = matchScore(match.heats);
+  const score = scoreOf(match);
   return score.away > score.home
     ? { winner: pair.awayId, loser: pair.homeId }
     : { winner: pair.homeId, loser: pair.awayId };
 }
 
-export function resolveNationGames(matches: Record<string, StoredMatch>): NationGamesState {
+export function resolveNationGames(matches: Record<string, MatchLike>): NationGamesState {
   const stats = computeTeamStats(
     matches,
     (f) => f.competitionId === NATION_GAMES_TAG && f.stage === "regular",

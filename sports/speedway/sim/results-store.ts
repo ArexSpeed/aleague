@@ -1,8 +1,11 @@
+import { cache } from "react";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { connection } from "next/server";
 
 import type { PlayedHeat, Weather } from "@/sports/speedway/engine/v1";
 import type { RiderRatings } from "@/sports/speedway/types/rider-ratings";
+import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
+import { summarizeMatch, type MatchSummary } from "./match-summary";
 
 /**
  * Match results of the test version, kept in one Supabase table: `sim_matches`,
@@ -37,6 +40,10 @@ export type StoredMatch = {
 export type MatchRow = { attempt: number; data: StoredMatch | null };
 
 const TABLE = "speedway_sim_matches";
+/** Rows of other seasons are never read or changed here. */
+const SEASON = CURRENT_SEASON_ID;
+/** Primary key of the table. */
+const CONFLICT = "season_id,fixture_id";
 const INDIVIDUAL_PREFIX = "individual-";
 /** National squads (squadRecordId in national-squad.ts): saved here, but they are not matches. */
 const SQUAD_PREFIX = "squad-";
@@ -84,6 +91,7 @@ export async function getRow(fixtureId: string): Promise<MatchRow> {
   const { data, error } = await db
     .from(TABLE)
     .select("attempt, data")
+    .eq("season_id", SEASON)
     .eq("fixture_id", fixtureId)
     .maybeSingle();
   if (error) fail(error);
@@ -100,6 +108,7 @@ export async function getRows(fixtureIds: string[]): Promise<Map<string, MatchRo
     const { data, error } = await db
       .from(TABLE)
       .select("fixture_id, attempt, data")
+      .eq("season_id", SEASON)
       .in("fixture_id", part);
     if (error) fail(error);
     for (const r of data ?? []) rows.set(r.fixture_id as string, toRow(r));
@@ -114,8 +123,13 @@ export async function saveMatches(matches: StoredMatch[]) {
 
   for (const part of chunks(matches, 20)) {
     const { error } = await db.from(TABLE).upsert(
-      part.map((m) => ({ fixture_id: m.fixtureId, data: m })),
-      { onConflict: "fixture_id" },
+      part.map((m) => ({
+        season_id: SEASON,
+        fixture_id: m.fixtureId,
+        data: m,
+        summary: summarizeMatch(m),
+      })),
+      { onConflict: CONFLICT },
     );
     if (error) fail(error);
   }
@@ -128,9 +142,14 @@ export async function removeMatch(fixtureId: string, reroll: boolean) {
   const db = supabase();
   if (!db) return;
 
-  const row: Record<string, unknown> = { fixture_id: fixtureId, data: null };
+  const row: Record<string, unknown> = {
+    season_id: SEASON,
+    fixture_id: fixtureId,
+    data: null,
+    summary: null,
+  };
   if (reroll) row.attempt = Date.now();
-  const { error } = await db.from(TABLE).upsert(row, { onConflict: "fixture_id" });
+  const { error } = await db.from(TABLE).upsert(row, { onConflict: CONFLICT });
   if (error) fail(error);
 }
 
@@ -141,7 +160,8 @@ export async function clearMatches() {
 
   const { error } = await db
     .from(TABLE)
-    .update({ data: null, attempt: Date.now() })
+    .update({ data: null, summary: null, attempt: Date.now() })
+    .eq("season_id", SEASON)
     .not("data", "is", null)
     // A reset removes results; the squads a player picked stay.
     .not("fixture_id", "like", `${SQUAD_PREFIX}%`);
@@ -149,72 +169,106 @@ export async function clearMatches() {
 }
 
 /** For pages: waits for the request first, so results are never frozen into a prerendered page. */
-export async function readMatches(): Promise<Record<string, StoredMatch>> {
-  await connection();
-  const matches: Record<string, StoredMatch> = {};
-  try {
-    const url = process.env.SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !key) return matches;
+type Page<T> = PromiseLike<{ data: T[] | null; error: { message: string } | null }>;
 
-    const db = supabase();
-    if (!db) return matches;
-
-    for (let from = 0; ; from += PAGE) {
-      const { data, error } = await db
-        .from(TABLE)
-        .select("fixture_id, data")
-        .not("data", "is", null)
-        .not("fixture_id", "like", `${INDIVIDUAL_PREFIX}%`)
-        .not("fixture_id", "like", `${SQUAD_PREFIX}%`)
-        .not("fixture_id", "like", `${EVENT_PREFIX}%`)
-        .order("fixture_id")
-        .range(from, from + PAGE - 1);
-      if (error) {
-        return matches;
-      }
-      for (const row of data ?? []) matches[row.fixture_id as string] = row.data as StoredMatch;
-      if ((data?.length ?? 0) < PAGE) break;
-    }
-  } catch {
-    return matches;
+/** Every page of a query: Supabase returns at most PAGE rows per request. */
+async function fetchAll<T>(page: (from: number, to: number) => Page<T>): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await page(from, from + PAGE - 1);
+    if (error) fail(error);
+    rows.push(...(data ?? []));
+    if ((data?.length ?? 0) < PAGE) break;
   }
-  return matches;
+  return rows;
 }
 
 /**
- * Matches whose fixture id starts with one of the prefixes ("cup-", "east-gold-", ...).
- * Unlike readMatches it throws on errors: a draw made from partial results would be wrong.
+ * Adds to `into` the summaries of the matches whose fixture id starts with `prefix`
+ * (null = every match: not the individual, squad and event records).
+ * A match saved before the `summary` column existed has none yet, so it is summarized from its `data`.
+ * The result is the same with or without the backfill (scripts/backfill-summary.ts), only bigger without it.
  */
-export async function readMatchesByPrefix(
-  prefixes: string[],
-): Promise<Record<string, StoredMatch>> {
-  await connection();
-  const matches: Record<string, StoredMatch> = {};
+async function collectSummaries(into: Record<string, MatchSummary>, prefix: string | null) {
   const db = supabase();
 
-  for (const prefix of prefixes) {
-    for (let from = 0; ; from += PAGE) {
-      const { data, error } = await db
-        .from(TABLE)
-        .select("fixture_id, data")
-        .like("fixture_id", `${prefix}%`)
-        .not("data", "is", null)
-        .order("fixture_id")
-        .range(from, from + PAGE - 1);
-      if (error) fail(error);
-      for (const row of data ?? []) matches[row.fixture_id as string] = row.data as StoredMatch;
-      if ((data?.length ?? 0) < PAGE) break;
-    }
+  const summarized = await fetchAll<{ fixture_id: string; summary: MatchSummary }>((from, to) => {
+    const query = db
+      .from(TABLE)
+      .select("fixture_id, summary")
+      .eq("season_id", SEASON)
+      .not("summary", "is", null);
+    return (
+      prefix === null
+        ? query
+            .not("fixture_id", "like", `${INDIVIDUAL_PREFIX}%`)
+            .not("fixture_id", "like", `${SQUAD_PREFIX}%`)
+            .not("fixture_id", "like", `${EVENT_PREFIX}%`)
+        : query.like("fixture_id", `${prefix}%`)
+    )
+      .order("fixture_id")
+      .range(from, to);
+  });
+  for (const row of summarized) into[row.fixture_id] = row.summary;
+
+  const legacy = await fetchAll<{ fixture_id: string; data: StoredMatch }>((from, to) => {
+    const query = db
+      .from(TABLE)
+      .select("fixture_id, data")
+      .eq("season_id", SEASON)
+      .is("summary", null)
+      .not("data", "is", null);
+    return (
+      prefix === null
+        ? query
+            .not("fixture_id", "like", `${INDIVIDUAL_PREFIX}%`)
+            .not("fixture_id", "like", `${SQUAD_PREFIX}%`)
+            .not("fixture_id", "like", `${EVENT_PREFIX}%`)
+        : query.like("fixture_id", `${prefix}%`)
+    )
+      .order("fixture_id")
+      .range(from, to);
+  });
+  for (const row of legacy) {
+    if (Array.isArray(row.data?.heats)) into[row.fixture_id] = summarizeMatch(row.data);
   }
-  return matches;
+}
+
+/** For pages: waits for the request first, so results are never frozen into a prerendered page. */
+async function loadSummaries(): Promise<Record<string, MatchSummary>> {
+  await connection();
+  const summaries: Record<string, MatchSummary> = {};
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return summaries;
+  try {
+    await collectSummaries(summaries, null);
+  } catch (error) {
+    // A page shows what it could read instead of failing.
+    console.error("readSummaries failed", error);
+  }
+  return summaries;
+}
+
+/** Short form of every match, by fixture id: all that tables and statistics need. Cached per request. */
+export const readSummaries = cache(loadSummaries);
+
+/**
+ * Summaries of the matches whose fixture id starts with one of the prefixes.
+ * It throws on errors: a draw made from partial results would be wrong.
+ */
+export async function readSummariesByPrefix(
+  prefixes: string[],
+): Promise<Record<string, MatchSummary>> {
+  await connection();
+  const summaries: Record<string, MatchSummary> = {};
+  for (const prefix of prefixes) await collectSummaries(summaries, prefix);
+  return summaries;
 }
 
 /** Saves one record that is not a match (individual cycle / tournament). `data` is validated by the caller. */
 export async function saveRecord(id: string, data: unknown) {
   const { error } = await supabase()
     .from(TABLE)
-    .upsert({ fixture_id: id, data }, { onConflict: "fixture_id" });
+    .upsert({ season_id: SEASON, fixture_id: id, data }, { onConflict: CONFLICT });
   if (error) fail(error);
 }
 
@@ -224,8 +278,8 @@ export async function saveRecords(records: { id: string; data: unknown }[]) {
   const { error } = await supabase()
     .from(TABLE)
     .upsert(
-      records.map((r) => ({ fixture_id: r.id, data: r.data })),
-      { onConflict: "fixture_id" },
+      records.map((r) => ({ season_id: SEASON, fixture_id: r.id, data: r.data })),
+      { onConflict: CONFLICT },
     );
   if (error) fail(error);
 }
@@ -239,6 +293,7 @@ export async function readRecordsByPrefix(prefix: string): Promise<Map<string, u
     const { data, error } = await db
       .from(TABLE)
       .select("fixture_id, data")
+      .eq("season_id", SEASON)
       .like("fixture_id", `${prefix}%`)
       .not("data", "is", null)
       .order("fixture_id")

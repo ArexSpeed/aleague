@@ -1,7 +1,7 @@
 import type { Club, Fixture } from "@/sports/speedway/data/schema";
 
 import { computeTeamStats, emptyTeamStats, isFinished } from "./stats";
-import type { StoredMatch } from "./results-store";
+import type { MatchLike } from "./match-summary";
 
 /** League table order: points, small-points balance, small points scored. */
 export type TableKey = { points: number; bilans: number; pointsPlus: number };
@@ -29,14 +29,14 @@ export function standingsAsOfRound(
   stage: string,
   matchday: number,
   fixtures: readonly Fixture[],
-  matches: Record<string, StoredMatch>,
+  matches: Record<string, MatchLike>,
   clubs: readonly Club[],
 ): Standings {
   const scope = fixtures.filter(
     (f) => f.competitionId === leagueId && f.stage === stage && f.matchday <= matchday,
   );
 
-  const scoped: Record<string, StoredMatch> = {};
+  const scoped: Record<string, MatchLike> = {};
   let missingMatches = 0;
   for (const fixture of scope) {
     const match = matches[fixture.id];

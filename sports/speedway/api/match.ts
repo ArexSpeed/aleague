@@ -25,7 +25,11 @@ import {
   type SeasonRider,
 } from "@/sports/speedway/sim/match-setup";
 import { nationSquadsOf } from "@/sports/speedway/sim/national-squad-store";
-import { getRow, readMatches, type StoredMatch } from "@/sports/speedway/sim/results-store";
+import {
+  getRow,
+  readSummaries,
+  type StoredMatch,
+} from "@/sports/speedway/sim/results-store";
 import { computeRiderStats, isFinished, type RiderStats } from "@/sports/speedway/sim/stats";
 import {
   matchSchema,
@@ -186,14 +190,15 @@ export async function getMatch(id: string): Promise<Match | null> {
   const guest = participantOf(fixture.competitionId, fixture.awayId);
   if (!host || !guest) return null;
 
-  const matches = await readMatches();
+  // Statistics come from the summaries of all matches; only this match is read whole.
+  const summaries = await readSummaries();
   const row = await getRow(id);
   const nationSquads = await nationSquadsOf(fixture.competitionId, [
     fixture.homeId,
     fixture.awayId,
   ]);
   const stored =
-    matches[id] ??
+    row.data ??
     newStoredMatch(
       id,
       row.attempt,
@@ -203,7 +208,7 @@ export async function getMatch(id: string): Promise<Match | null> {
   const format = formatOfCompetition(fixture.competitionId);
   // A nation's riders are counted by the competition's tag (nation-league and nation-junior never mix, as in Cup).
   const stats = computeRiderStats(
-    matches,
+    summaries,
     isNationCompetition(fixture.competitionId)
       ? (f) => f.competitionId === fixture.competitionId
       : undefined,

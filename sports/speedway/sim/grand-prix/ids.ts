@@ -3,7 +3,7 @@ import type { IndividualDivision } from "@/sports/speedway/types/individual";
 
 /**
  * Records of the Grand Prix share the individual results table. The `individual-gp-` prefix keeps
- * them out of the league matches (`readMatches` skips `individual-`) and apart from the country
+ * them out of the league matches (`readSummaries` skips `individual-`) and apart from the country
  * cycles (`individual-country-`).
  */
 export const GRAND_PRIX_PREFIX = "individual-gp-";

@@ -8,13 +8,13 @@ import {
 import { resolveLeagueStages } from "./league/resolve";
 import { FIXTURE_BY_ID } from "./match-setup";
 import { isNationGamesKnockout, NATION_GAMES_TAG, resolveNationGames } from "./nation-games";
-import { readMatchesByPrefix } from "./results-store";
+import { readSummariesByPrefix } from "./results-store";
 import { parseSuperCupFixtureId } from "./supercup/fixtures";
 import { canRewindSuperCup, resolveSuperCupFixture } from "./supercup/runtime";
 
 const FINAL_IDS = new Set(LEAGUE_FINAL_FIXTURES.map((f) => f.id));
 
-const readNationGames = () => readMatchesByPrefix([`${NATION_GAMES_TAG}-`]);
+const readNationGames = () => readSummariesByPrefix([`${NATION_GAMES_TAG}-`]);
 
 /** Who plays a fixture: league final stages and Nation Games from the results, the cup from its draw. */
 export async function resolveFixture(fixtureId: string): Promise<ResolvedFixture> {
@@ -28,7 +28,7 @@ export async function resolveFixture(fixtureId: string): Promise<ResolvedFixture
   if (!FINAL_IDS.has(fixtureId)) return resolveCupFixture(fixtureId);
 
   const league = FIXTURE_BY_ID.get(fixtureId)!.competitionId;
-  const matches = await readMatchesByPrefix([`${league}-`]);
+  const matches = await readSummariesByPrefix([`${league}-`]);
   const clubs = resolveLeagueStages(matches).participants.get(fixtureId);
   return clubs
     ? { ok: true, ...clubs }
@@ -45,7 +45,7 @@ export async function canRewind(
   const hasFinal = LEAGUE_FINAL_FIXTURES.some((f) => f.competitionId === fixture?.competitionId);
   if (!fixture || !hasFinal || FINAL_IDS.has(fixtureId)) return canRewindCup(fixtureId);
 
-  const [saved] = Object.keys(await readMatchesByPrefix([`${fixture.competitionId}-final-`]));
+  const [saved] = Object.keys(await readSummariesByPrefix([`${fixture.competitionId}-final-`]));
   return saved
     ? { ok: false, error: `Cannot take this back: reset the final stage match ${saved} first` }
     : canRewindCup(fixtureId);

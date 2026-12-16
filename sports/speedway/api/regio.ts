@@ -1,4 +1,4 @@
-import regionsJson from "@/sports/speedway/data/season-1/regions.json";
+import { CURRENT_FILES } from "@/sports/speedway/data/seasons";
 import { CLUB_BY_REF, REGIO_DEFINITION, REGIO_FIXTURES, REGIO_GROUPS } from "../data/season";
 import { regioFinalWinner } from "../sim/regio/final";
 import { loadRegioResults } from "../sim/regio/load";
@@ -6,7 +6,7 @@ import { classifyRegioMatch, type RegioMatchResult } from "../sim/regio/match-re
 import { regioGroupState, regioParticipants } from "../sim/regio/state";
 import type { RegioFixture } from "../types/regio";
 
-const REGION_NAME = new Map(regionsJson.map((region) => [region.id, region.name]));
+const REGION_NAME = new Map(CURRENT_FILES.regions.map((region) => [region.id, region.name]));
 
 export type RegioRoundOption = {
   /** r1-r6 or "final". */

@@ -1,10 +1,10 @@
 import { z } from "zod";
 
 import { NATION_GAMES_FIXTURES, NATIONS, SEASON_FIXTURES } from "@/sports/speedway/data/season";
-import { matchScore } from "@/sports/speedway/engine/v1";
+import { scoreOf } from "@/sports/speedway/sim/match-summary";
 import { resolveNationGames, type NationGroupRow } from "@/sports/speedway/sim/nation-games";
 import { participantOf } from "@/sports/speedway/sim/participants";
-import { readMatches } from "@/sports/speedway/sim/results-store";
+import { readSummaries } from "@/sports/speedway/sim/results-store";
 import { compareTable } from "@/sports/speedway/sim/standings";
 import { computeTeamStats, emptyTeamStats, isFinished } from "@/sports/speedway/sim/stats";
 import { leagueTeamSchema, type LeagueTeam } from "@/sports/speedway/types/league";
@@ -22,7 +22,7 @@ type NationTag = "nation-league" | "nation-junior";
 
 /** The table of one Nations competition: its own tag only (nation-league and nation-junior never mix). */
 async function nationTeams(tag: NationTag): Promise<LeagueTeam[]> {
-  const stats = computeTeamStats(await readMatches(), (f) => f.competitionId === tag);
+  const stats = computeTeamStats(await readSummaries(), (f) => f.competitionId === tag);
   const teams = NATIONS.filter((nation) => NATION_IDS.has(nation.code))
     .map((nation) => ({ nation, stats: stats.get(nation.code) ?? emptyTeamStats() }))
     .sort((a, b) => compareTable(a.stats, b.stats) || a.nation.code.localeCompare(b.nation.code));
@@ -71,7 +71,7 @@ export async function getNationFixture(id: string): Promise<FixtureWithTeams | n
   );
   if (!fixture) return null;
 
-  const matches = await readMatches();
+  const matches = await readSummaries();
   // Nation Games knockout: the nations come from the results.
   const nations =
     fixture.competitionId === "nation-games"
@@ -82,7 +82,7 @@ export async function getNationFixture(id: string): Promise<FixtureWithTeams | n
   if (!home || !away) return null;
 
   const stored = matches[id];
-  const score = stored && isFinished(stored) ? matchScore(stored.heats) : null;
+  const score = stored && isFinished(stored) ? scoreOf(stored) : null;
 
   return fixtureWithTeamsSchema.parse({
     id: fixture.id,
@@ -102,7 +102,7 @@ export async function getNationFixture(id: string): Promise<FixtureWithTeams | n
 
 async function getNationFixtures(competitionId: NationTag): Promise<FixtureWithTeams[]> {
   const fixtures = SEASON_FIXTURES.filter((fixture) => fixture.competitionId === competitionId);
-  const matches = await readMatches();
+  const matches = await readSummaries();
   return z.array(fixtureWithTeamsSchema).parse(
     fixtures
       .map((fixture) => {
@@ -110,7 +110,7 @@ async function getNationFixtures(competitionId: NationTag): Promise<FixtureWithT
         const away = nationRefs.get(fixture.awayId);
         if (!home || !away) return null;
         const stored = matches[fixture.id];
-        const score = stored && isFinished(stored) ? matchScore(stored.heats) : null;
+        const score = stored && isFinished(stored) ? scoreOf(stored) : null;
         return {
           id: fixture.id,
           competitionId: fixture.competitionId,
@@ -165,7 +165,7 @@ const placeholderRef = (name: string): TeamRef => ({
 });
 
 export async function getNationGames(): Promise<NationGamesView> {
-  const matches = await readMatches();
+  const matches = await readSummaries();
   const { participants, tables } = resolveNationGames(matches);
   const named = (rows: NationGroupRow[]): NationGroupTableRow[] =>
     rows.map((row) => {
@@ -179,7 +179,7 @@ export async function getNationGames(): Promise<NationGamesView> {
     const home = (nations && nationRefs.get(nations.homeId)) ?? placeholderRef(names[0]);
     const away = (nations && nationRefs.get(nations.awayId)) ?? placeholderRef(names[1]);
     const stored = matches[fixture.id];
-    const score = stored && isFinished(stored) ? matchScore(stored.heats) : null;
+    const score = stored && isFinished(stored) ? scoreOf(stored) : null;
 
     return fixtureWithTeamsSchema.parse({
       id: fixture.id,

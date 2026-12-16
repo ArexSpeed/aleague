@@ -1,7 +1,7 @@
 import { CLUBS, LEAGUE_FINAL_FIXTURES, LEAGUE_SEASON } from "@/sports/speedway/data/season";
 import type { Club, Fixture } from "@/sports/speedway/data/schema";
 
-import type { StoredMatch } from "../results-store";
+import type { MatchLike } from "../match-summary";
 import { compareTable } from "../standings";
 import { computeTeamStats, emptyTeamStats, type TeamStats } from "../stats";
 import { resolveLeagueStages, type LeagueStages } from "./resolve";
@@ -42,7 +42,7 @@ function rank(clubs: Club[], stats: Map<string, TeamStats>) {
  */
 export function leagueTable(
   leagueId: string,
-  matches: Record<string, StoredMatch>,
+  matches: Record<string, MatchLike>,
   options: { stages?: LeagueStages; carry?: Carry } = {},
 ): TableGroup[] {
   const league = LEAGUE_SEASON.competitions.find((c) => c.id === leagueId);

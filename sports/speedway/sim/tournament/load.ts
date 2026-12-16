@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 
 import { TOURNAMENT_BY_ID } from "@/sports/speedway/data/season";
-import { readMatches } from "../results-store";
+import { readSummaries } from "../results-store";
 import { getStoredTeamEvents } from "../team-event/store";
 import { tournamentRanking } from "./ranking";
 import { resolveTournamentRounds, tournamentFixtureIds } from "./rounds";
@@ -14,7 +14,7 @@ export async function loadTournament(competition: string) {
   await connection();
   const [events, matches] = await Promise.all([
     getStoredTeamEvents(tournamentFixtureIds(def)),
-    readMatches().catch(() => ({})),
+    readSummaries().catch(() => ({})),
   ]);
   const { clubs, temporary } = tournamentRanking(def, matches, events);
 

@@ -15,7 +15,7 @@ import {
 import { resolveNationGames } from "@/sports/speedway/sim/nation-games";
 import { squadKindOf } from "@/sports/speedway/sim/national-squad";
 import { getSquad } from "@/sports/speedway/sim/national-squad-store";
-import { readMatches } from "@/sports/speedway/sim/results-store";
+import { readSummaries } from "@/sports/speedway/sim/results-store";
 import type { TeamEventTag } from "@/sports/speedway/sim/team-event/ids";
 import { loadResolveInput } from "@/sports/speedway/sim/team-event/context";
 import {
@@ -56,7 +56,7 @@ export async function getNationPanelData(
   // The knockout of Nation Games gets its nations from the results.
   const drawn =
     wanted.has("games") && source === "games"
-      ? resolveNationGames(await readMatches()).participants
+      ? resolveNationGames(await readSummaries()).participants
       : null;
   const fixtures = drawn
     ? NATION_FIXTURES.map((fixture) => ({ ...fixture, ...drawn.get(fixture.id) }))
@@ -88,7 +88,7 @@ export async function getNationPanelData(
       ? new Map()
       : eventInput
         ? computeEventRiderStats(eventInput.stored, tag as TeamEventTag)
-        : computeRiderStats(await readMatches(), (fixture) => fixture.competitionId === tag);
+        : computeRiderStats(await readSummaries(), (fixture) => fixture.competitionId === tag);
   const riders: LeagueRider[] = raw.map((rider) =>
     mapRawRiderToLeagueRider(rider, stats.get(rider.id)),
   );
