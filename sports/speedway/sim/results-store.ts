@@ -4,6 +4,7 @@ import { connection } from "next/server";
 
 import type { PlayedHeat, Weather } from "@/sports/speedway/engine/v1";
 import type { RiderRatings } from "@/sports/speedway/types/rider-ratings";
+import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import { summarizeMatch, type MatchSummary } from "./match-summary";
 
 /**
@@ -39,6 +40,10 @@ export type StoredMatch = {
 export type MatchRow = { attempt: number; data: StoredMatch | null };
 
 const TABLE = "speedway_sim_matches";
+/** Rows of other seasons are never read or changed here. */
+const SEASON = CURRENT_SEASON_ID;
+/** Primary key of the table. */
+const CONFLICT = "season_id,fixture_id";
 const INDIVIDUAL_PREFIX = "individual-";
 /** National squads (squadRecordId in national-squad.ts): saved here, but they are not matches. */
 const SQUAD_PREFIX = "squad-";
@@ -86,6 +91,7 @@ export async function getRow(fixtureId: string): Promise<MatchRow> {
   const { data, error } = await db
     .from(TABLE)
     .select("attempt, data")
+    .eq("season_id", SEASON)
     .eq("fixture_id", fixtureId)
     .maybeSingle();
   if (error) fail(error);
@@ -102,6 +108,7 @@ export async function getRows(fixtureIds: string[]): Promise<Map<string, MatchRo
     const { data, error } = await db
       .from(TABLE)
       .select("fixture_id, attempt, data")
+      .eq("season_id", SEASON)
       .in("fixture_id", part);
     if (error) fail(error);
     for (const r of data ?? []) rows.set(r.fixture_id as string, toRow(r));
@@ -116,8 +123,13 @@ export async function saveMatches(matches: StoredMatch[]) {
 
   for (const part of chunks(matches, 20)) {
     const { error } = await db.from(TABLE).upsert(
-      part.map((m) => ({ fixture_id: m.fixtureId, data: m, summary: summarizeMatch(m) })),
-      { onConflict: "fixture_id" },
+      part.map((m) => ({
+        season_id: SEASON,
+        fixture_id: m.fixtureId,
+        data: m,
+        summary: summarizeMatch(m),
+      })),
+      { onConflict: CONFLICT },
     );
     if (error) fail(error);
   }
@@ -130,9 +142,14 @@ export async function removeMatch(fixtureId: string, reroll: boolean) {
   const db = supabase();
   if (!db) return;
 
-  const row: Record<string, unknown> = { fixture_id: fixtureId, data: null, summary: null };
+  const row: Record<string, unknown> = {
+    season_id: SEASON,
+    fixture_id: fixtureId,
+    data: null,
+    summary: null,
+  };
   if (reroll) row.attempt = Date.now();
-  const { error } = await db.from(TABLE).upsert(row, { onConflict: "fixture_id" });
+  const { error } = await db.from(TABLE).upsert(row, { onConflict: CONFLICT });
   if (error) fail(error);
 }
 
@@ -144,6 +161,7 @@ export async function clearMatches() {
   const { error } = await db
     .from(TABLE)
     .update({ data: null, summary: null, attempt: Date.now() })
+    .eq("season_id", SEASON)
     .not("data", "is", null)
     // A reset removes results; the squads a player picked stay.
     .not("fixture_id", "like", `${SQUAD_PREFIX}%`);
@@ -175,7 +193,11 @@ async function collectSummaries(into: Record<string, MatchSummary>, prefix: stri
   const db = supabase();
 
   const summarized = await fetchAll<{ fixture_id: string; summary: MatchSummary }>((from, to) => {
-    const query = db.from(TABLE).select("fixture_id, summary").not("summary", "is", null);
+    const query = db
+      .from(TABLE)
+      .select("fixture_id, summary")
+      .eq("season_id", SEASON)
+      .not("summary", "is", null);
     return (
       prefix === null
         ? query
@@ -193,6 +215,7 @@ async function collectSummaries(into: Record<string, MatchSummary>, prefix: stri
     const query = db
       .from(TABLE)
       .select("fixture_id, data")
+      .eq("season_id", SEASON)
       .is("summary", null)
       .not("data", "is", null);
     return (
@@ -245,7 +268,7 @@ export async function readSummariesByPrefix(
 export async function saveRecord(id: string, data: unknown) {
   const { error } = await supabase()
     .from(TABLE)
-    .upsert({ fixture_id: id, data }, { onConflict: "fixture_id" });
+    .upsert({ season_id: SEASON, fixture_id: id, data }, { onConflict: CONFLICT });
   if (error) fail(error);
 }
 
@@ -255,8 +278,8 @@ export async function saveRecords(records: { id: string; data: unknown }[]) {
   const { error } = await supabase()
     .from(TABLE)
     .upsert(
-      records.map((r) => ({ fixture_id: r.id, data: r.data })),
-      { onConflict: "fixture_id" },
+      records.map((r) => ({ season_id: SEASON, fixture_id: r.id, data: r.data })),
+      { onConflict: CONFLICT },
     );
   if (error) fail(error);
 }
@@ -270,6 +293,7 @@ export async function readRecordsByPrefix(prefix: string): Promise<Map<string, u
     const { data, error } = await db
       .from(TABLE)
       .select("fixture_id, data")
+      .eq("season_id", SEASON)
       .like("fixture_id", `${prefix}%`)
       .not("data", "is", null)
       .order("fixture_id")

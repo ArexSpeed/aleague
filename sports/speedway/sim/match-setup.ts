@@ -1,4 +1,5 @@
 import { CLUB_BY_REF, MATCH_FIXTURES, RIDERS } from "@/sports/speedway/data/season";
+import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import {
   createRng,
   ENGINE_VERSION,
@@ -14,6 +15,7 @@ import type { StoredMatch } from "./results-store";
 import { autoPickSquad, squadKindOf } from "./national-squad";
 import { participantOf } from "./participants";
 import { formatOfCompetition, squadRulesOf } from "./match-format";
+import { matchSeed } from "./match-seed";
 
 export type SeasonRider = (typeof RIDERS)[number];
 
@@ -100,7 +102,7 @@ export function newStoredMatch(
   if (!homeId || !awayId)
     throw new Error(`Fixture ${fixtureId} has no participants yet (waiting for the draw)`);
 
-  const seed = attempt === 0 ? fixtureId : `${fixtureId}:${attempt}`;
+  const seed = matchSeed(CURRENT_SEASON_ID, fixtureId, attempt);
   return {
     fixtureId,
     engine: ENGINE_VERSION,

@@ -1,8 +1,7 @@
 import { z } from "zod";
 
 import { CLUBS } from "@/sports/speedway/data/season";
-import regionsJson from "@/sports/speedway/data/season-1/regions.json";
-import nationsJson from "@/sports/speedway/data/season-1/nations.json";
+import { CURRENT_FILES } from "@/sports/speedway/data/seasons";
 import { getClubsByLeague } from "@/sports/speedway/data/clubs";
 import { TEAM_ENTRIES } from "@/sports/speedway/mocks/teams";
 import {
@@ -22,7 +21,7 @@ const LEAGUE_LABELS: Record<ClubLeague, string> = {
   "east-silver": "East Silver",
 };
 
-const REGION_BY_ID = new Map(regionsJson.map((region) => [region.id, region.name]));
+const REGION_BY_ID = new Map(CURRENT_FILES.regions.map((region) => [region.id, region.name]));
 
 /** Real club cards derived from season clubs. Missing optional data is intentionally not invented. */
 export async function getClubCards(league: ClubLeague | "all" = "all"): Promise<ClubCardData[]> {
@@ -66,6 +65,6 @@ export async function getTeamEntry(id: string): Promise<TeamEntry | null> {
 
 /** Real nation cards derived from season nations. Missing optional data is intentionally not invented. */
 export async function getNations(): Promise<NationCardData[]> {
-  const nations = z.array(nationCardDataSchema).parse(nationsJson);
+  const nations = z.array(nationCardDataSchema).parse(CURRENT_FILES.nations);
   return nations.sort((a, b) => a.name.localeCompare(b.name));
 }

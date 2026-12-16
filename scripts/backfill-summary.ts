@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 
+import { CURRENT_SEASON_ID } from "../sports/speedway/data/seasons";
 import { summarizeMatch } from "../sports/speedway/sim/match-summary";
 import type { StoredMatch } from "../sports/speedway/sim/results-store";
 
@@ -13,6 +14,9 @@ import type { StoredMatch } from "../sports/speedway/sim/results-store";
  */
 
 const TABLE = "speedway_sim_matches";
+const seasonArg = process.argv.indexOf("--season");
+const SEASON = seasonArg >= 0 ? process.argv[seasonArg + 1] : CURRENT_SEASON_ID;
+if (!SEASON) throw new Error("--season needs a value, e.g. --season season-1");
 /** Records that are not two-sided matches (see results-store.ts). */
 const RECORD_PREFIXES = ["individual-", "squad-", "event-"];
 const PAGE = 200;
@@ -32,6 +36,7 @@ async function main() {
     const { data: rows, error } = await db
       .from(TABLE)
       .select("fixture_id, data, summary")
+      .eq("season_id", SEASON)
       .not("data", "is", null)
       .not("fixture_id", "like", `${RECORD_PREFIXES[0]}%`)
       .not("fixture_id", "like", `${RECORD_PREFIXES[1]}%`)
@@ -62,6 +67,7 @@ async function main() {
           const { error: updateError } = await db
             .from(TABLE)
             .update({ summary })
+            .eq("season_id", SEASON)
             .eq("fixture_id", id);
           if (updateError) throw new Error(`${id}: ${updateError.message}`);
           counts.written++;

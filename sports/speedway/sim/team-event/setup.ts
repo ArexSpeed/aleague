@@ -1,4 +1,5 @@
 import { NATION_EVENT_FIXTURES } from "@/sports/speedway/data/season";
+import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import {
   createRng,
   ENGINE_VERSION,
@@ -9,6 +10,7 @@ import {
 import { eventSquadSize, getEventFormat, type EventSetup } from "@/sports/speedway/engine/v1/event";
 import type { StoredTeamEvent, TeamEventFixture } from "@/sports/speedway/types/team-event";
 import { RIDER_BY_ID, toEngineRider } from "../match-setup";
+import { matchSeed } from "../match-seed";
 import { participantOf } from "../participants";
 
 /**
@@ -25,8 +27,8 @@ export const TEAM_EVENT_FIXTURE_BY_ID = new Map(NATION_EVENT_FIXTURES.map((f) =>
 export const eventRecordId = (fixtureId: string) => `event-${fixtureId}`;
 
 /** Seed of a match; a reset (attempt) gives a different match, like in newStoredMatch. */
-export const eventSeed = (fixtureId: string, attempt: number) =>
-  attempt === 0 ? fixtureId : `${fixtureId}:${attempt}`;
+export const eventSeed = (fixtureId: string, attempt: number, seasonId: string = CURRENT_SEASON_ID) =>
+  matchSeed(seasonId, fixtureId, attempt);
 
 /** Nations of a match that are already decided (seeded stages); null while a place waits for an earlier match. */
 export function knownNations(fixture: TeamEventFixture): string[] | null {

@@ -2,6 +2,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 
 const PAGE = 1000;
+/** `--season season-2` exports another season; the default is season 1. */
+const seasonArg = process.argv.indexOf("--season");
+const SEASON = seasonArg >= 0 ? process.argv[seasonArg + 1] : "season-1";
+if (!SEASON) throw new Error("--season needs a value, e.g. --season season-1");
 
 async function main() {
   const url = process.env.SUPABASE_URL;
@@ -15,6 +19,7 @@ async function main() {
     const { data, error } = await db
       .from("speedway_sim_matches")
       .select("fixture_id, attempt, data")
+      .eq("season_id", SEASON)
       .order("fixture_id")
       .range(from, from + PAGE - 1);
     if (error) throw new Error(error.message);
@@ -22,8 +27,8 @@ async function main() {
     if (data.length < PAGE) break;
   }
 
-  mkdirSync("backups/season-1", { recursive: true });
-  writeFileSync("backups/season-1/matches.json", JSON.stringify(rows));
+  mkdirSync(`backups/${SEASON}`, { recursive: true });
+  writeFileSync(`backups/${SEASON}/matches.json`, JSON.stringify(rows));
   console.log(`Saved ${rows.length} rows, ${rows.filter((r) => r.data).length} with data`);
 }
 

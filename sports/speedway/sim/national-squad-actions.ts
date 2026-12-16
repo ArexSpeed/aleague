@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { NATIONS } from "@/sports/speedway/data/season";
+import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import { squadKindSchema } from "@/sports/speedway/types/national-squad";
-import { SQUAD_SEASON_ID, validateNationalSquad } from "./national-squad";
+import { validateNationalSquad } from "./national-squad";
 import { saveNationalSquad } from "./national-squad-store";
 
 /**
@@ -37,7 +38,7 @@ export async function saveNationalSquadAction(
   if (!result.ok) return result;
 
   try {
-    await saveNationalSquad(SQUAD_SEASON_ID, input.data.nationCode, input.data.kind, input.data.riderIds);
+    await saveNationalSquad(CURRENT_SEASON_ID, input.data.nationCode, input.data.kind, input.data.riderIds);
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : "Could not save the squad" };
   }
