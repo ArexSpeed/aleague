@@ -3,7 +3,7 @@
  * of every league and every regional league, with a calendar week for each matchday.
  * Works on your own JSON as long as it follows sports/speedway/data/schema.ts.
  *
- *   pnpm dlx tsx scripts/build-fixtures.ts
+ *   pnpm dlx tsx scripts/build-fixtures.ts [--dir sports/speedway/data/season-2]
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -20,7 +20,11 @@ import {
 } from "../sports/speedway/data/schema";
 import { doubleRoundRobin, mergeGroups, weekOf } from "../sports/speedway/sim/schedule";
 
-const DIR = path.join(process.cwd(), "sports/speedway/data/season-1");
+const dirArg = process.argv.indexOf("--dir");
+const DIR = path.join(
+  process.cwd(),
+  dirArg >= 0 ? process.argv[dirArg + 1]! : "sports/speedway/data/season-1",
+);
 const read = <T extends z.ZodType>(file: string, schema: T): z.infer<T>[] =>
   z.array(schema).parse(JSON.parse(fs.readFileSync(path.join(DIR, file), "utf8")));
 
@@ -168,5 +172,14 @@ for (const [id, count] of byCompetition) console.log(`  ${id.padEnd(24)} ${count
 
 const lines = (items: unknown[]) =>
   `[\n${items.map((i) => `  ${JSON.stringify(i)}`).join(",\n")}\n]\n`;
-fs.writeFileSync(path.join(DIR, "fixtures.json"), lines(parsed));
+const FIXTURES_FILE = path.join(DIR, "fixtures.json");
+const generatedIds = new Set(parsed.map((f) => f.competitionId));
+const kept = fs.existsSync(FIXTURES_FILE)
+  ? z
+      .array(fixtureSchema)
+      .parse(JSON.parse(fs.readFileSync(FIXTURES_FILE, "utf8")))
+      .filter((f) => !generatedIds.has(f.competitionId))
+  : [];
+fs.writeFileSync(FIXTURES_FILE, lines([...parsed, ...kept]));
+console.log(`kept ${kept.length} fixtures of other competitions`);
 console.log("checks: OK, fixtures.json written");
