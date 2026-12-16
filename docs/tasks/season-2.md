@@ -101,5 +101,6 @@ Skończyć przed zmianą zawodników lub zasad.
 - [ ] Gotowe tabele i statystyki aktualizowane po meczu
 - [ ] Wspólny cache po stronie serwera dla wyników
 - [ ] Automatyzacja przejścia sezonu
-- [ ] `Riders`: dodawanie zawodników do klubów, emerytura
+- [x] `Riders`: dodawanie i edycja zawodników oraz transfery w bieżącym sezonie
+- [ ] `Riders`: emerytura
 - [ ] Transfery

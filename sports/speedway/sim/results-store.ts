@@ -49,6 +49,8 @@ const INDIVIDUAL_PREFIX = "individual-";
 const SQUAD_PREFIX = "squad-";
 /** Multi-nation matches (eventRecordId in team-event/setup.ts): saved here, but they are not two-sided matches. */
 const EVENT_PREFIX = "event-";
+/** Rider edits and new riders (rosterRecordId in roster-edits.ts): saved here, but they are not matches. */
+const ROSTER_PREFIX = "roster-";
 /** Supabase returns at most 1000 rows per request. */
 const PAGE = 1000;
 
@@ -163,8 +165,9 @@ export async function clearMatches() {
     .update({ data: null, summary: null, attempt: Date.now() })
     .eq("season_id", SEASON)
     .not("data", "is", null)
-    // A reset removes results; the squads a player picked stay.
-    .not("fixture_id", "like", `${SQUAD_PREFIX}%`);
+    // A reset removes results; the squads a player picked and the rider edits stay.
+    .not("fixture_id", "like", `${SQUAD_PREFIX}%`)
+    .not("fixture_id", "like", `${ROSTER_PREFIX}%`);
   if (error) fail(error);
 }
 
@@ -204,6 +207,7 @@ async function collectSummaries(into: Record<string, MatchSummary>, prefix: stri
             .not("fixture_id", "like", `${INDIVIDUAL_PREFIX}%`)
             .not("fixture_id", "like", `${SQUAD_PREFIX}%`)
             .not("fixture_id", "like", `${EVENT_PREFIX}%`)
+            .not("fixture_id", "like", `${ROSTER_PREFIX}%`)
         : query.like("fixture_id", `${prefix}%`)
     )
       .order("fixture_id")
@@ -224,6 +228,7 @@ async function collectSummaries(into: Record<string, MatchSummary>, prefix: stri
             .not("fixture_id", "like", `${INDIVIDUAL_PREFIX}%`)
             .not("fixture_id", "like", `${SQUAD_PREFIX}%`)
             .not("fixture_id", "like", `${EVENT_PREFIX}%`)
+            .not("fixture_id", "like", `${ROSTER_PREFIX}%`)
         : query.like("fixture_id", `${prefix}%`)
     )
       .order("fixture_id")

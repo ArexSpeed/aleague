@@ -19,6 +19,10 @@ export type RosterRider = {
   lastName: string;
   age: number;
   skills: RiderSkills;
+  /** Nation code ("ARK"). */
+  nation: string;
+  /** Club id, "" = free agent. */
+  clubId: string;
   teamColor: string;
   teamIcon: string;
 };

@@ -39,12 +39,17 @@ export function LinkSelect({ label, value, options }: LinkSelectProps) {
       >
         <SelectValue>{selected?.label}</SelectValue>
       </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false} align="end" className="bg-surface text-fg ring-line">
+      {/* bg-surface is translucent (a card on the arena), a popup needs the opaque popover colours. */}
+      <SelectContent
+        alignItemWithTrigger={false}
+        align="start"
+        className="w-max min-w-(--anchor-width) bg-popover text-popover-foreground ring-foreground/10"
+      >
         {options.map((option) => (
           <SelectItem
             key={option.value}
             value={option.value}
-            className="text-xs font-bold focus:bg-surface-hover focus:text-fg"
+            className="text-xs font-bold"
           >
             {option.label}
           </SelectItem>

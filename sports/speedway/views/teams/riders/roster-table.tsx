@@ -4,6 +4,7 @@ import { DataTable } from "@/components/table/data-table";
 import { PersonName, PositionBadge, podiumBadgeClass } from "@/components/table/row-lead";
 import { speedwayConfig } from "@/sports/speedway/config";
 import type { RosterRider } from "@/sports/speedway/types/roster";
+import { RiderMoreMenu } from "../rider-actions";
 import {
   getRiderSkillsColumns,
   getSkillAverage,
@@ -18,8 +19,16 @@ const AGE_COLUMN: Column<RosterRider> = {
   cell: (rider) => rider.age,
 };
 
+/** Last column, only where riders can be edited (current season). */
+const MORE_COLUMN: Column<RosterRider> = {
+  id: "more",
+  header: "",
+  width: "w-6 text-center sm:w-7",
+  cell: (rider) => <RiderMoreMenu rider={rider} />,
+};
+
 /** Age, then the same S T F R C AVG columns as League > Stats > Skills. Best rider first. */
-export function RosterTable({ riders }: { riders: RosterRider[] }) {
+export function RosterTable({ riders, editable }: { riders: RosterRider[]; editable: boolean }) {
   const sorted = [...riders].sort(
     (a, b) =>
       getSkillAverage(b.skills) - getSkillAverage(a.skills) || a.lastName.localeCompare(b.lastName),
@@ -28,7 +37,11 @@ export function RosterTable({ riders }: { riders: RosterRider[] }) {
   return (
     <DataTable
       items={sorted}
-      columns={[AGE_COLUMN, ...getRiderSkillsColumns<RosterRider>()]}
+      columns={[
+        AGE_COLUMN,
+        ...getRiderSkillsColumns<RosterRider>(),
+        ...(editable ? [MORE_COLUMN] : []),
+      ]}
       getKey={(rider) => rider.id}
       headerLead={
         <>

@@ -1,6 +1,9 @@
-import { getRoster, getRosterOptions } from "@/sports/speedway/api/roster";
+import { getNationOptions, getRoster, getRosterOptions } from "@/sports/speedway/api/roster";
+import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import { FREE_AGENTS_ID } from "@/sports/speedway/types/roster";
 import type { TeamsParams } from "../teams-params";
+import { AddRiderButton } from "../rider-actions";
+import { RosterEditorProvider } from "../roster-editor";
 import { RosterTable } from "./roster-table";
 import { RosterToolbar } from "./roster-toolbar";
 
@@ -8,8 +11,10 @@ import { RosterToolbar } from "./roster-toolbar";
 export async function RidersTab({ params }: { params: TeamsParams }) {
   const options = getRosterOptions(params.season);
   const roster = await getRoster(params.season, params.roster);
+  /** Only the current season can be changed: Edit, Transfer and Add rider. */
+  const editable = params.season === CURRENT_SEASON_ID;
 
-  return (
+  const content = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col pb-3">
       <RosterToolbar
         params={params}
@@ -24,9 +29,27 @@ export async function RidersTab({ params }: { params: TeamsParams }) {
             {roster.teamId === FREE_AGENTS_ID ? "No free agents in this season" : "No riders"}
           </p>
         ) : (
-          <RosterTable riders={roster.riders} />
+          <RosterTable riders={roster.riders} editable={editable} />
         )}
+        {editable ? <AddRiderButton /> : null}
       </div>
     </div>
+  );
+
+  if (!editable) return content;
+
+  const selectedClub = options.find(
+    (option) => option.id === roster.teamId && option.kind === "club",
+  );
+  return (
+    <RosterEditorProvider
+      clubs={options
+        .filter((option) => option.kind === "club")
+        .map(({ id, label }) => ({ id, label }))}
+      nations={getNationOptions(params.season)}
+      defaultClubId={selectedClub?.id ?? ""}
+    >
+      {content}
+    </RosterEditorProvider>
   );
 }
