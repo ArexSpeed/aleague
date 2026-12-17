@@ -1,4 +1,5 @@
 import type { ViewMode } from "@/components/toggle/view-mode-toggle";
+import { CLUB_STATS_SOURCES, type ClubStatsSource } from "@/sports/speedway/competitions-config";
 import { CURRENT_SEASON_ID, SEASON_FILES, type SeasonId } from "@/sports/speedway/data/seasons";
 import type { Division } from "@/sports/speedway/types/teams";
 import type { SquadKind } from "@/sports/speedway/types/national-squad";
@@ -52,6 +53,8 @@ export type TeamsParams = {
   team: string | undefined;
   panel: PanelTab;
   squad: SquadKind;
+  /** Club aside > Stats: the competition the numbers come from. */
+  source: ClubStatsSource;
   /** Riders tab: selected club / nation / free agents (undefined = first club). */
   roster: string | undefined;
   /** Riders tab: season whose riders are listed. */
@@ -98,6 +101,7 @@ export function parseTeamsParams(
         first(raw.squad),
         SQUAD_KINDS.map((kind) => kind.id),
       ) ?? "open",
+    source: pick(first(raw.source), CLUB_STATS_SOURCES) ?? "league",
     roster: first(raw.roster) || undefined,
     season: pick(first(raw.season), SEASON_IDS) ?? CURRENT_SEASON_ID,
   };
@@ -123,6 +127,7 @@ export function buildTeamsHref(params: TeamsParams, patch: Patch = {}): string {
   if (next.team) query.set("team", next.team);
   if (next.panel !== "info") query.set("panel", next.panel);
   if (next.squad !== "open") query.set("squad", next.squad);
+  if (next.source !== "league") query.set("source", next.source);
   if (next.tab === "riders") {
     if (next.roster) query.set("roster", next.roster);
     if (next.season !== CURRENT_SEASON_ID) query.set("season", next.season);
