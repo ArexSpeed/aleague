@@ -10,6 +10,7 @@ import {
 } from "./search-params";
 import { FixturesTab } from "./tabs/fixtures/fixtures-tab";
 import { StandingsTab } from "./tabs/table/standings-tab";
+import { HistoryTab } from "./tabs/history/history-tab";
 import { StatsTab } from "./tabs/stats/stats-tab";
 import { NationGamesView } from "../nations/nation-games-view";
 import { EventsFixturesView } from "../nations/events/events-fixtures-view";
@@ -56,7 +57,8 @@ const TAB_CONTENT: Record<LeagueTab, (params: LeagueParams) => ReactNode> = {
       <StatsTab params={params} />
     );
   },
-  history: () => <ComingSoon label="History" />,
+  history: (params) =>
+    params.kind === "league" ? <HistoryTab params={params} /> : <ComingSoon label="History" />,
   groups: (params) => <NationGamesView activeTab="groups" params={params} />,
   final: (params) => <NationGamesView activeTab="final" params={params} />,
 };
