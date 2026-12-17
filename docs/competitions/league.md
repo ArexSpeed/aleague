@@ -70,7 +70,7 @@ Jeden tag na ligę: faza zasadnicza i finałowa liczą się razem. Puchar i inne
 - Table: East Gold jedna tabela. West Silver w fazie zasadniczej: Group A i Group B. Po starcie fazy finałowej: dwie tabele grup finałowych z miejscami ciągłymi (np. 1-6 i 7-12).
 - Strefy awansu i spadku wynikają z `movement`.
 - Fixtures: kolejki ciągłe przez oba etapy (West Gold 1-22, potem 23-32).
-- History: wybór sezonu (`season`, tylko zakończone sezony z `data/history/seasons.ts`), pod spodem tabela jak w Table i lista kolejek jak w Fixtures, bez linków do drużyn i meczów. Dane z pliku `data/history/season-N-league.json`, budowanego skryptem `scripts/build-league-history.ts` z `backups/season-N/`. Tylko `kind=league`; Nations bez History.
+- History: wybór sezonu, tabela jak w Table, pod nią lista kolejek jak w Fixtures; wynik otwiera mecz sezonu (id `s<sezon>-<id meczu>`). Szczegóły i odtwarzanie: `docs/history.md`.
 
 ## Id meczów
 

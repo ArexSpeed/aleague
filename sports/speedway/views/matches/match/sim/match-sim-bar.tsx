@@ -6,6 +6,7 @@ import { isSimEnabled } from "@/sports/speedway/sim/sim-config";
 import { isDraftDirty, useLineupStore } from "@/sports/speedway/stores/match-lineup";
 import type { Match } from "@/sports/speedway/types/match";
 import { SimButton } from "@/sports/speedway/views/sim/sim-button";
+import { parseHistoryMatchId } from "@/sports/speedway/sim/history-match-id";
 
 /** Test tools under the match hero: play the rest of the match, or throw it away. */
 export function MatchSimBar({ match }: { match: Match }) {
@@ -13,7 +14,7 @@ export function MatchSimBar({ match }: { match: Match }) {
   const dirty = useLineupStore((s) => isDraftDirty(s, match.id, match.squads));
   const { simulate } = matchCapabilities(match.id);
 
-  if (!isSimEnabled()) return null;
+if (!isSimEnabled() || parseHistoryMatchId(match.id)) return null;
 
   return (
     <div className="mt-4 flex flex-wrap items-center justify-center gap-2 border-t border-line pt-3">

@@ -1,5 +1,4 @@
-import { teamEventTagOf } from "./team-event/ids";
-
+import { parseHistoryMatchId } from "./history-match-id";
 export type MatchCapabilities = { simulate: boolean; editLineup: boolean };
 
 export const SIM_UNAVAILABLE_ERROR = "Simulation is not available for this competition yet";
@@ -13,8 +12,9 @@ const NATION_TAGS_WITH_FORMAT = ["nation-league", "nation-junior", "nation-games
 
 /** What the test tools may do with a match. */
 export function matchCapabilities(fixtureId: string): MatchCapabilities {
+  // A match of a finished season is read-only.
+  if (parseHistoryMatchId(fixtureId)) return { simulate: false, editLineup: false };
   // Multi-nation matches have their own actions: the two-sided tools never apply to them.
-  if (teamEventTagOf(fixtureId)) return { simulate: false, editLineup: false };
   if (!fixtureId.startsWith("nation-")) return { simulate: true, editLineup: true };
   const open = NATION_TAGS_WITH_FORMAT.some((tag) => fixtureId.startsWith(`${tag}-`));
   return { simulate: open, editLineup: open };

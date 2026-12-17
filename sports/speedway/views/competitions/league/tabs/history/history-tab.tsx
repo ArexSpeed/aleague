@@ -35,7 +35,7 @@ export function HistoryTab({ params }: { params: LeagueParams }) {
       <h3 className="px-2 pt-4 pb-1 text-[11px] font-black tracking-wider text-fg-muted uppercase">
         Fixtures
       </h3>
-      <FixtureList groups={toHistoryGroups(fixtures)} empty="Brak meczów" />
+            <FixtureList groups={toHistoryGroups(fixtures, params.sport, params.season)} empty="Brak meczów" />
     </div>
   );
 }

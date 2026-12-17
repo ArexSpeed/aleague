@@ -86,14 +86,14 @@ const toRow = (r: { attempt: unknown; data: unknown }): MatchRow => ({
 });
 
 /** One fixture: its stored match (if any) and the attempt number. */
-export async function getRow(fixtureId: string): Promise<MatchRow> {
+export async function getRow(fixtureId: string, season: string = SEASON): Promise<MatchRow> {
   const db = supabase();
   if (!db) return { attempt: 0, data: null };
 
   const { data, error } = await db
     .from(TABLE)
     .select("attempt, data")
-    .eq("season_id", SEASON)
+    .eq("season_id", season)
     .eq("fixture_id", fixtureId)
     .maybeSingle();
   if (error) fail(error);
@@ -192,14 +192,18 @@ async function fetchAll<T>(page: (from: number, to: number) => Page<T>): Promise
  * A match saved before the `summary` column existed has none yet, so it is summarized from its `data`.
  * The result is the same with or without the backfill (scripts/backfill-summary.ts), only bigger without it.
  */
-async function collectSummaries(into: Record<string, MatchSummary>, prefix: string | null) {
+async function collectSummaries(
+  into: Record<string, MatchSummary>,
+  prefix: string | null,
+  season: string = SEASON,
+) {
   const db = supabase();
 
   const summarized = await fetchAll<{ fixture_id: string; summary: MatchSummary }>((from, to) => {
     const query = db
       .from(TABLE)
       .select("fixture_id, summary")
-      .eq("season_id", SEASON)
+      .eq("season_id", season)
       .not("summary", "is", null);
     return (
       prefix === null
@@ -219,7 +223,7 @@ async function collectSummaries(into: Record<string, MatchSummary>, prefix: stri
     const query = db
       .from(TABLE)
       .select("fixture_id, data")
-      .eq("season_id", SEASON)
+      .eq("season_id", season)
       .is("summary", null)
       .not("data", "is", null);
     return (
@@ -240,12 +244,12 @@ async function collectSummaries(into: Record<string, MatchSummary>, prefix: stri
 }
 
 /** For pages: waits for the request first, so results are never frozen into a prerendered page. */
-async function loadSummaries(): Promise<Record<string, MatchSummary>> {
+async function loadSummaries(season: string = SEASON): Promise<Record<string, MatchSummary>> {
   await connection();
   const summaries: Record<string, MatchSummary> = {};
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return summaries;
   try {
-    await collectSummaries(summaries, null);
+    await collectSummaries(summaries, null, season);
   } catch (error) {
     // A page shows what it could read instead of failing.
     console.error("readSummaries failed", error);

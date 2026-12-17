@@ -84,6 +84,23 @@ function load(season: HistorySeasonId): SeasonHistory {
   return history;
 }
 
+/** Where a history match is played: league, round and clubs. null = no such match in that season. */
+export function getHistoryFixture(season: HistorySeasonId, fixtureId: string) {
+  for (const [competitionId, league] of Object.entries(load(season).leagues)) {
+    if (!fixtureId.startsWith(`${competitionId}-`)) continue;
+    const found = league.fixtures.find((f) => f.id === fixtureId);
+    if (found) {
+      return {
+        competitionId,
+        matchday: found.matchday,
+        homeId: found.homeId,
+        awayId: found.awayId,
+      };
+    }
+  }
+  return null;
+}
+
 export type HistoryFixture = {
   id: string;
   matchday: number;
