@@ -1,0 +1,33 @@
+{
+  "id": "grand-prix",
+  "rounds": 8,
+  "roundsByDivision": { "junior": 4 },
+  "ridersPerRound": 16,
+  "divisions": ["junior", "open"],
+  "qualification": {
+    "championPlace": 1,
+    "qualifierPlaces": [2, 3],
+    "requireFinished": true
+  },
+  "previousTop": {"junior":["f7fc5368-9480-41ec-8812-e5f537728e8e","1879e387-1ce9-4736-9d98-9553afadcab9","5c9a2782-bc19-4ee1-91c4-9f3f5bd94a8c"],"open":["74f1c99b-3513-407c-a981-ce180c924d4b","ceaf3a56-3d97-4013-9556-0bdee601cd67","31abedb9-9e29-4125-99b0-c360e7f9e4af"]},
+  "roundPoints": [20, 18, 16, 14, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+  "scoring": {
+    "heatPoints": [3, 2, 1, 0],
+    "counts": { "regular": true, "semifinal": false, "final": true }
+  },
+  "seed": "gp-s2",
+  "venues": [
+    { "id": "gp-1", "name": "TBD", "city": null },
+    { "id": "gp-2", "name": "TBD", "city": null },
+    { "id": "gp-3", "name": "TBD", "city": null },
+    { "id": "gp-4", "name": "TBD", "city": null },
+    { "id": "gp-5", "name": "TBD", "city": null },
+    { "id": "gp-6", "name": "TBD", "city": null },
+    { "id": "gp-7", "name": "TBD", "city": null },
+    { "id": "gp-8", "name": "TBD", "city": null }
+  ],
+  "notes": [
+    "First season: previousTop is empty, so the 8 free places go to the GPE.",
+    "Set qualification.requireFinished to false to test the GP without finishing every national cycle."
+  ]
+}

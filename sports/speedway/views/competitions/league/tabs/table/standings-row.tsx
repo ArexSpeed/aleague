@@ -9,7 +9,7 @@ type StandingsRowProps = {
   totalTeams: number;
   columns: readonly Column<LeagueTeam>[];
   selected: boolean;
-  href: string;
+   href?: string;
   density: TableDensity;
 };
 

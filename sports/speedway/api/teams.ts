@@ -3,6 +3,7 @@ import { z } from "zod";
 import { CLUBS } from "@/sports/speedway/data/season";
 import { CURRENT_FILES } from "@/sports/speedway/data/seasons";
 import { getClubsByLeague } from "@/sports/speedway/data/clubs";
+import { getClubMedals } from "./club-history";
 import { TEAM_ENTRIES } from "@/sports/speedway/mocks/teams";
 import {
   clubCardDataSchema,
@@ -43,6 +44,7 @@ export async function getClubCards(league: ClubLeague | "all" = "all"): Promise<
       stadium: { name: club.stadium.name, capacity: club.stadium.capacity },
       trackLength: club.stadium.trackLength,
       surface: club.stadium.surface,
+      trophies: getClubMedals(club.id),
       href: `/teams/${club.id}`,
     });
   });

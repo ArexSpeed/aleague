@@ -2,7 +2,7 @@ import { SkillBadge } from "@/components/data/skill-badge";
 import type { Column } from "@/components/table/columns";
 import type { Venue } from "@/components/toggle/venue-toggle";
 import type { LeagueRiderWithSkills, RiderSkills } from "@/sports/speedway/types/league";
-import { getRiderStats } from "./rider-stats";
+import { getRiderStats, type RiderStatsLike } from "./rider-stats";
 
 /** Skill value from which a rating is highlighted. */
 const HIGH_SKILL = 92;
@@ -13,8 +13,10 @@ export function getSkillAverage(skills: RiderSkills): number {
 }
 
 /** M, H, AM, AH, B, PTS (for the selected venue). */
-export function getRiderStatsColumns(venue: Venue): Column<LeagueRiderWithSkills>[] {
-  const stats = (r: LeagueRiderWithSkills) => getRiderStats(r, venue);
+export function getRiderStatsColumns<T extends RiderStatsLike = LeagueRiderWithSkills>(
+  venue: Venue,
+): Column<T>[] {
+  const stats = (r: T) => getRiderStats(r, venue);
 
   return [
     { id: "matches", header: "M", title: "Matches", cell: (r) => stats(r).matches },
@@ -55,11 +57,13 @@ const SKILLS = [
   { key: "condition", header: "C", title: "Condition" },
 ] as const;
 
-/** S, T, F, R, C, AVG. */
-export function getRiderSkillsColumns(): Column<LeagueRiderWithSkills>[] {
+/** S, T, F, R, C, AVG. Works for every row type that carries `skills` (league riders, roster riders). */
+export function getRiderSkillsColumns<
+  T extends { skills: RiderSkills } = LeagueRiderWithSkills,
+>(): Column<T>[] {
   return [
     ...SKILLS.map(
-      (skill): Column<LeagueRiderWithSkills> => ({
+      (skill): Column<T> => ({
         id: skill.key,
         header: skill.header,
         title: skill.title,

@@ -9,10 +9,13 @@ export function StandingsTable({
   title,
   teams,
   params,
+  linkRows = true,
 }: {
   title: string | null;
   teams: LeagueTeam[];
   params: LeagueParams;
+  /** False in History: a click would open the team of the current season. */
+  linkRows?: boolean;
 }) {
   const sorted = [...teams].sort((a, b) => a.pos - b.pos);
   const columns = getStandingsColumns(params.venue);
@@ -43,8 +46,8 @@ export function StandingsTable({
             team={team}
             totalTeams={sorted.length}
             columns={columns}
-            selected={params.team === team.id}
-            href={buildLeagueHref(params, { team: team.id })}
+            selected={linkRows && params.team === team.id}
+            href={linkRows ? buildLeagueHref(params, { team: team.id }) : undefined}
             density={params.view}
           />
         ))}

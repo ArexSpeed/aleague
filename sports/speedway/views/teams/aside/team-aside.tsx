@@ -2,11 +2,17 @@ import type { ReactNode } from "react";
 
 import { TeamLogo } from "@/components/data/team-logo";
 import { TabNav } from "@/components/tabs/tab-nav";
-import { getNations, getTeamEntries, getTeamEntry } from "@/sports/speedway/api/teams";
-import type { NationCardData, TeamEntry } from "@/sports/speedway/types/teams";
+import { getClubCards, getNations, getTeamEntry } from "@/sports/speedway/api/teams";
+import type { ClubCardData, NationCardData } from "@/sports/speedway/types/teams";
 import { buildTeamsHref, PANEL_TABS, type TeamsParams } from "../teams-params";
+import {
+  ClubHistoryPanel,
+  ClubInfoPanel,
+  ClubRidersPanel,
+  ClubStatsPanel,
+} from "./club-panels";
 import { NationRidersPanel } from "./nation-riders-panel";
-import { HistoryPanel, InfoPanel, RidersPanel, StatsPanel } from "./team-panels";
+import { HistoryPanel, InfoPanel, StatsPanel } from "./team-panels";
 
 export type TeamsAside = { detail: ReactNode | null; open: boolean; closeHref: string };
 
@@ -16,11 +22,13 @@ export async function getTeamsAside(params: TeamsParams): Promise<TeamsAside> {
   if (params.tab === "nations") return getNationsAside(params, closeHref);
   if (params.tab !== "clubs") return { detail: null, open: false, closeHref };
 
-  const selected = params.team ? await getTeamEntry(params.team) : null;
-  const team = selected ?? (await getTeamEntries("club"))[0] ?? null;
+  // Real clubs (clubs.json). Nothing selected: the aside still shows the first club on lg+, closed on mobile.
+  const clubs = await getClubCards("all");
+  const selected = clubs.find((club) => club.id === params.team) ?? null;
+  const club = selected ?? clubs[0] ?? null;
 
   return {
-    detail: team ? <TeamPanel team={team} params={params} /> : null,
+    detail: club ? <ClubPanel club={club} params={params} /> : null,
     open: selected !== null,
     closeHref,
   };
@@ -84,18 +92,18 @@ function PanelShell({
   );
 }
 
-async function TeamPanel({ team, params }: { team: TeamEntry; params: TeamsParams }) {
+function ClubPanel({ club, params }: { club: ClubCardData; params: TeamsParams }) {
   return (
     <PanelShell
-      logo={<TeamLogo color={team.color} icon={team.icon} className="size-10 rounded-xl text-xl sm:size-10 sm:text-xl" />}
-      title={team.name}
-      subtitle={`${team.region} (${team.city})`}
+      logo={<TeamLogo color={club.color} icon={club.icon} className="size-10 rounded-xl text-xl sm:size-10 sm:text-xl" />}
+      title={club.name}
+      subtitle={club.region && club.city ? `${club.region} (${club.city})` : club.leagueLabel}
       params={params}
     >
-      {params.panel === "info" ? <InfoPanel team={team} /> : null}
-      {params.panel === "riders" ? <RidersPanel team={team} /> : null}
-      {params.panel === "stats" ? <StatsPanel team={team} /> : null}
-      {params.panel === "history" ? <HistoryPanel team={team} /> : null}
+      {params.panel === "info" ? <ClubInfoPanel club={club} /> : null}
+      {params.panel === "riders" ? <ClubRidersPanel clubId={club.id} /> : null}
+      {params.panel === "stats" ? <ClubStatsPanel clubId={club.id} params={params} /> : null}
+      {params.panel === "history" ? <ClubHistoryPanel clubId={club.id} /> : null}
     </PanelShell>
   );
 }

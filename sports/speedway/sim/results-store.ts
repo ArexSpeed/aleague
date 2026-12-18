@@ -49,6 +49,8 @@ const INDIVIDUAL_PREFIX = "individual-";
 const SQUAD_PREFIX = "squad-";
 /** Multi-nation matches (eventRecordId in team-event/setup.ts): saved here, but they are not two-sided matches. */
 const EVENT_PREFIX = "event-";
+/** Rider edits and new riders (rosterRecordId in roster-edits.ts): saved here, but they are not matches. */
+const ROSTER_PREFIX = "roster-";
 /** Supabase returns at most 1000 rows per request. */
 const PAGE = 1000;
 
@@ -84,14 +86,14 @@ const toRow = (r: { attempt: unknown; data: unknown }): MatchRow => ({
 });
 
 /** One fixture: its stored match (if any) and the attempt number. */
-export async function getRow(fixtureId: string): Promise<MatchRow> {
+export async function getRow(fixtureId: string, season: string = SEASON): Promise<MatchRow> {
   const db = supabase();
   if (!db) return { attempt: 0, data: null };
 
   const { data, error } = await db
     .from(TABLE)
     .select("attempt, data")
-    .eq("season_id", SEASON)
+    .eq("season_id", season)
     .eq("fixture_id", fixtureId)
     .maybeSingle();
   if (error) fail(error);
@@ -163,8 +165,9 @@ export async function clearMatches() {
     .update({ data: null, summary: null, attempt: Date.now() })
     .eq("season_id", SEASON)
     .not("data", "is", null)
-    // A reset removes results; the squads a player picked stay.
-    .not("fixture_id", "like", `${SQUAD_PREFIX}%`);
+    // A reset removes results; the squads a player picked and the rider edits stay.
+    .not("fixture_id", "like", `${SQUAD_PREFIX}%`)
+    .not("fixture_id", "like", `${ROSTER_PREFIX}%`);
   if (error) fail(error);
 }
 
@@ -189,14 +192,18 @@ async function fetchAll<T>(page: (from: number, to: number) => Page<T>): Promise
  * A match saved before the `summary` column existed has none yet, so it is summarized from its `data`.
  * The result is the same with or without the backfill (scripts/backfill-summary.ts), only bigger without it.
  */
-async function collectSummaries(into: Record<string, MatchSummary>, prefix: string | null) {
+async function collectSummaries(
+  into: Record<string, MatchSummary>,
+  prefix: string | null,
+  season: string = SEASON,
+) {
   const db = supabase();
 
   const summarized = await fetchAll<{ fixture_id: string; summary: MatchSummary }>((from, to) => {
     const query = db
       .from(TABLE)
       .select("fixture_id, summary")
-      .eq("season_id", SEASON)
+      .eq("season_id", season)
       .not("summary", "is", null);
     return (
       prefix === null
@@ -204,6 +211,7 @@ async function collectSummaries(into: Record<string, MatchSummary>, prefix: stri
             .not("fixture_id", "like", `${INDIVIDUAL_PREFIX}%`)
             .not("fixture_id", "like", `${SQUAD_PREFIX}%`)
             .not("fixture_id", "like", `${EVENT_PREFIX}%`)
+            .not("fixture_id", "like", `${ROSTER_PREFIX}%`)
         : query.like("fixture_id", `${prefix}%`)
     )
       .order("fixture_id")
@@ -215,7 +223,7 @@ async function collectSummaries(into: Record<string, MatchSummary>, prefix: stri
     const query = db
       .from(TABLE)
       .select("fixture_id, data")
-      .eq("season_id", SEASON)
+      .eq("season_id", season)
       .is("summary", null)
       .not("data", "is", null);
     return (
@@ -224,6 +232,7 @@ async function collectSummaries(into: Record<string, MatchSummary>, prefix: stri
             .not("fixture_id", "like", `${INDIVIDUAL_PREFIX}%`)
             .not("fixture_id", "like", `${SQUAD_PREFIX}%`)
             .not("fixture_id", "like", `${EVENT_PREFIX}%`)
+            .not("fixture_id", "like", `${ROSTER_PREFIX}%`)
         : query.like("fixture_id", `${prefix}%`)
     )
       .order("fixture_id")
@@ -235,12 +244,12 @@ async function collectSummaries(into: Record<string, MatchSummary>, prefix: stri
 }
 
 /** For pages: waits for the request first, so results are never frozen into a prerendered page. */
-async function loadSummaries(): Promise<Record<string, MatchSummary>> {
+async function loadSummaries(season: string = SEASON): Promise<Record<string, MatchSummary>> {
   await connection();
   const summaries: Record<string, MatchSummary> = {};
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return summaries;
   try {
-    await collectSummaries(summaries, null);
+    await collectSummaries(summaries, null, season);
   } catch (error) {
     // A page shows what it could read instead of failing.
     console.error("readSummaries failed", error);

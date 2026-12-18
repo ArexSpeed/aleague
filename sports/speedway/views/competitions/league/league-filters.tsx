@@ -3,10 +3,12 @@ import { SegmentedControl } from "@/components/toggle/segmented-control";
 import {
   buildLeagueHref,
   hasCategory,
+  SEASONS,
   SUB_FILTERS,
   type LeagueParams,
 } from "@/sports/speedway/views/competitions/league/search-params";
 import { competitionsHref } from "@/lib/paths";
+import { historySeasonLabel } from "@/sports/speedway/data/history/seasons";
 import { COMPETITION_KINDS as COMPETITION_KIND_CONFIG } from "@/sports/speedway/competitions-config";
 
 /** Shared by every league/regio/nation tab: kind, kind-dependent group, and Seniors / Juniors for 4Teams and Pairs. */
@@ -45,7 +47,7 @@ export function LeagueFilters({ params }: { params: LeagueParams }) {
             label: (
               <>
                 {filter.dot ? (
-                  <span className={cn("size-2.5 rounded-full border border-line", filter.dot)} />
+                  <span className={cn("border-line size-2.5 rounded-full border", filter.dot)} />
                 ) : null}
                 <span>{filter.label}</span>
               </>
@@ -53,7 +55,20 @@ export function LeagueFilters({ params }: { params: LeagueParams }) {
           }))}
         />
       </div>
-
+      {params.tab === "history" ? (
+        <div className="min-w-0 py-0.5">
+          <SegmentedControl
+            label="Season"
+            variant="brand"
+            options={SEASONS.map((season) => ({
+              key: season,
+              label: historySeasonLabel(season),
+              active: params.season === season,
+              href: buildLeagueHref(params, { season }),
+            }))}
+          />
+        </div>
+      ) : null}
       {hasCategory(params.kind, params.competition) ? (
         <div className="min-w-0 py-0.5">
           <SegmentedControl

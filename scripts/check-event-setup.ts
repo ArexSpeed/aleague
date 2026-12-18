@@ -19,8 +19,8 @@ import { storedTeamEventSchema } from "../sports/speedway/types/team-event";
 /** Start of a multi-nation match (sim/team-event/setup.ts). Pure: no database. */
 
 assert.equal(eventRecordId("nation-pairs-final"), "event-nation-pairs-final");
-assert.equal(eventSeed("nation-pairs-final", 0), "nation-pairs-final");
-assert.equal(eventSeed("nation-pairs-final", 7), "nation-pairs-final:7");
+assert.equal(eventSeed("nation-pairs-final", 0, "season-1"), "nation-pairs-final");
+assert.equal(eventSeed("nation-pairs-final", 7, "season-1"), "nation-pairs-final:7");
 
 const NATIONS = ["ARK", "ARV", "CEL", "COS", "GOT", "MON", "RIV", "ROT"];
 const order = drawTeamOrder(NATIONS, "seed-1");

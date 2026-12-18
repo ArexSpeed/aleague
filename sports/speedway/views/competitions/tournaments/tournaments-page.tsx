@@ -5,7 +5,7 @@ import { TournamentsTableView } from "./tournaments-table-view";
 import type { CompetitionViewProps } from "@/sports/types";
 import { CompetitionSkeleton } from "../competition-skeleton";
 import { TournamentsFixturesView } from "./tournaments-fixtures-view";
-import { parseTournamentParams } from "./search-params";
+import { buildTournamentHref, parseTournamentParams } from "./search-params";
 import { getTournamentsAside } from "./tournaments-aside";
 import { TournamentsStatsView } from "./tournaments-stats-view";
 import { RegioFixturesView } from "./regio/regio-fixtures-view";
@@ -15,6 +15,9 @@ import {
   getRegioTableView,
 } from "@/sports/speedway/api/regio";
 import { RegioTableView } from "./regio/regio-table-view";
+import { getCompetitionHistory } from "@/sports/speedway/api/competition-history";
+import { SeasonFilter } from "../shared/history/season-filter";
+import { RegioHistoryView, TournamentsHistoryView } from "./tournaments-history-view";
 
 export function TournamentsPage(props: CompetitionViewProps) {
   return (
@@ -26,7 +29,7 @@ export function TournamentsPage(props: CompetitionViewProps) {
 
 function EmptyTab({ label }: { label: string }) {
   return (
-    <div className="flex flex-1 items-center justify-center py-12 text-sm font-semibold text-fg-faint">
+    <div className="text-fg-faint flex flex-1 items-center justify-center py-12 text-sm font-semibold">
       {label}
     </div>
   );
@@ -35,7 +38,7 @@ function EmptyTab({ label }: { label: string }) {
 async function TournamentsContent({ basePath, searchParams, sport }: CompetitionViewProps) {
   const raw = await searchParams;
   const params = parseTournamentParams(raw, basePath, sport);
-    // History has no aside, like in the cup.
+  // History has no aside, like in the cup.
   const aside = params.tab === "history" ? undefined : await getTournamentsAside(params);
 
   const page = (content?: ReactNode) => (
@@ -44,13 +47,33 @@ async function TournamentsContent({ basePath, searchParams, sport }: Competition
       kind="tournaments"
       searchParams={Promise.resolve(raw)}
       aside={aside}
+      filtersExtra={
+        params.tab === "history" ? (
+          <SeasonFilter
+            active={params.season}
+            hrefFor={(season) => buildTournamentHref(params, { season })}
+          />
+        ) : undefined
+      }
     >
       {content}
     </CompetitionSkeleton>
   );
 
-    // History: the skeleton's "No data yet".
-  if (params.tab === "history") return page();
+  if (params.tab === "history") {
+    if (params.competition === "regio") {
+      const groups = Array.from({ length: 8 }, (_, i) => ({
+        group: i + 1,
+        history: getCompetitionHistory(
+          params.season,
+          `tournaments-regio-g${i + 1}` as `tournaments-regio-g${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`,
+        ),
+      }));
+      return page(<RegioHistoryView params={params} groups={groups} />);
+    }
+    const history = getCompetitionHistory(params.season, `tournaments-${params.competition}`);
+    return page(<TournamentsHistoryView history={history} />);
+  }
 
   if (params.tab === "fixtures") {
     if (params.competition === "regio") {
@@ -62,7 +85,11 @@ async function TournamentsContent({ basePath, searchParams, sport }: Competition
     }
     const data = await getTournamentData(params.competition, params.round, params.preview);
     return page(
-      data ? <TournamentsFixturesView params={params} data={data} /> : <EmptyTab label="No fixtures yet" />,
+      data ? (
+        <TournamentsFixturesView params={params} data={data} />
+      ) : (
+        <EmptyTab label="No fixtures yet" />
+      ),
     );
   }
 
@@ -75,11 +102,16 @@ async function TournamentsContent({ basePath, searchParams, sport }: Competition
       return page(<RegioTableView params={params} data={data} groupOptions={groupOptions} />);
     }
     const view = await getTournamentsTableView(params.competition);
-    return page(view ? <TournamentsTableView view={view} params={params} /> : <EmptyTab label="No table yet" />);
+    return page(
+      view ? (
+        <TournamentsTableView view={view} params={params} />
+      ) : (
+        <EmptyTab label="No table yet" />
+      ),
+    );
   }
 
   if (params.tab === "stats") return page(<TournamentsStatsView params={params} />);
 
   return page(<EmptyTab label="Coming soon" />);
-
 }

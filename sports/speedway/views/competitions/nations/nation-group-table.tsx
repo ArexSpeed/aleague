@@ -9,7 +9,13 @@ const POINTS_WIDTH = "w-7 text-center sm:w-9";
 /** The first two of a group go to the semi-finals. */
 const ADVANCING = 2;
 
-const COLUMNS: Column<NationGroupTableRow>[] = [
+/** What the table needs: the live rows and the History rows both have it. */
+export type GroupTableRow = Pick<
+  NationGroupTableRow,
+  "code" | "name" | "color" | "pos" | "games" | "won" | "draw" | "lose" | "bilans" | "points"
+>;
+
+const COLUMNS: Column<GroupTableRow>[] = [
   { id: "games", header: "M", title: "Matches", cell: (r) => r.games },
   { id: "won", header: "W", title: "Wins", cell: (r) => r.won, className: "font-bold text-win" },
   { id: "draw", header: "D", title: "Draws", cell: (r) => r.draw },
@@ -41,8 +47,9 @@ export function NationGroupTable({
   rows,
   hrefFor,
 }: {
-  rows: NationGroupTableRow[];
-  hrefFor: (code: string) => string;
+  rows: GroupTableRow[];
+  /** Without it the rows are not links (History). */
+  hrefFor?: (code: string) => string;
 }) {
   return (
     <div className="mb-2">
@@ -61,7 +68,7 @@ export function NationGroupTable({
             key={row.code}
             item={row}
             columns={COLUMNS}
-            href={hrefFor(row.code)}
+            href={hrefFor?.(row.code)}
             lead={
               <>
                 <PositionBadge

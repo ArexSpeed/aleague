@@ -28,6 +28,8 @@ export type CompetitionsHrefParams = {
   metrics?: string;
   source?: string;
   preview?: string;
+  /** Finished season shown in the History tab (its number). */
+  season?: string;
 };
 
 export function competitionsHref(params: CompetitionsHrefParams): string {
@@ -51,6 +53,7 @@ export function competitionsHref(params: CompetitionsHrefParams): string {
     "metrics",
     "source",
     "preview",
+    "season",
   ] as const) {
     const value = params[key];
     if (value) qs.set(key, String(value));

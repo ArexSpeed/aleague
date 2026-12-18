@@ -12,15 +12,25 @@ import {
   getCompetitionKind,
   type ClubStatsSource,
 } from "@/sports/speedway/competitions-config";
-import { PANEL_TABS, type PanelTab } from "@/sports/speedway/views/competitions/shared/aside/panel-tabs";
+import { HISTORY_SEASON_IDS, LATEST_HISTORY_SEASON } from "@/sports/speedway/data/history/seasons";
+import {
+  PANEL_TABS,
+  type PanelTab,
+} from "@/sports/speedway/views/competitions/shared/aside/panel-tabs";
 import type { RawSearchParams } from "@/sports/types";
 
 /** Same description style as the league: values, default and the tabs a filter belongs to. */
 export const CUP_FILTERS = defineFilters({
   schedule: { values: ["all", "upcoming", "recent"], default: "all", tabs: ["fixtures"] },
-  view: { values: ["detailed", "compact"], default: "detailed", tabs: ["table", "fixtures", "stats"] },
+  view: {
+    values: ["detailed", "compact"],
+    default: "detailed",
+    tabs: ["table", "fixtures", "stats"],
+  },
   venue: { values: ["all", "home", "away"], default: "all", tabs: ["stats"] },
   metrics: { values: ["stats", "skills"], default: "stats", tabs: ["stats"] },
+  /** Finished season shown in History (the id is its number). */
+  season: { values: HISTORY_SEASON_IDS, default: LATEST_HISTORY_SEASON, tabs: ["history"] },
 });
 
 export type CupParams = FilterValues<typeof CUP_FILTERS> & {
@@ -62,5 +72,6 @@ export function buildCupHref(params: CupParams, patch: Partial<CupParams> = {}):
     schedule: filters.get("schedule"),
     venue: filters.get("venue"),
     metrics: filters.get("metrics"),
+    season: filters.get("season"),
   });
 }

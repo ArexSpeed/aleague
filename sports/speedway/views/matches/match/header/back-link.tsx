@@ -4,9 +4,19 @@ import { ArrowLeft } from "lucide-react";
 import { competitionsHref } from "@/lib/paths";
 import type { Match } from "@/sports/speedway/types/match";
 import type { SportId } from "@/sports/types";
+import { LATEST_HISTORY_SEASON } from "@/sports/speedway/data/history/seasons";
+import { parseHistoryMatchId } from "@/sports/speedway/sim/history-match-id";
 
 /** The competition page a match belongs to, told by its id. */
 function backHref(sport: SportId, { id, matchday }: Match): string {
+    // A match of a finished season goes back to the History of its league and season.
+  const history = parseHistoryMatchId(id);
+  if (history) {
+    const [, zone, level] = /^(east|west)-(gold|silver)-/.exec(history.fixtureId) ?? [];
+    const group = zone && level ? `${level}-${zone}` : undefined;
+    const href = competitionsHref({ sport, kind: "league", group, tab: "history" });
+    return history.season === LATEST_HISTORY_SEASON ? href : `${href}&season=${history.season}`;
+  }
   if (id.startsWith("nation-games-")) {
     const tab = id.startsWith("nation-games-group-") ? "groups" : "final";
     return competitionsHref({ sport, kind: "nation", competition: "games", tab });

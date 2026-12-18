@@ -15,6 +15,7 @@ export async function CompetitionSkeleton({
   children,
   aside,
   tabLabels,
+  filtersExtra,
 }: {
   sport: "speedway";
   kind: CompetitionKind;
@@ -24,6 +25,8 @@ export async function CompetitionSkeleton({
   aside?: { detail: ReactNode; open: boolean; closeHref: string };
   /** Other names of tabs by id (SuperCup: table -> "Field"). */
   tabLabels?: Partial<Record<string, string>> | undefined;
+  /** One more filter line under the kind lines (the Season line of History). */
+  filtersExtra?: ReactNode;
 }) {
   const raw = await searchParams;
   const config = getCompetitionKind(kind);
@@ -33,18 +36,19 @@ export async function CompetitionSkeleton({
   const competition = competitionLine?.options.some((item) => item.id === competitionRaw)
     ? competitionRaw
     : config.defaultParams.competition;
- /** A dependent line (country, category, division) counts only for its own competition. */
+  /** A dependent line (country, category, division) counts only for its own competition. */
   const lineFor = (parameter: string) =>
     config.lines.find(
-      (line) =>
-        line.parameter === parameter && (!line.onlyWhen || line.onlyWhen === competition),
+      (line) => line.parameter === parameter && (!line.onlyWhen || line.onlyWhen === competition),
     );
   const divisionRaw = typeof raw.division === "string" ? raw.division : undefined;
   const divisionLine = lineFor("division");
   const division = divisionLine?.options.some((item) => item.id === divisionRaw)
     ? divisionRaw
-    : (divisionLine?.options.find((item) => item.id === config.defaultParams.division) ??
-        divisionLine?.options[0])?.id;
+    : (
+        divisionLine?.options.find((item) => item.id === config.defaultParams.division) ??
+        divisionLine?.options[0]
+      )?.id;
   const tab = config.tabs.some((item) => item.id === raw.tab)
     ? String(raw.tab)
     : config.defaultParams.tab;
@@ -76,22 +80,36 @@ export async function CompetitionSkeleton({
           tabs={config.tabs.map((item) => ({
             id: item.id,
             label: tabLabels?.[item.id] ?? item.label,
-            href: competitionsHref({ sport, kind, competition, country, category, division, tab: item.id }),
+            href: competitionsHref({
+              sport,
+              kind,
+              competition,
+              country,
+              category,
+              division,
+              tab: item.id,
+            }),
           }))}
         />
       ) : null}
       <ScrollArea>
         <div className="mt-1 mb-0.5 flex shrink-0 flex-col gap-1">
           <div className="py-0.5">
-            <SegmentedControl label="Competition kind" variant="brand" options={firstLine.map((item) => ({
-              key: item.id,
-              label: item.label,
-              active: kind === item.id,
-              href: competitionsHref({ sport, kind: item.id }),
-            }))} />
+            <SegmentedControl
+              label="Competition kind"
+              variant="brand"
+              options={firstLine.map((item) => ({
+                key: item.id,
+                label: item.label,
+                active: kind === item.id,
+                href: competitionsHref({ sport, kind: item.id }),
+              }))}
+            />
           </div>
-          {config.lines.map((line) => (
-            line.dependsOn === "competition" && line.onlyWhen && line.onlyWhen !== competition ? null : (
+          {config.lines.map((line) =>
+            line.dependsOn === "competition" &&
+            line.onlyWhen &&
+            line.onlyWhen !== competition ? null : (
               <div className="min-w-0 py-0.5" key={line.parameter}>
                 <SegmentedControl
                   label={line.label}
@@ -100,11 +118,14 @@ export async function CompetitionSkeleton({
                     key: item.id,
                     label: item.label,
                     active:
-                      line.parameter === "competition" ? competition === item.id :
-                      line.parameter === "country" ? country === item.id :
-                      line.parameter === "category" ? category === item.id :
-                      division === item.id,
-                   href: competitionsHref({
+                      line.parameter === "competition"
+                        ? competition === item.id
+                        : line.parameter === "country"
+                          ? country === item.id
+                          : line.parameter === "category"
+                            ? category === item.id
+                            : division === item.id,
+                    href: competitionsHref({
                       sport,
                       kind,
                       competition: line.parameter === "competition" ? item.id : competition,
@@ -116,11 +137,12 @@ export async function CompetitionSkeleton({
                   }))}
                 />
               </div>
-            )
-          ))}
+            ),
+          )}
+          {filtersExtra}
         </div>
         {children ?? (
-          <div className="flex flex-1 items-center justify-center text-sm font-semibold text-fg-faint">
+          <div className="text-fg-faint flex flex-1 items-center justify-center text-sm font-semibold">
             No data yet
           </div>
         )}

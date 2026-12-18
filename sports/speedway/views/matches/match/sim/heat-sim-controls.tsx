@@ -5,13 +5,14 @@ import type { Heat, Match } from "@/sports/speedway/types/match";
 import { SimButton } from "@/sports/speedway/views/sim/sim-button";
 import { SetHeatForm } from "./set-heat-form";
 import { StartHeatButton } from "./start-heat-button";
+import { parseHistoryMatchId } from "@/sports/speedway/sim/history-match-id";
 
 /**
  * Aside > Heat, test tools: Set (choose the result) and Start (simulate) for the next heat.
  * Heats are played in order, so the buttons only exist on the next unplayed heat.
  */
 export function HeatSimControls({ match, heat }: { match: Match; heat: Heat }) {
-  if (!isSimEnabled()) return null;
+  if (!isSimEnabled() || parseHistoryMatchId(match.id)) return null;
 
   const played = match.heats.filter((h) => h.homePoints !== null).length;
   const isNext = heat.number === played + 1;

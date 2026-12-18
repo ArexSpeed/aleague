@@ -2,32 +2,23 @@ import type { ReactNode } from "react";
 import { ScrollArea } from "@/components/layout/scroll-area";
 import { TabNav } from "@/components/tabs/tab-nav";
 import { LeagueFilters } from "./league-filters";
-import {
-  buildLeagueHref,
-  LEAGUE_TABS,
-  type LeagueParams,
-  type LeagueTab,
-} from "./search-params";
+import { buildLeagueHref, LEAGUE_TABS, type LeagueParams, type LeagueTab } from "./search-params";
 import { FixturesTab } from "./tabs/fixtures/fixtures-tab";
 import { StandingsTab } from "./tabs/table/standings-tab";
+import { HistoryTab } from "./tabs/history/history-tab";
 import { StatsTab } from "./tabs/stats/stats-tab";
 import { NationGamesView } from "../nations/nation-games-view";
 import { EventsFixturesView } from "../nations/events/events-fixtures-view";
 import { EventsTableView } from "../nations/events/events-table-view";
 import { EventsStatsView } from "../nations/events/events-stats-view";
+import { NationHistoryTab } from "../nations/nation-history-tab";
 
 /** Nation 4Teams and Pairs: multi-nation matches with their own views. */
 function eventCompetition(params: LeagueParams): "fours" | "pairs" | null {
   if (params.kind !== "nation") return null;
-  return params.competition === "fours" || params.competition === "pairs" ? params.competition : null;
-}
-
-function ComingSoon({ label }: { label: string }) {
-  return (
-    <div className="flex flex-1 items-center justify-center text-sm font-semibold text-fg-faint">
-      {label}: w kolejnym kroku
-    </div>
-  );
+  return params.competition === "fours" || params.competition === "pairs"
+    ? params.competition
+    : null;
 }
 
 /** What each master tab renders. A new tab = one entry here + one id in LEAGUE_TABS. */
@@ -56,7 +47,12 @@ const TAB_CONTENT: Record<LeagueTab, (params: LeagueParams) => ReactNode> = {
       <StatsTab params={params} />
     );
   },
-  history: () => <ComingSoon label="History" />,
+  history: (params) =>
+    params.kind === "league" ? (
+      <HistoryTab params={params} />
+    ) : (
+      <NationHistoryTab params={params} />
+    ),
   groups: (params) => <NationGamesView activeTab="groups" params={params} />,
   final: (params) => <NationGamesView activeTab="final" params={params} />,
 };
@@ -66,22 +62,33 @@ export function LeagueView({ params }: { params: LeagueParams }) {
   const isGames = params.kind === "nation" && params.competition === "games";
   const tabs = isGames
     ? [
-        { id: "groups", label: "Groups", href: buildLeagueHref(params, { tab: "groups", team: undefined }) },
-        { id: "final", label: "Final", href: buildLeagueHref(params, { tab: "final", team: undefined }) },
+        {
+          id: "groups",
+          label: "Groups",
+          href: buildLeagueHref(params, { tab: "groups", team: undefined }),
+        },
+        {
+          id: "final",
+          label: "Final",
+          href: buildLeagueHref(params, { tab: "final", team: undefined }),
+        },
+        {
+          id: "history",
+          label: "History",
+          href: buildLeagueHref(params, { tab: "history", team: undefined }),
+        },
       ]
-    : LEAGUE_TABS
-        .filter((tab) => !["groups", "final"].includes(tab.id))
-        .map((tab) => ({
-          ...tab,
-          href: buildLeagueHref(params, { tab: tab.id, team: undefined }),
-        }));
+    : LEAGUE_TABS.filter((tab) => !["groups", "final"].includes(tab.id)).map((tab) => ({
+        ...tab,
+        href: buildLeagueHref(params, { tab: tab.id, team: undefined }),
+      }));
 
   return (
     <>
       <TabNav label="Competition sections" active={params.tab} tabs={tabs} />
       <ScrollArea key={params.tab}>
         <LeagueFilters params={params} />
-        {isGames ? (
+        {isGames && params.tab !== "history" ? (
           <NationGamesView activeTab={params.tab} params={params} />
         ) : (
           TAB_CONTENT[params.tab](params)
