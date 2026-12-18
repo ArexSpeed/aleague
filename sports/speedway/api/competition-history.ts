@@ -2,12 +2,31 @@ import { z } from "zod";
 
 import season1Competitions from "@/sports/speedway/data/history/season-1-competitions.json";
 import type { HistorySeasonId } from "@/sports/speedway/data/history/seasons";
+import { leagueTeamSchema } from "@/sports/speedway/types/league";
 
 /**
  * History of the non-league competitions of finished seasons (Cup, SuperCup, ...). Read from a file
  * built once by scripts/build-competitions-history.ts, so it does not depend on the season the app
  * runs now. The League history has its own file and API (league-history.ts).
  */
+
+/** League table numbers of a nation (Nation League and Junior): the same as a club league row. */
+const leagueStatsSchema = leagueTeamSchema.pick({
+  games: true,
+  pointsPlus: true,
+  pointsMinus: true,
+  bilans: true,
+  won: true,
+  draw: true,
+  lose: true,
+  bonus: true,
+  points: true,
+  home: true,
+  away: true,
+  matches: true,
+});
+
+export type HistoryLeagueStats = z.infer<typeof leagueStatsSchema>;
 
 const historySchema = z.object({
   seasonId: z.string(),
@@ -21,17 +40,24 @@ const historySchema = z.object({
       icon: z.string(),
     }),
   ),
+  /** Nations by code, for the nation competitions. */
+  nations: z.record(z.string(), z.object({ name: z.string(), color: z.string() })).default({}),
   competitions: z.record(
     z.string(),
     z.object({
       name: z.string(),
       kind: z.string(),
+      /** Who the ids of places, rows and pairs are: club ids or nation codes. */
+      scope: z.enum(["club", "nation"]),
       places: z.array(z.object({ place: z.number(), clubId: z.string() })),
       table: z
         .array(
           z.object({
             pos: z.number(),
             clubId: z.string(),
+            /** Nation Games: group of the row (A / B). */
+            group: z.string().optional(),
+            stats: leagueStatsSchema.optional(),
             games: z.number(),
             won: z.number(),
             draw: z.number(),
@@ -90,6 +116,9 @@ export type HistoryClub = {
 export type HistoryTableRow = {
   pos: number;
   club: HistoryClub;
+  group: string | null;
+  /** Only the nation League and Junior tables (Home / Away, bonus). */
+  stats: HistoryLeagueStats | null;
   games: number;
   won: number;
   draw: number;
@@ -110,9 +139,13 @@ export type HistoryPair = {
 
 export type HistoryRound = { id: string; label: string; pairs: HistoryPair[] };
 
+export type HistoryPlace = { place: number; team: HistoryClub };
+
 export type CompetitionHistory = {
   name: string;
   champion: HistoryClub | null;
+  /** Final classification, from the 1st place. */
+  places: HistoryPlace[];
   /** Empty when the competition has no table (SuperCup). */
   table: HistoryTableRow[];
   /** Empty when the competition has no bracket. */
@@ -120,7 +153,16 @@ export type CompetitionHistory = {
 };
 
 /** Competition ids as in the season archive. */
-export type HistoryCompetitionId = "cup-cup" | "cup-supercup";
+export type HistoryCompetitionId =
+  | "cup-cup"
+  | "cup-supercup"
+  | "nation-league"
+  | "nation-junior"
+  | "nation-games"
+  | "nation-fours"
+  | "nation-junior-fours"
+  | "nation-pairs"
+  | "nation-junior-pairs";
 
 /** Final table, rounds and champion of one competition in a finished season. null = not in that season's file. */
 export function getCompetitionHistory(
@@ -132,6 +174,11 @@ export function getCompetitionHistory(
   if (!competition) return null;
 
   const clubOf = (id: string): HistoryClub => {
+    if (competition.scope === "nation") {
+      const nation = history.nations[id];
+      if (!nation) throw new Error(`History ${season}: unknown nation "${id}"`);
+      return { id, name: nation.name, subName: "", short: id, color: nation.color, icon: id };
+    }
     const club = history.clubs[id];
     if (!club) throw new Error(`History ${season}: unknown club "${id}"`);
     return { id, ...club };
@@ -140,9 +187,12 @@ export function getCompetitionHistory(
   return {
     name: competition.name,
     champion: competition.places[0] ? clubOf(competition.places[0].clubId) : null,
+    places: competition.places.map((p) => ({ place: p.place, team: clubOf(p.clubId) })),
     table: (competition.table ?? []).map((row) => ({
       pos: row.pos,
       club: clubOf(row.clubId),
+      group: row.group ?? null,
+      stats: row.stats ?? null,
       games: row.games,
       won: row.won,
       draw: row.draw,

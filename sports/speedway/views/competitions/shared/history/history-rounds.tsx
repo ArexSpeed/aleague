@@ -16,7 +16,10 @@ const toTeam = (club: HistoryClub): FixtureCardTeam => ({
   href: null,
 });
 
-function toGroups(rounds: HistoryRound[]): FixtureGroupData[] {
+function toGroups(
+  rounds: HistoryRound[],
+  pairLabel?: (pairId: string) => string | undefined,
+): FixtureGroupData[] {
   return rounds.map((round) => ({
     id: round.id,
     title: round.label,
@@ -35,10 +38,18 @@ function toGroups(rounds: HistoryRound[]): FixtureGroupData[] {
         "",
       ),
       matchHref: null,
+      label: pairLabel?.(pair.id),
     })),
   }));
 }
 
-export function HistoryRounds({ rounds }: { rounds: HistoryRound[] }) {
-  return <FixtureList groups={toGroups(rounds)} empty="No matches" />;
+export function HistoryRounds({
+  rounds,
+  pairLabel,
+}: {
+  rounds: HistoryRound[];
+  /** Small caption under the score of a pair (e.g. "Final"). */
+  pairLabel?: (pairId: string) => string | undefined;
+}) {
+  return <FixtureList groups={toGroups(rounds, pairLabel)} empty="No matches" />;
 }

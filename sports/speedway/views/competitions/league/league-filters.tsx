@@ -47,7 +47,7 @@ export function LeagueFilters({ params }: { params: LeagueParams }) {
             label: (
               <>
                 {filter.dot ? (
-                  <span className={cn("size-2.5 rounded-full border border-line", filter.dot)} />
+                  <span className={cn("border-line size-2.5 rounded-full border", filter.dot)} />
                 ) : null}
                 <span>{filter.label}</span>
               </>
@@ -55,7 +55,7 @@ export function LeagueFilters({ params }: { params: LeagueParams }) {
           }))}
         />
       </div>
-      {params.tab === "history" && params.kind === "league" ? (
+      {params.tab === "history" ? (
         <div className="min-w-0 py-0.5">
           <SegmentedControl
             label="Season"
