@@ -10,10 +10,13 @@ import {
 } from "@/sports/speedway/data/schema";
 import { CURRENT_SEASON_ID, SEASON_FILES, type SeasonId } from "@/sports/speedway/data/seasons";
 import { readEditedRiders } from "@/sports/speedway/sim/roster-edits";
+import { readSummaries } from "@/sports/speedway/sim/results-store";
+import { computeRiderStats, emptyTelemetry } from "@/sports/speedway/sim/stats";
 import {
   FREE_AGENTS_ID,
   type Roster,
   type RosterRider,
+  type RosterRiderWithStats,
   type RosterTeamOption,
 } from "@/sports/speedway/types/roster";
 
@@ -136,4 +139,24 @@ export async function getRoster(season: SeasonId, teamId: string | undefined): P
         : riders.filter((raw) => clubOf(raw)?.id === resolved);
 
   return { teamId: resolved, riders: raws.map((raw) => toRosterRider(raw, clubOf(raw))) };
+}
+
+/**
+ * Adds the league statistics of the season to roster rows (club leagues only, like League > Stats).
+ * Match ids and rider ids are the same in every season, so the summaries of any season fit.
+ * A rider without a played league heat gets zeros.
+ */
+export async function withLeagueStats(
+  season: SeasonId,
+  riders: RosterRider[],
+): Promise<RosterRiderWithStats[]> {
+  const stats = computeRiderStats(await readSummaries(season));
+  return riders.map((rider) => ({
+    ...rider,
+    ...(stats.get(rider.id) ?? {
+      ...emptyTelemetry(),
+      home: emptyTelemetry(),
+      away: emptyTelemetry(),
+    }),
+  }));
 }

@@ -1,18 +1,26 @@
-import { getNationOptions, getRoster, getRosterOptions } from "@/sports/speedway/api/roster";
+import {
+  getNationOptions,
+  getRoster,
+  getRosterOptions,
+  withLeagueStats,
+} from "@/sports/speedway/api/roster";
 import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import { FREE_AGENTS_ID } from "@/sports/speedway/types/roster";
 import type { TeamsParams } from "../teams-params";
 import { AddRiderButton } from "../rider-actions";
 import { RosterEditorProvider } from "../roster-editor";
-import { RosterTable } from "./roster-table";
+import { RosterStatsTable, RosterTable } from "./roster-table";
 import { RosterToolbar } from "./roster-toolbar";
 
-/** Riders tab: pick a club / nation / free agents and a season, see the riders with their skills. */
+/** Riders tab: pick a club / nation / free agents and a season, then view skills or league stats. */
 export async function RidersTab({ params }: { params: TeamsParams }) {
   const options = getRosterOptions(params.season);
   const roster = await getRoster(params.season, params.roster);
   /** Only the current season can be changed: Edit, Transfer and Add rider. */
   const editable = params.season === CURRENT_SEASON_ID;
+  /** Stats: league statistics of the selected season; Skills needs no results at all. */
+  const statsRiders =
+    params.metrics === "stats" ? await withLeagueStats(params.season, roster.riders) : null;
 
   const content = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col pb-3">
@@ -28,6 +36,8 @@ export async function RidersTab({ params }: { params: TeamsParams }) {
           <p className="p-6 text-center text-sm font-semibold text-fg-faint">
             {roster.teamId === FREE_AGENTS_ID ? "No free agents in this season" : "No riders"}
           </p>
+        ) : statsRiders ? (
+          <RosterStatsTable riders={statsRiders} editable={editable} />
         ) : (
           <RosterTable riders={roster.riders} editable={editable} />
         )}

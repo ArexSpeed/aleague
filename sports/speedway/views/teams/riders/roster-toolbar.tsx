@@ -1,4 +1,5 @@
 import { LinkSelect } from "@/components/toggle/link-select";
+import { MetricsToggle } from "@/components/toggle/metrics-toggle";
 import { SEASON_IDS, seasonLabel } from "@/sports/speedway/api/roster";
 import type { RosterTeamOption } from "@/sports/speedway/types/roster";
 import { buildTeamsHref, type TeamsParams } from "../teams-params";
@@ -33,6 +34,10 @@ export function RosterToolbar({ params, options, teamId, count }: RosterToolbarP
             label: seasonLabel(season),
             href: buildTeamsHref(params, { season, roster: teamId }),
           }))}
+        />
+        <MetricsToggle
+          value={params.metrics}
+          hrefFor={(metrics) => buildTeamsHref(params, { metrics, roster: teamId })}
         />
       </div>
       <span className="shrink-0 text-sm font-bold text-fg-faint">{count} riders</span>

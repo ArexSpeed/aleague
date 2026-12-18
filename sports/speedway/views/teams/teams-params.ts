@@ -1,4 +1,5 @@
 import type { ViewMode } from "@/components/toggle/view-mode-toggle";
+import type { Metrics } from "@/components/toggle/metrics-toggle";
 import { CLUB_STATS_SOURCES, type ClubStatsSource } from "@/sports/speedway/competitions-config";
 import { CURRENT_SEASON_ID, SEASON_FILES, type SeasonId } from "@/sports/speedway/data/seasons";
 import type { Division } from "@/sports/speedway/types/teams";
@@ -59,6 +60,8 @@ export type TeamsParams = {
   roster: string | undefined;
   /** Riders tab: season whose riders are listed. */
   season: SeasonId;
+  /** Riders tab: Stats (league statistics of the season) or Skills. */
+  metrics: Metrics;
 };
 
 type Patch = Partial<Omit<TeamsParams, "sport" | "basePath">>;
@@ -104,6 +107,7 @@ export function parseTeamsParams(
     source: pick(first(raw.source), CLUB_STATS_SOURCES) ?? "league",
     roster: first(raw.roster) || undefined,
     season: pick(first(raw.season), SEASON_IDS) ?? CURRENT_SEASON_ID,
+    metrics: pick(first(raw.metrics), ["stats", "skills"] as const) ?? "skills",
   };
 }
 
@@ -131,6 +135,7 @@ export function buildTeamsHref(params: TeamsParams, patch: Patch = {}): string {
   if (next.tab === "riders") {
     if (next.roster) query.set("roster", next.roster);
     if (next.season !== CURRENT_SEASON_ID) query.set("season", next.season);
+    if (next.metrics !== "skills") query.set("metrics", next.metrics);
   }
   const qs = query.toString();
   return qs ? `${params.basePath}?${qs}` : params.basePath;

@@ -1,4 +1,4 @@
-import type { RiderSkills } from "./league";
+import type { RiderSkills, RiderTelemetry } from "./league";
 
 /** Id of the "team" that lists riders without a club. */
 export const FREE_AGENTS_ID = "free-agents";
@@ -32,3 +32,7 @@ export type Roster = {
   teamId: string;
   riders: RosterRider[];
 };
+
+/** A roster row with the league statistics of the season (Teams > Riders > Stats). */
+export type RosterRiderWithStats = RosterRider &
+  RiderTelemetry & { home: RiderTelemetry; away: RiderTelemetry };
