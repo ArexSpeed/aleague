@@ -28,6 +28,9 @@ const INCLUDED = [
   "nation-junior-fours",
   "nation-pairs",
   "nation-junior-pairs",
+  "tournaments-pairs",
+  "tournaments-fours",
+  ...Array.from({ length: 8 }, (_, i) => `tournaments-regio-g${i + 1}`),
 ];
 
 const seasonArg = process.argv.indexOf("--season");
@@ -77,6 +80,15 @@ for (const id of INCLUDED) {
       pointsPlus: row.stats.pointsPlus,
       pointsMinus: row.stats.pointsMinus,
       bilans: row.stats.bilans,
+    })),
+    // Tournaments: the result of every round group (r1-1, sf-2, final ...), best first.
+    stages: competition.stages?.map((stage) => ({
+      id: stage.id.startsWith(`${id}-`) ? stage.id.slice(id.length + 1) : stage.id,
+      rows: stage.rows.map((row) => ({
+        clubId: use(row.teamId),
+        position: row.position,
+        points: row.points,
+      })),
     })),
     rounds: competition.rounds?.map((round) => ({
       id: round.id,

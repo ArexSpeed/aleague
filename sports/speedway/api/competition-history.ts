@@ -50,6 +50,16 @@ const historySchema = z.object({
       /** Who the ids of places, rows and pairs are: club ids or nation codes. */
       scope: z.enum(["club", "nation"]),
       places: z.array(z.object({ place: z.number(), clubId: z.string() })),
+      stages: z
+        .array(
+          z.object({
+            id: z.string(),
+            rows: z.array(
+              z.object({ clubId: z.string(), position: z.number(), points: z.number() }),
+            ),
+          }),
+        )
+        .optional(),
       table: z
         .array(
           z.object({
@@ -141,6 +151,12 @@ export type HistoryRound = { id: string; label: string; pairs: HistoryPair[] };
 
 export type HistoryPlace = { place: number; team: HistoryClub };
 
+export type HistoryStage = {
+  /** Without the competition prefix: r1-1, r2-3, sf-1, final. */
+  id: string;
+  rows: { club: HistoryClub; position: number; points: number }[];
+};
+
 export type CompetitionHistory = {
   name: string;
   champion: HistoryClub | null;
@@ -150,6 +166,8 @@ export type CompetitionHistory = {
   table: HistoryTableRow[];
   /** Empty when the competition has no bracket. */
   rounds: HistoryRound[];
+  /** Tournaments: results of every round group, in the order they were ridden. Empty elsewhere. */
+  stages: HistoryStage[];
 };
 
 /** Competition ids as in the season archive. */
@@ -162,7 +180,17 @@ export type HistoryCompetitionId =
   | "nation-fours"
   | "nation-junior-fours"
   | "nation-pairs"
-  | "nation-junior-pairs";
+  | "nation-junior-pairs"
+  | "tournaments-pairs"
+  | "tournaments-fours"
+  | "tournaments-regio-g1"
+  | "tournaments-regio-g2"
+  | "tournaments-regio-g3"
+  | "tournaments-regio-g4"
+  | "tournaments-regio-g5"
+  | "tournaments-regio-g6"
+  | "tournaments-regio-g7"
+  | "tournaments-regio-g8";
 
 /** Final table, rounds and champion of one competition in a finished season. null = not in that season's file. */
 export function getCompetitionHistory(
@@ -200,6 +228,14 @@ export function getCompetitionHistory(
       pointsPlus: row.pointsPlus,
       pointsMinus: row.pointsMinus,
       bilans: row.bilans,
+    })),
+    stages: (competition.stages ?? []).map((stage) => ({
+      id: stage.id,
+      rows: stage.rows.map((row) => ({
+        club: clubOf(row.clubId),
+        position: row.position,
+        points: row.points,
+      })),
     })),
     rounds: (competition.rounds ?? []).map((round) => ({
       id: round.id,

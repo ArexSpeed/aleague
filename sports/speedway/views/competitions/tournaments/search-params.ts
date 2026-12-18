@@ -17,6 +17,7 @@ import {
   PANEL_TABS,
   type PanelTab,
 } from "@/sports/speedway/views/competitions/shared/aside/panel-tabs";
+import { HISTORY_SEASON_IDS, LATEST_HISTORY_SEASON } from "@/sports/speedway/data/history/seasons";
 
 export const TOURNAMENT_COMPETITIONS = ["pairs", "fours", "regio"] as const;
 export type TournamentCompetition = (typeof TOURNAMENT_COMPETITIONS)[number];
@@ -37,13 +38,15 @@ export const REGIO_GROUPS = ["all", "1", "2", "3", "4", "5", "6", "7", "8"] as c
 
 /** Same description style as the league and the cup. `group` is used by Regio only (see the href builder). */
 export const TOURNAMENTS_FILTERS = defineFilters({
-  group: { values: REGIO_GROUPS, default: "all", tabs: ["table", "fixtures", "stats"] },
+  group: { values: REGIO_GROUPS, default: "all", tabs: ["table", "fixtures", "stats", "history"] },
   view: {
     values: ["detailed", "compact"],
     default: "detailed",
     tabs: ["table", "fixtures", "stats"],
   },
   metrics: { values: ["stats", "skills"], default: "stats", tabs: ["stats"] },
+  /** Finished season shown in History (the id is its number). */
+  season: { values: HISTORY_SEASON_IDS, default: LATEST_HISTORY_SEASON, tabs: ["history"] },
 });
 
 export type TournamentParams = FilterValues<typeof TOURNAMENTS_FILTERS> & {
@@ -113,5 +116,6 @@ export function buildTournamentHref(params: TournamentParams, patch: TournamentP
     group: regio ? filters.get("group") : undefined,
     view: filters.get("view"),
     metrics: filters.get("metrics"),
+    season: filters.get("season"),
   });
 }
