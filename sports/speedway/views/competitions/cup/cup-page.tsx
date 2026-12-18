@@ -10,12 +10,15 @@ import { CupFixturesView } from "./cup-fixtures-view";
 import { CupSimBar } from "./cup-sim-bar";
 import { CupTableView } from "./cup-table-view";
 import { CupToolbar } from "./cup-toolbar";
-import { parseCupParams } from "./search-params";
+import { buildCupHref, parseCupParams } from "./search-params";
 import { CupStatsView } from "./cup-stats-view";
 import { teamPath } from "@/lib/paths";
 import { getSuperCupFieldView, getSuperCupFixturesView } from "@/sports/speedway/api/supercup";
 import { SuperCupStatsView } from "./supercup-stats-view";
 import { SuperCupFieldView } from "./supercup-field-view";
+import { getCompetitionHistory } from "@/sports/speedway/api/competition-history";
+import { SeasonFilter } from "../shared/history/season-filter";
+import { CupHistoryView } from "./cup-history-view";
 
 export function CupPage(props: CompetitionViewProps) {
   return (
@@ -29,7 +32,7 @@ async function CupContent({ searchParams, sport }: CompetitionViewProps) {
   const raw = await searchParams;
   const params = parseCupParams(raw);
 
-const hasAside =
+  const hasAside =
     params.competition === "cup" &&
     (params.tab === "table" || params.tab === "fixtures" || params.tab === "stats");
   const aside = hasAside ? await getCupAside(params) : undefined;
@@ -41,10 +44,26 @@ const hasAside =
       searchParams={Promise.resolve(raw)}
       aside={aside}
       tabLabels={params.competition === "supercup" ? { table: "Field" } : undefined}
+      filtersExtra={
+        params.tab === "history" ? (
+          <SeasonFilter
+            active={params.season}
+            hrefFor={(season) => buildCupHref(params, { season })}
+          />
+        ) : undefined
+      }
     >
       {content}
     </CompetitionSkeleton>
   );
+
+  if (params.tab === "history") {
+    const history = getCompetitionHistory(
+      params.season,
+      params.competition === "supercup" ? "cup-supercup" : "cup-cup",
+    );
+    return page(<CupHistoryView history={history} params={params} />);
+  }
 
   if (params.competition === "supercup") {
     // The first tab of the SuperCup is the list of clubs.
@@ -95,16 +114,17 @@ const hasAside =
     return page(
       <div className="mt-1 min-w-0">
         <CupToolbar params={params} withSchedule />
-        {view.nextRound ? <CupSimBar roundId={view.nextRound.id} label={view.nextRound.label} /> : null}
+        {view.nextRound ? (
+          <CupSimBar roundId={view.nextRound.id} label={view.nextRound.label} />
+        ) : null}
         <CupFixturesView view={view} params={params} today={today} />
       </div>,
     );
   }
 
-if (params.tab === "stats") {
+  if (params.tab === "stats") {
     return page(<CupStatsView params={params} />);
   }
 
-  // History: the skeleton's "No data yet".
   return page();
 }
