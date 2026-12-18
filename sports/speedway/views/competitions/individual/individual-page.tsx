@@ -17,7 +17,10 @@ import { IndividualRoundSimBar } from "./individual-sim-bar";
 import { IndividualSquadEditor } from "./individual-squad-editor";
 import { IndividualTableView } from "./individual-table-view";
 import { IndividualToolbar } from "./individual-toolbar";
-import { isGrandPrixField, parseIndividualParams } from "./search-params";
+import { buildIndividualHref, isGrandPrixField, parseIndividualParams } from "./search-params";
+import { getCompetitionHistory } from "@/sports/speedway/api/competition-history";
+import { SeasonFilter } from "../shared/history/season-filter";
+import { IndividualHistoryView } from "./individual-history-view";
 
 export function IndividualPage(props: CompetitionViewProps) {
   return (
@@ -31,15 +34,51 @@ async function IndividualContent({ searchParams, sport }: CompetitionViewProps) 
   const raw = await searchParams;
   const params = parseIndividualParams(raw);
 
-  const page = (content?: ReactNode, aside?: Parameters<typeof CompetitionSkeleton>[0]["aside"]) => (
-    <CompetitionSkeleton sport={sport} kind="individual" searchParams={Promise.resolve(raw)} aside={aside}>
+  const page = (
+    content?: ReactNode,
+    aside?: Parameters<typeof CompetitionSkeleton>[0]["aside"],
+  ) => (
+    <CompetitionSkeleton
+      sport={sport}
+      kind="individual"
+      searchParams={Promise.resolve(raw)}
+      aside={aside}
+      filtersExtra={
+        params.tab === "history" ? (
+          <SeasonFilter
+            active={params.season}
+            hrefFor={(season) => buildIndividualHref(params, { season })}
+          />
+        ) : undefined
+      }
+    >
       {content}
     </CompetitionSkeleton>
   );
 
+  if (params.tab === "history") {
+    // The Grand Prix qualifier (GPE) is not in the archive: the view shows "No data".
+    const history =
+      params.country === "gpe"
+        ? null
+        : getCompetitionHistory(
+            params.season,
+            params.country === "gp"
+              ? `individual-gp-${params.division}`
+              : `individual-country-${params.country}-${params.division}`,
+          );
+    return page(
+      <IndividualHistoryView
+        history={history}
+        params={params}
+        prefix={params.country === "gp" ? "R" : "T"}
+      />,
+    );
+  }
+
   if (isGrandPrixField(params.country)) {
     if (params.tab !== "table" && params.tab !== "fixtures") return page();
-        // Only the GP has the rider panel, the GPE table stays without it.
+    // Only the GP has the rider panel, the GPE table stays without it.
     const gpTable = params.country === "gp" ? await getGrandPrixTable(params.division) : null;
     return page(
       <GrandPrixView field={params.country} params={params} table={gpTable} />,

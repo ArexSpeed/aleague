@@ -31,6 +31,12 @@ const INCLUDED = [
   "tournaments-pairs",
   "tournaments-fours",
   ...Array.from({ length: 8 }, (_, i) => `tournaments-regio-g${i + 1}`),
+  // Individual: the 8 national cycles and the Grand Prix, each for Junior and Open.
+  ...["ark", "mon", "cel", "cos", "arv", "riv", "rot", "got"].flatMap((country) =>
+    ["junior", "open"].map((division) => `individual-country-${country}-${division}`),
+  ),
+  "individual-gp-junior",
+  "individual-gp-open",
 ];
 
 const seasonArg = process.argv.indexOf("--season");
@@ -45,6 +51,7 @@ const archive = JSON.parse(readFileSync(`backups/${SEASON}/archive.json`, "utf8"
 // A place, row or pair holds a club id in club competitions and a nation code in nation ones.
 const usedClubs = new Set<string>();
 const usedNations = new Set<string>();
+const usedRiders = new Set<string>();
 let usedSet = usedClubs;
 const use = (id: string | null) => {
   if (id) usedSet.add(id);
@@ -58,7 +65,12 @@ for (const id of INCLUDED) {
   if (!competition) throw new Error(`${id}: not in the archive of ${SEASON}`);
   if (!competition.complete) throw new Error(`${id}: not finished, the season is not complete`);
 
-  usedSet = competition.scope === "nation" ? usedNations : usedClubs;
+  usedSet =
+    competition.scope === "nation"
+      ? usedNations
+      : competition.scope === "rider"
+        ? usedRiders
+        : usedClubs;
   // Nation Games rows are "A:ROT" (group and code): the code is the team, the group is its own field.
   const teamOf = (teamId: string, stats: { code?: string }) => stats.code ?? teamId;
 
@@ -81,6 +93,15 @@ for (const id of INCLUDED) {
       pointsMinus: row.stats.pointsMinus,
       bilans: row.stats.bilans,
     })),
+    // Individual: one line per rider, with the points and the place of every round.
+    individualTable: competition.individualTable?.map((row) => ({
+      pos: row.pos,
+      riderId: use(row.riderId),
+      points: row.points,
+      wins: row.wins,
+      perRound: row.perRound,
+      places: row.places,
+    })),
     // Tournaments: the result of every round group (r1-1, sf-2, final ...), best first.
     stages: competition.stages?.map((stage) => ({
       id: stage.id.startsWith(`${id}-`) ? stage.id.slice(id.length + 1) : stage.id,
@@ -102,6 +123,28 @@ for (const id of INCLUDED) {
       })),
     })),
   };
+}
+
+// Riders as they were at the end of the season (age and club change in the next one).
+const riderInfo = Object.fromEntries(
+  archive.riders
+    .filter((rider) => usedRiders.has(rider.id))
+    .map((rider) => {
+      usedClubs.add(rider.clubId);
+      return [
+        rider.id,
+        {
+          name: rider.name,
+          age: rider.age,
+          nation: rider.nation,
+          clubId: rider.clubId,
+          club: rider.club,
+        },
+      ];
+    }),
+);
+for (const id of usedRiders) {
+  if (!riderInfo[id]) throw new Error(`Rider "${id}" is not in the archive of ${SEASON}`);
 }
 
 const clubInfo = Object.fromEntries(
@@ -135,7 +178,13 @@ const out = `sports/speedway/data/history/${SEASON}-competitions.json`;
 mkdirSync("sports/speedway/data/history", { recursive: true });
 writeFileSync(
   out,
-  JSON.stringify({ seasonId: SEASON, clubs: clubInfo, nations: nationInfo, competitions }),
+  JSON.stringify({
+    seasonId: SEASON,
+    clubs: clubInfo,
+    nations: nationInfo,
+    riders: riderInfo,
+    competitions,
+  }),
 );
 
 for (const id of INCLUDED) {

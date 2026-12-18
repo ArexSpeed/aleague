@@ -40,6 +40,19 @@ const historySchema = z.object({
       icon: z.string(),
     }),
   ),
+  /** Riders by id as they were at the end of the season, for the individual competitions. */
+  riders: z
+    .record(
+      z.string(),
+      z.object({
+        name: z.string(),
+        age: z.number(),
+        nation: z.string().nullable(),
+        clubId: z.string(),
+        club: z.string(),
+      }),
+    )
+    .default({}),
   /** Nations by code, for the nation competitions. */
   nations: z.record(z.string(), z.object({ name: z.string(), color: z.string() })).default({}),
   competitions: z.record(
@@ -48,8 +61,20 @@ const historySchema = z.object({
       name: z.string(),
       kind: z.string(),
       /** Who the ids of places, rows and pairs are: club ids or nation codes. */
-      scope: z.enum(["club", "nation"]),
+      scope: z.enum(["club", "nation", "rider"]),
       places: z.array(z.object({ place: z.number(), clubId: z.string() })),
+      individualTable: z
+        .array(
+          z.object({
+            pos: z.number(),
+            riderId: z.string(),
+            points: z.number(),
+            wins: z.number(),
+            perRound: z.array(z.number().nullable()),
+            places: z.array(z.number().nullable()),
+          }),
+        )
+        .optional(),
       stages: z
         .array(
           z.object({
@@ -149,6 +174,26 @@ export type HistoryPair = {
 
 export type HistoryRound = { id: string; label: string; pairs: HistoryPair[] };
 
+export type HistoryRider = {
+  id: string;
+  name: string;
+  /** Age at the end of that season. */
+  age: number;
+  nation: string | null;
+  club: HistoryClub;
+};
+
+export type HistoryIndividualRow = {
+  pos: number;
+  rider: HistoryRider;
+  points: number;
+  wins: number;
+  /** Points in every tournament / round, null = not ridden. */
+  perRound: (number | null)[];
+  /** Place in every tournament / round, null = not ridden. */
+  places: (number | null)[];
+};
+
 export type HistoryPlace = { place: number; team: HistoryClub };
 
 export type HistoryStage = {
@@ -166,6 +211,8 @@ export type CompetitionHistory = {
   table: HistoryTableRow[];
   /** Empty when the competition has no bracket. */
   rounds: HistoryRound[];
+  /** Individual cycles and the Grand Prix: the table of riders. Empty elsewhere. */
+  individual: HistoryIndividualRow[];
   /** Tournaments: results of every round group, in the order they were ridden. Empty elsewhere. */
   stages: HistoryStage[];
 };
@@ -190,7 +237,11 @@ export type HistoryCompetitionId =
   | "tournaments-regio-g5"
   | "tournaments-regio-g6"
   | "tournaments-regio-g7"
-  | "tournaments-regio-g8";
+  | "tournaments-regio-g8"
+  | `individual-country-${IndividualCountry}-${"junior" | "open"}`
+  | `individual-gp-${"junior" | "open"}`;
+
+export type IndividualCountry = "ark" | "mon" | "cel" | "cos" | "arv" | "riv" | "rot" | "got";
 
 /** Final table, rounds and champion of one competition in a finished season. null = not in that season's file. */
 export function getCompetitionHistory(
@@ -212,10 +263,36 @@ export function getCompetitionHistory(
     return { id, ...club };
   };
 
+  const riderOf = (id: string): HistoryRider => {
+    const rider = history.riders[id];
+    if (!rider) throw new Error(`History ${season}: unknown rider "${id}"`);
+    const club = history.clubs[rider.clubId];
+    if (!club) throw new Error(`History ${season}: unknown club "${rider.clubId}"`);
+    return {
+      id,
+      name: rider.name,
+      age: rider.age,
+      nation: rider.nation,
+      club: { id: rider.clubId, ...club },
+    };
+  };
+  // In an individual competition the ids of places are riders, not clubs.
+  const ofClubs = competition.scope !== "rider";
+
   return {
     name: competition.name,
-    champion: competition.places[0] ? clubOf(competition.places[0].clubId) : null,
-    places: competition.places.map((p) => ({ place: p.place, team: clubOf(p.clubId) })),
+    champion: ofClubs && competition.places[0] ? clubOf(competition.places[0].clubId) : null,
+    places: ofClubs
+      ? competition.places.map((p) => ({ place: p.place, team: clubOf(p.clubId) }))
+      : [],
+    individual: (competition.individualTable ?? []).map((row) => ({
+      pos: row.pos,
+      rider: riderOf(row.riderId),
+      points: row.points,
+      wins: row.wins,
+      perRound: row.perRound,
+      places: row.places,
+    })),
     table: (competition.table ?? []).map((row) => ({
       pos: row.pos,
       club: clubOf(row.clubId),
