@@ -30,6 +30,7 @@ import {
   type MatchRider,
   type Side,
 } from "@/sports/speedway/types/match";
+import { getHistoryCupFixture } from "./competition-history";
 import { getHistoryFixture } from "./league-history";
 
 /**
@@ -257,7 +258,8 @@ function heatsOf(
 export async function getHistoryMatch(historyId: string): Promise<Match | null> {
   const ref = parseHistoryMatchId(historyId);
   if (!ref) return null;
-  const fixture = getHistoryFixture(ref.season, ref.fixtureId);
+  const fixture =
+    getHistoryFixture(ref.season, ref.fixtureId) ?? getHistoryCupFixture(ref.season, ref.fixtureId);
   if (!fixture) return null;
 
   const seasonId = seasonIdOf(ref.season) as SeasonId;

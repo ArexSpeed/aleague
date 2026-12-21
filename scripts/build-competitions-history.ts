@@ -2,8 +2,10 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 
 import { SEASON_FILES, type SeasonId } from "../sports/speedway/data/seasons";
-import { clubSchema, nationSchema } from "../sports/speedway/data/schema";
+import { clubSchema, nationSchema, riderSchema } from "../sports/speedway/data/schema";
+import { matchScore } from "../sports/speedway/engine/v1";
 import type { SeasonArchive } from "../sports/speedway/sim/archive/types";
+import type { StoredMatch } from "../sports/speedway/sim/results-store";
 
 /**
  * Builds the history of the non-league competitions of a finished season (Cup, SuperCup, ...)
@@ -53,12 +55,112 @@ const usedClubs = new Set<string>();
 const usedNations = new Set<string>();
 const usedRiders = new Set<string>();
 let usedSet = usedClubs;
-const use = (id: string | null) => {
+const track = (id: string | null) => {
   if (id) usedSet.add(id);
   return id;
 };
 
 const competitions: Record<string, unknown> = {};
+
+// Matches of the season (backups/<season>/matches.json), by fixture id: the legs of the cup pairs.
+const matchRows = JSON.parse(readFileSync(`backups/${SEASON}/matches.json`, "utf8")) as {
+  fixture_id: string;
+  data: StoredMatch | null;
+}[];
+const warnings: string[] = [];
+const storedById = new Map(matchRows.map((row) => [row.fixture_id, row.data]));
+
+const clubByRef = new Map(
+  clubs.flatMap((club): [string, (typeof clubs)[number]][] => [
+    [club.id, club],
+    [club.short, club],
+  ]),
+);
+const clubOfRider = new Map(
+  z
+    .array(riderSchema)
+    .parse(files.riders)
+    .map((rider) => [rider.id, clubByRef.get(rider.clubId)?.id] as const),
+);
+
+/** Club that rode a side of a saved match: the club of its squad (the saved club id is not always right). */
+function clubOfSquad(fixtureId: string, riderIds: string[]): string {
+  const count = new Map<string, number>();
+  for (const riderId of riderIds) {
+    const club = clubOfRider.get(riderId);
+    if (club) count.set(club, (count.get(club) ?? 0) + 1);
+  }
+  const best = [...count].sort((x, y) => y[1] - x[1])[0];
+  if (!best) throw new Error(`${fixtureId}: no club found for the squad`);
+  return best[0];
+}
+
+/**
+ * Legs of a Cup / SuperCup pair with their clubs and score. The fixture id of a leg is
+ * cup-<round>-<pair>-<leg> in the Cup and cup-supercup-<pair>-<leg> in the SuperCup.
+ * Stops when a leg is missing and checks that the legs add up to the score of the pair.
+ * Clubs come from the squads that rode, and a difference to the saved club ids or to the
+ * archive pair is printed as a warning (the match page shows the squads).
+ */
+function legsOf(
+  competitionId: string,
+  round: { id: string },
+  pair: {
+    id: string;
+    first: string | null;
+    second: string | null;
+    score: { first: number; second: number } | null;
+  },
+) {
+  const prefix = competitionId === "cup-supercup" ? "cup-supercup" : `cup-${round.id}`;
+  const legs: {
+    id: string;
+    homeId: string;
+    awayId: string;
+    homeScore: number;
+    awayScore: number;
+  }[] = [];
+  for (let leg = 1; ; leg++) {
+    const id = `${prefix}-${pair.id}-${leg}`;
+    const stored = storedById.get(id);
+    if (!stored) break;
+    const homeId = clubOfSquad(id, stored.squads.home);
+    const awayId = clubOfSquad(id, stored.squads.away);
+    if (homeId !== stored.homeId || awayId !== stored.awayId) {
+      warnings.push(
+        `${id}: saved clubs ${stored.homeId}-${stored.awayId}, squads ${homeId}-${awayId}`,
+      );
+    }
+    const score = matchScore(stored.heats);
+    legs.push({
+      id,
+      homeId: track(homeId)!,
+      awayId: track(awayId)!,
+      homeScore: score.home,
+      awayScore: score.away,
+    });
+  }
+  if (!pair.first || !pair.second) return legs;
+  if (legs.length === 0) throw new Error(`${competitionId} ${pair.id}: no legs in matches.json`);
+  const total = (club: string) =>
+    legs.reduce(
+      (sum, leg) =>
+        sum + (leg.homeId === club ? leg.homeScore : leg.awayId === club ? leg.awayScore : 0),
+      0,
+    );
+  const clubsOfLegs = new Set(legs.flatMap((leg) => [leg.homeId, leg.awayId]));
+  if (!clubsOfLegs.has(pair.first) || !clubsOfLegs.has(pair.second)) {
+    warnings.push(
+      `${competitionId} ${pair.id}: archive pair ${pair.first}-${pair.second}, legs ${[...clubsOfLegs].join("-")}`,
+    );
+  }
+  const legTotals = [...clubsOfLegs].map(total).sort((x, y) => x - y);
+  const pairTotals = pair.score ? [pair.score.first, pair.score.second].sort((x, y) => x - y) : [];
+  if (pair.score && legTotals.join() !== pairTotals.join()) {
+    throw new Error(`${competitionId} ${pair.id}: legs do not add up to the score of the pair`);
+  }
+  return legs;
+}
 
 for (const id of INCLUDED) {
   const competition = archive.competitions.find((c) => c.id === id);
@@ -78,10 +180,10 @@ for (const id of INCLUDED) {
     name: competition.name,
     kind: competition.kind,
     scope: competition.scope,
-    places: competition.places.map((p) => ({ place: p.place, clubId: use(p.teamId) })),
+    places: competition.places.map((p) => ({ place: p.place, clubId: track(p.teamId) })),
     table: competition.table?.map((row) => ({
       pos: row.pos,
-      clubId: use(teamOf(row.teamId, row.stats as { code?: string })),
+      clubId: track(teamOf(row.teamId, row.stats as { code?: string })),
       group: row.teamId.includes(":") ? row.teamId.split(":")[0] : undefined,
       // Nation League and Junior use the league table: Home / Away and bonus, without the match list.
       stats: competition.kind === "nation-table" ? { ...row.stats, matches: [] } : undefined,
@@ -96,7 +198,7 @@ for (const id of INCLUDED) {
     // Individual: one line per rider, with the points and the place of every round.
     individualTable: competition.individualTable?.map((row) => ({
       pos: row.pos,
-      riderId: use(row.riderId),
+      riderId: track(row.riderId),
       points: row.points,
       wins: row.wins,
       perRound: row.perRound,
@@ -106,7 +208,7 @@ for (const id of INCLUDED) {
     stages: competition.stages?.map((stage) => ({
       id: stage.id.startsWith(`${id}-`) ? stage.id.slice(id.length + 1) : stage.id,
       rows: stage.rows.map((row) => ({
-        clubId: use(row.teamId),
+        clubId: track(row.teamId),
         position: row.position,
         points: row.points,
       })),
@@ -116,10 +218,15 @@ for (const id of INCLUDED) {
       label: round.label,
       pairs: round.pairs.map((pair) => ({
         id: pair.id,
-        first: use(pair.first),
-        second: use(pair.second),
+        first: track(pair.first),
+        second: track(pair.second),
         score: pair.score,
         winner: pair.winner,
+        // Cup and SuperCup: the matches of the pair (a leg opens its match page).
+        legs:
+          competition.kind === "cup" || competition.kind === "supercup"
+            ? legsOf(id, round, pair)
+            : undefined,
       })),
     })),
   };
@@ -198,3 +305,4 @@ for (const id of INCLUDED) {
   );
 }
 console.log(`Saved ${out}`);
+for (const warning of warnings) console.warn(`WARNING ${warning}`);

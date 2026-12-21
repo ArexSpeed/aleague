@@ -2,6 +2,8 @@ import { POINTS_COLUMN_WIDTH, type Column } from "@/components/table/columns";
 import { ColorDot, PositionBadge, podiumBadgeClass, RowName } from "@/components/table/row-lead";
 import { TableHeader } from "@/components/table/table-header";
 import { TableRow } from "@/components/table/table-row";
+import { matchPath } from "@/lib/paths";
+import { historyMatchId } from "@/sports/speedway/sim/history-match-id";
 import type {
   CompetitionHistory,
   HistoryTableRow,
@@ -58,8 +60,8 @@ function SectionTitle({ children }: { children: string }) {
 
 /**
  * History tab of the Cup and the SuperCup: the final places and the rounds of a finished season.
- * The SuperCup has no table, only the bracket. Rows and cards are not links: the team and match
- * pages show the current season.
+ * The SuperCup has no table, only the bracket. A leg opens its match of that season (read only);
+ * table rows are not links: the team page shows the current season.
  */
 export function CupHistoryView({
   history,
@@ -115,7 +117,10 @@ export function CupHistoryView({
       ) : null}
 
       <SectionTitle>Rounds</SectionTitle>
-      <HistoryRounds rounds={history.rounds} />
+      <HistoryRounds
+        rounds={history.rounds}
+        matchHref={(fixtureId) => matchPath("speedway", historyMatchId(params.season, fixtureId))}
+      />
     </div>
   );
 }

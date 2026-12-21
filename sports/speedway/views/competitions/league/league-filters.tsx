@@ -7,7 +7,7 @@ import {
   SUB_FILTERS,
   type LeagueParams,
 } from "@/sports/speedway/views/competitions/league/search-params";
-import { competitionsHref } from "@/lib/paths";
+import { kindHref } from "@/lib/paths";
 import { historySeasonLabel } from "@/sports/speedway/data/history/seasons";
 import { COMPETITION_KINDS as COMPETITION_KIND_CONFIG } from "@/sports/speedway/competitions-config";
 
@@ -25,7 +25,7 @@ export function LeagueFilters({ params }: { params: LeagueParams }) {
             active: params.kind === kind.id,
             href: kind.leagueKind
               ? buildLeagueHref(params, { kind: kind.id, group: "all" })
-              : competitionsHref({ sport: params.sport, kind: kind.id }),
+              : kindHref(params.sport, kind.id, { tab: params.tab, season: params.season }),
           }))}
         />
       </div>
