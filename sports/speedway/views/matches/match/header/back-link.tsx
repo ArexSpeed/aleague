@@ -9,13 +9,25 @@ import { parseHistoryMatchId } from "@/sports/speedway/sim/history-match-id";
 
 /** The competition page a match belongs to, told by its id. */
 function backHref(sport: SportId, { id, matchday }: Match): string {
-    // A match of a finished season goes back to the History of its league and season.
+  // A match of a finished season goes back to the History of its league and season.
   const history = parseHistoryMatchId(id);
   if (history) {
+    const season = history.season === LATEST_HISTORY_SEASON ? undefined : history.season;
+    if (history.fixtureId.startsWith("cup-")) {
+      const competition = history.fixtureId.startsWith("cup-supercup-") ? "supercup" : "cup";
+      return competitionsHref({ sport, kind: "cup", competition, tab: "history", season });
+    }
+    if (history.fixtureId.startsWith("nation-")) {
+      const competition = history.fixtureId.startsWith("nation-games-")
+        ? "games"
+        : history.fixtureId.startsWith("nation-junior-")
+          ? "junior"
+          : "league";
+      return competitionsHref({ sport, kind: "nation", competition, tab: "history", season });
+    }
     const [, zone, level] = /^(east|west)-(gold|silver)-/.exec(history.fixtureId) ?? [];
     const group = zone && level ? `${level}-${zone}` : undefined;
-    const href = competitionsHref({ sport, kind: "league", group, tab: "history" });
-    return history.season === LATEST_HISTORY_SEASON ? href : `${href}&season=${history.season}`;
+    return competitionsHref({ sport, kind: "league", group, tab: "history", season });
   }
   if (id.startsWith("nation-games-")) {
     const tab = id.startsWith("nation-games-group-") ? "groups" : "final";

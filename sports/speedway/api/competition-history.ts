@@ -103,6 +103,19 @@ const historySchema = z.object({
           }),
         )
         .optional(),
+      /** Nation League, Junior and Games groups: every match with its nations and score. */
+      fixtures: z
+        .array(
+          z.object({
+            id: z.string(),
+            matchday: z.number(),
+            homeId: z.string(),
+            awayId: z.string(),
+            homeScore: z.number(),
+            awayScore: z.number(),
+          }),
+        )
+        .default([]),
       rounds: z
         .array(
           z.object({
@@ -115,6 +128,18 @@ const historySchema = z.object({
                 second: z.string().nullable(),
                 score: z.object({ first: z.number(), second: z.number() }).nullable(),
                 winner: z.string().nullable(),
+                /** Cup and SuperCup: the matches of the pair, in the order they were ridden. */
+                legs: z
+                  .array(
+                    z.object({
+                      id: z.string(),
+                      homeId: z.string(),
+                      awayId: z.string(),
+                      homeScore: z.number(),
+                      awayScore: z.number(),
+                    }),
+                  )
+                  .default([]),
               }),
             ),
           }),
@@ -163,13 +188,34 @@ export type HistoryTableRow = {
   bilans: number;
 };
 
+/** One match of a pair (Cup, SuperCup). `id` is the fixture id, the match page takes it with the season. */
+export type HistoryLeg = {
+  id: string;
+  home: HistoryClub;
+  away: HistoryClub;
+  homeScore: number;
+  awayScore: number;
+};
+
 export type HistoryPair = {
   id: string;
   first: HistoryClub;
   second: HistoryClub;
+  /** Empty when the pair has no saved matches. */
+  legs: HistoryLeg[];
   /** Heat points over the legs. */
   score: { first: number; second: number } | null;
   winnerId: string | null;
+};
+
+/** One two-sided match of a nation competition: the match page takes the id with the season. */
+export type HistoryNationFixture = {
+  id: string;
+  matchday: number;
+  home: HistoryClub;
+  away: HistoryClub;
+  homeScore: number;
+  awayScore: number;
 };
 
 export type HistoryRound = { id: string; label: string; pairs: HistoryPair[] };
@@ -211,6 +257,8 @@ export type CompetitionHistory = {
   table: HistoryTableRow[];
   /** Empty when the competition has no bracket. */
   rounds: HistoryRound[];
+  /** Nation League, Junior and Games (groups): every match, in the order it was ridden. Empty elsewhere. */
+  fixtures: HistoryNationFixture[];
   /** Individual cycles and the Grand Prix: the table of riders. Empty elsewhere. */
   individual: HistoryIndividualRow[];
   /** Tournaments: results of every round group, in the order they were ridden. Empty elsewhere. */
@@ -285,6 +333,14 @@ export function getCompetitionHistory(
     places: ofClubs
       ? competition.places.map((p) => ({ place: p.place, team: clubOf(p.clubId) }))
       : [],
+    fixtures: competition.fixtures.map((f) => ({
+      id: f.id,
+      matchday: f.matchday,
+      home: clubOf(f.homeId),
+      away: clubOf(f.awayId),
+      homeScore: f.homeScore,
+      awayScore: f.awayScore,
+    })),
     individual: (competition.individualTable ?? []).map((row) => ({
       pos: row.pos,
       rider: riderOf(row.riderId),
@@ -326,10 +382,75 @@ export function getCompetitionHistory(
                 second: clubOf(pair.second),
                 score: pair.score,
                 winnerId: pair.winner,
+                legs: pair.legs.map((leg) => ({
+                  id: leg.id,
+                  home: clubOf(leg.homeId),
+                  away: clubOf(leg.awayId),
+                  homeScore: leg.homeScore,
+                  awayScore: leg.awayScore,
+                })),
               },
             ]
           : [],
       ),
     })),
   };
+}
+
+/**
+ * Where a Cup or SuperCup match of a finished season is played: competition, round and clubs.
+ * null = no such match in that season. Same shape as getHistoryFixture of the league.
+ */
+export function getHistoryCupFixture(season: HistorySeasonId, fixtureId: string) {
+  const history = load(season);
+  for (const id of ["cup-cup", "cup-supercup"] as const) {
+    for (const round of history.competitions[id]?.rounds ?? []) {
+      for (const pair of round.pairs) {
+        const leg = pair.legs.find((item) => item.id === fixtureId);
+        if (leg) {
+          return {
+            competitionId: id === "cup-cup" ? "cup" : "cup-supercup",
+            matchday: Number(round.id.slice(1)) || 1,
+            homeId: leg.homeId,
+            awayId: leg.awayId,
+          };
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Where a Nation League, Junior or Games match of a finished season is played: competition, round and
+ * nations. null = no such match in that season. The Games knockout is the one leg of its pair.
+ */
+export function getHistoryNationFixture(season: HistorySeasonId, fixtureId: string) {
+  const history = load(season);
+  for (const id of ["nation-league", "nation-junior", "nation-games"] as const) {
+    const competition = history.competitions[id];
+    const found = competition?.fixtures.find((f) => f.id === fixtureId);
+    if (found) {
+      return {
+        competitionId: id,
+        matchday: found.matchday,
+        homeId: found.homeId,
+        awayId: found.awayId,
+      };
+    }
+    for (const round of competition?.rounds ?? []) {
+      for (const pair of round.pairs) {
+        const leg = pair.legs.find((item) => item.id === fixtureId);
+        if (leg) {
+          return {
+            competitionId: id,
+            matchday: round.id === "knockout" && pair.id.startsWith("semi") ? 4 : 5,
+            homeId: leg.homeId,
+            awayId: leg.awayId,
+          };
+        }
+      }
+    }
+  }
+  return null;
 }

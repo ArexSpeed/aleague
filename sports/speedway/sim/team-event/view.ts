@@ -184,6 +184,8 @@ export type EventMatchView = {
   heatPoints: number[];
   /** Why the match cannot be taken back or reset (a later match has started), else null. Set by the api. */
   locked: string | null;
+  /** A match of a finished season (History): no test tools and no editing. */
+  readOnly: boolean;
   /** How many of the best teams go on to the next stage (2 in a Fours semifinal, else 0). */
   advancing: number;
   /** Teams by index; null while the match waits for earlier matches. */
@@ -249,7 +251,11 @@ export type MatchViewContext = {
   candidatesOf: (ref: string) => EventCandidateView[];
   /** Captions of the places the match waits for. */
   waitingFor: string[];
+  /** Rider by id. Default: the riders of the current season; History passes the riders of its season. */
+  riderOf?: (id: string) => RiderOfView | undefined;
 };
+
+type RiderOfView = NonNullable<ReturnType<typeof RIDER_BY_ID.get>>;
 
 /** Context of a Nation Fours / Pairs match. */
 function nationContext(
@@ -321,7 +327,9 @@ export function buildMatchView(
     heatsTotal: format.heats.length,
     heatPoints: [...format.pointsByPosition],
     locked: null,
+    readOnly: false,
   };
+  const riderOf = context.riderOf ?? ((id: string) => RIDER_BY_ID.get(id));
 
   if (!stored) {
     return {
@@ -339,7 +347,9 @@ export function buildMatchView(
     };
   }
 
-  const setup = eventSetupOf(stored, fixture);
+  // Only the heats that are not ridden need the engine setup (who starts, who may replace whom).
+  let setupCache: ReturnType<typeof eventSetupOf> | undefined;
+  const setupOf = () => (setupCache ??= eventSetupOf(stored, fixture));
   const played = stored.heats as EventPlayedHeat[];
 
   const teams = stored.nations.map((ref, index): EventTeamView => ({
@@ -352,7 +362,7 @@ export function buildMatchView(
   const squads = teams.map((team): EventSquadView => ({
     team,
     riders: stored.squads[team.index]!.map((riderId, i): EventSquadRiderView => {
-      const rider = RIDER_BY_ID.get(riderId);
+      const rider = riderOf(riderId);
       return {
         slot: i + 1,
         number: eventShirtNumber(format, team.index, i + 1),
@@ -394,7 +404,7 @@ export function buildMatchView(
         change: null,
         totals: done.riders.map((r) => runningTeamPoints[r.team] ?? null),
         starts: done.riders.map((r): EventStartView => {
-          const rider = RIDER_BY_ID.get(r.riderId);
+          const rider = riderOf(r.riderId);
           return {
             gate: r.gate,
             helmet: r.helmet,
@@ -417,7 +427,7 @@ export function buildMatchView(
 
     // Not ridden. A nominated heat whose ranking is not complete yet only says where its riders come from.
     const waits = def.rankAfter !== undefined && played.length < def.rankAfter;
-    const starts = waits ? null : eventStarts(setup, played, number);
+    const starts = waits ? null : eventStarts(setupOf(), played, number);
 
     return {
       number,
@@ -429,9 +439,9 @@ export function buildMatchView(
       totals: def.gates.map(() => null),
       change: starts
         ? def.gates.map((_, g): EventGateChangeView => {
-            const { planned, choices } = eventGateChoices(setup, played, number, g + 1);
+            const { planned, choices } = eventGateChoices(setupOf(), played, number, g + 1);
             const nameOf = (id: string) => {
-              const rider = RIDER_BY_ID.get(id);
+              const rider = riderOf(id);
               return rider ? `${rider.firstName} ${rider.lastName}` : id;
             };
             const plannedRiderId = stored.squads[planned.team]![planned.slot - 1]!;
@@ -442,7 +452,7 @@ export function buildMatchView(
               plannedName: nameOf(plannedRiderId),
               current: sub ? { riderId: sub.rider.id, kind: sub.kind } : null,
               choices: choices.map((choice): EventSubstituteView => {
-                const rider = RIDER_BY_ID.get(choice.rider.id);
+                const rider = riderOf(choice.rider.id);
                 return {
                   riderId: choice.rider.id,
                   firstName: rider?.firstName ?? "?",
@@ -468,7 +478,7 @@ export function buildMatchView(
         const start = starts?.[g];
         if (start) {
           const riderId = start.substitute?.rider.id ?? stored.squads[start.team]![start.slot - 1]!;
-          const rider = RIDER_BY_ID.get(riderId);
+          const rider = riderOf(riderId);
           return {
             ...empty,
             team: start.team,

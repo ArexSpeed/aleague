@@ -22,8 +22,9 @@ import { EventPage } from "../team-event/event-page";
 
 async function MatchContent({ sport, matchId, basePath, searchParams }: MatchViewProps) {
   const isHistory = parseHistoryMatchId(matchId) !== null;
-  // An individual tournament has no home and away: it has its own page (same route).
-  if (!isHistory && (parseIndividualFixtureId(matchId) || parseGrandPrixId(matchId))) {
+  const baseId = parseHistoryMatchId(matchId)?.fixtureId ?? matchId;
+  // An individual tournament has no home and away: it has its own page (same route), also for a finished season.
+  if (parseIndividualFixtureId(baseId) || parseGrandPrixId(baseId)) {
     return (
       <IndividualTournamentPage
         sport={sport}
@@ -34,11 +35,12 @@ async function MatchContent({ sport, matchId, basePath, searchParams }: MatchVie
     );
   }
   // A match of more than two teams (Nation Fours and Pairs, club Regio) has its own page too.
+  // The same page shows such a match of a finished season (History), read only.
+  const eventId = baseId;
   if (
-    !isHistory &&
-    (teamEventTagOf(matchId) ||
-      parseRegioFixtureId(matchId) ||
-      parseTournamentFixtureId(matchId))
+    teamEventTagOf(eventId) ||
+    parseRegioFixtureId(eventId) ||
+    parseTournamentFixtureId(eventId)
   ) {
     return (
       <EventPage sport={sport} matchId={matchId} basePath={basePath} searchParams={searchParams} />

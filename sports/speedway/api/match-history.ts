@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { clubSchema, riderSchema } from "@/sports/speedway/data/schema";
+import { clubSchema, nationSchema, riderSchema } from "@/sports/speedway/data/schema";
 import { SEASON_FILES, type SeasonId } from "@/sports/speedway/data/seasons";
 import {
   formatOf,
@@ -30,6 +30,7 @@ import {
   type MatchRider,
   type Side,
 } from "@/sports/speedway/types/match";
+import { getHistoryCupFixture, getHistoryNationFixture } from "./competition-history";
 import { getHistoryFixture } from "./league-history";
 
 /**
@@ -42,13 +43,67 @@ import { getHistoryFixture } from "./league-history";
 type RiderRaw = z.infer<typeof riderSchema>;
 type ClubRaw = z.infer<typeof clubSchema>;
 
+/** Who plays a match of a finished season: a club or (Nation competitions) a nation, with its track and riders. */
+type Participant = {
+  team: Match["home"];
+  stadium: { name: string; city: string; trackLength: number; surface: string };
+  riders: RiderRaw[];
+};
+
 type SeasonWorld = {
   clubOf: (ref: string) => ClubRaw | undefined;
+  nationOf: (code: string) => z.infer<typeof nationSchema> | undefined;
   riderById: Map<string, RiderRaw>;
   ridersOfClub: (clubId: string) => RiderRaw[];
 };
 
 const worlds = new Map<SeasonId, SeasonWorld>();
+
+// Nations without a track of their own ride on this one (same as NATION_DEFAULT_TRACK in sim/participants.ts).
+const NATION_TRACK = { trackLength: 310, surface: "Medium" } as const;
+
+function participantOf(world: SeasonWorld, competitionId: string, ref: string): Participant | null {
+  if (competitionId.startsWith("nation-")) {
+    const nation = world.nationOf(ref);
+    if (!nation) return null;
+    return {
+      team: {
+        id: nation.code,
+        name: nation.name,
+        subName: "",
+        short: nation.code,
+        color: nation.color,
+        icon: nation.code,
+      },
+      stadium: {
+        name: nation.stadiumName ?? `${nation.name} National Stadium`,
+        city: nation.name,
+        trackLength: nation.trackLength ?? NATION_TRACK.trackLength,
+        surface: nation.surface ?? NATION_TRACK.surface,
+      },
+      riders: [...world.riderById.values()].filter((rider) => rider.nation === nation.code),
+    };
+  }
+  const club = world.clubOf(ref);
+  if (!club) return null;
+  return {
+    team: {
+      id: club.id,
+      name: club.name,
+      subName: club.subName,
+      short: club.short,
+      color: club.color,
+      icon: club.icon,
+    },
+    stadium: {
+      name: club.stadium.name,
+      city: club.city,
+      trackLength: club.stadium.trackLength,
+      surface: club.stadium.surface,
+    },
+    riders: world.ridersOfClub(club.id),
+  };
+}
 
 /** Clubs and riders as the season's files have them (season 1: at the start of the season). */
 function worldOf(seasonId: SeasonId): SeasonWorld {
@@ -58,6 +113,7 @@ function worldOf(seasonId: SeasonId): SeasonWorld {
   const files = SEASON_FILES[seasonId];
   const clubs = z.array(clubSchema).parse(files.clubs);
   const riders = z.array(riderSchema).parse(files.riders);
+  const nations = z.array(nationSchema).parse(files.nations);
   // Riders reference their club by id or by 3-letter short code.
   const byRef = new Map(
     clubs.flatMap((club): [string, ClubRaw][] => [
@@ -67,6 +123,7 @@ function worldOf(seasonId: SeasonId): SeasonWorld {
   );
   const world: SeasonWorld = {
     clubOf: (ref) => byRef.get(ref),
+    nationOf: (code) => nations.find((nation) => nation.code === code),
     riderById: new Map(riders.map((rider) => [rider.id, rider])),
     ridersOfClub: (clubId) => riders.filter((rider) => byRef.get(rider.clubId)?.id === clubId),
   };
@@ -97,7 +154,7 @@ const toEngineRider = (r: RiderRaw): EngineRider => ({
 function setupOf(
   stored: StoredMatch,
   world: SeasonWorld,
-  host: ClubRaw,
+  host: Participant,
   format: MatchFormat,
 ): MatchSetup {
   const withDayForm = (rider: RiderRaw): EngineRider => ({
@@ -147,10 +204,13 @@ function matchTally(stored: StoredMatch, riderId: string) {
 }
 
 /** Season heat average of every rider, from the summaries of the season's league matches. */
-function avgHeatByRider(summaries: Record<string, MatchSummary>): Map<string, number> {
+function avgHeatByRider(
+  summaries: Record<string, MatchSummary>,
+  counts: (fixtureId: string) => boolean,
+): Map<string, number> {
   const total = new Map<string, { heats: number; points: number }>();
   for (const [fixtureId, summary] of Object.entries(summaries)) {
-    if (!/^(east|west)-(gold|silver)-/.test(fixtureId)) continue;
+    if (!counts(fixtureId)) continue;
     for (const line of summary.riders) {
       const sum = total.get(line.id) ?? { heats: 0, points: 0 };
       sum.heats += line.heats;
@@ -257,14 +317,17 @@ function heatsOf(
 export async function getHistoryMatch(historyId: string): Promise<Match | null> {
   const ref = parseHistoryMatchId(historyId);
   if (!ref) return null;
-  const fixture = getHistoryFixture(ref.season, ref.fixtureId);
+  const fixture =
+    getHistoryFixture(ref.season, ref.fixtureId) ??
+    getHistoryCupFixture(ref.season, ref.fixtureId) ??
+    getHistoryNationFixture(ref.season, ref.fixtureId);
   if (!fixture) return null;
 
   const seasonId = seasonIdOf(ref.season) as SeasonId;
   if (!(seasonId in SEASON_FILES)) return null;
   const world = worldOf(seasonId);
-  const host = world.clubOf(fixture.homeId);
-  const guest = world.clubOf(fixture.awayId);
+  const host = participantOf(world, fixture.competitionId, fixture.homeId);
+  const guest = participantOf(world, fixture.competitionId, fixture.awayId);
   if (!host || !guest) return null;
 
   const row = await getRow(ref.fixtureId, seasonId);
@@ -272,13 +335,18 @@ export async function getHistoryMatch(historyId: string): Promise<Match | null> 
   if (!stored) return null;
 
   const summaries = await readSummaries(seasonId);
-  const avg = avgHeatByRider(summaries);
+  // A nation's heat average counts its own competition only (Nation League and Junior never mix).
+  const avg = avgHeatByRider(
+    summaries,
+    fixture.competitionId.startsWith("nation-")
+      ? (fixtureId) => fixtureId.startsWith(`${fixture.competitionId}-`)
+      : (fixtureId) => /^(east|west)-(gold|silver)-/.test(fixtureId),
+  );
   const format = formatOfCompetition(fixture.competitionId);
   const setup = setupOf(stored, world, host, format);
 
-  const rosterOf = (club: ClubRaw, squadIds: string[], side: Side): MatchRider[] => {
-    const rest = world
-      .ridersOfClub(club.id)
+  const rosterOf = (club: Participant, squadIds: string[], side: Side): MatchRider[] => {
+    const rest = club.riders
       .filter((r) => !squadIds.includes(r.id))
       .sort((a, b) => overall(toEngineRider(b)) - overall(toEngineRider(a)));
     return [...squadIds.map((id) => world.riderById.get(id)!), ...rest].map((r, i) =>
@@ -294,15 +362,6 @@ export async function getHistoryMatch(historyId: string): Promise<Match | null> 
     away: roster.away.slice(0, format.squadSize),
   };
   const score = stored.heats.length > 0 ? matchScore(stored.heats) : null;
-  const team = (club: ClubRaw) => ({
-    id: club.id,
-    name: club.name,
-    subName: club.subName,
-    short: club.short,
-    color: club.color,
-    icon: club.icon,
-  });
-
   return matchSchema.parse({
     id: historyId,
     matchday: fixture.matchday,
@@ -312,13 +371,13 @@ export async function getHistoryMatch(historyId: string): Promise<Match | null> 
     status: stored.heats.length >= heatCount(format) ? "finished" : "live",
     stadium: {
       name: host.stadium.name,
-      city: host.city,
+      city: host.stadium.city,
       trackLength: host.stadium.trackLength,
       surface: host.stadium.surface,
       weather: WEATHER[stored.weather],
     },
-    home: team(host),
-    away: team(guest),
+    home: host.team,
+    away: guest.team,
     homeScore: score?.home ?? null,
     awayScore: score?.away ?? null,
     squads,

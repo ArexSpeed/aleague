@@ -454,6 +454,10 @@ export type IndividualTournamentData = {
   /** Classification and points; a projection while `complete` is false. */
   standings: TournamentStandingView[];
   complete: boolean;
+  /** A tournament of a finished season (History): no test tools. */
+  readOnly: boolean;
+  /** Id of the finished season ("1") for History, null for the current one. */
+  season: string | null;
 };
 
 export function personOf(riderId: string): TournamentPerson {
@@ -601,6 +605,8 @@ export async function getIndividualTournament(
       lastName: personOf(standing.riderId).lastName,
     })),
     complete: result.complete,
+    readOnly: false,
+    season: null,
   };
 }
 

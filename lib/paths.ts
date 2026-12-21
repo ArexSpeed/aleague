@@ -68,3 +68,21 @@ export function competitionsHref(params: CompetitionsHrefParams): string {
 export function teamPath(sport: string, teamId: string): string {
   return competitionsHref({ sport, kind: "league", tab: "table", team: teamId });
 }
+
+/**
+ * Link of the first filter line (competition kind). On History it stays on History and keeps the
+ * season, so a kind filter shows that kind's history instead of jumping to its Table.
+ * Other tabs open the default tab of the kind, as before.
+ */
+export function kindHref(
+  sport: string,
+  kind: string,
+  current: { tab?: string; season?: string },
+): string {
+  const history = current.tab === "history";
+  return competitionsHref({
+    sport,
+    kind,
+    ...(history ? { tab: "history", season: current.season } : {}),
+  });
+}
