@@ -527,6 +527,8 @@ export async function getGrandPrixTournament(id: string): Promise<IndividualTour
       lastName: personOf(standing.riderId).lastName,
     })),
     complete: result.complete,
+    readOnly: false,
+    season: null,
   };
 }
 

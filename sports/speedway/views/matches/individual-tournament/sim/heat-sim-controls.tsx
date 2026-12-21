@@ -34,7 +34,7 @@ export function HeatSimControls({
   tournament: IndividualTournamentData;
   heat: TournamentHeatView;
 }) {
-  if (!isSimEnabled()) return null;
+  if (!isSimEnabled() || tournament.readOnly) return null;
   const actions = tournament.competition === "country"
     ? {
         start: startIndividualHeatAction,

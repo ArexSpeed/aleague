@@ -72,6 +72,7 @@ async function IndividualContent({ searchParams, sport }: CompetitionViewProps) 
         history={history}
         params={params}
         prefix={params.country === "gp" ? "R" : "T"}
+        sport={sport}
       />,
     );
   }

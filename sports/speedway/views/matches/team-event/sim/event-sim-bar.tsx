@@ -16,7 +16,7 @@ import { SetIndividualHeatForm } from "../../individual-tournament/sim/set-heat-
  * heat, Simulate match, Undo and Reset. Heats are ridden in order, so Start and Set work on the next heat only.
  */
 export function EventSimBar({ match }: { match: EventMatchView }) {
-  if (!isSimEnabled() || !match.teams) return null;
+  if (!isSimEnabled() || !match.teams || match.readOnly) return null;
 
   const next = match.nextHeat === null ? null : match.heats[match.nextHeat - 1]!;
 

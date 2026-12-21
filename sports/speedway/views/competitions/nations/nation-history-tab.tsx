@@ -1,11 +1,20 @@
+import Link from "next/link";
+
+import { FixtureList } from "@/components/fixtures/fixture-list";
+import { matchPath } from "@/lib/paths";
 import { TableRow } from "@/components/table/table-row";
 import { ColorDot, PositionBadge, podiumBadgeClass, RowName } from "@/components/table/row-lead";
 import {
   getCompetitionHistory,
   type CompetitionHistory,
+  type HistoryClub,
   type HistoryCompetitionId,
+  type HistoryNationFixture,
   type HistoryTableRow,
 } from "@/sports/speedway/api/competition-history";
+import { historyMatchId } from "@/sports/speedway/sim/history-match-id";
+import type { TeamRef } from "@/sports/speedway/types/fixtures";
+import { toHistoryGroups } from "../league/tabs/history/history-fixtures";
 import type { LeagueTeam } from "@/sports/speedway/types/league";
 import type { LeagueParams } from "../league/search-params";
 import { StandingsLegend } from "../league/tabs/table/standings-legend";
@@ -62,6 +71,38 @@ function toLeagueTeam(row: HistoryTableRow): LeagueTeam | null {
   };
 }
 
+const toRef = (club: HistoryClub): TeamRef => ({
+  id: club.id,
+  name: club.name,
+  subName: club.subName,
+  short: club.short,
+  color: club.color,
+  badgeIcon: club.icon,
+});
+
+/** Every match of the season, one group per round; a score opens that match of the season. */
+function Fixtures({
+  fixtures,
+  params,
+  title,
+}: {
+  fixtures: HistoryNationFixture[];
+  params: LeagueParams;
+  title: string;
+}) {
+  const groups = toHistoryGroups(
+    fixtures.map((f) => ({ ...f, home: toRef(f.home), away: toRef(f.away) })),
+    params.sport,
+    params.season,
+  );
+  return (
+    <>
+      <SectionTitle>{title}</SectionTitle>
+      <FixtureList groups={groups} empty="No matches" />
+    </>
+  );
+}
+
 function LeagueTable({ history, params }: { history: CompetitionHistory; params: LeagueParams }) {
   const teams = history.table.flatMap((row) => toLeagueTeam(row) ?? []);
   return (
@@ -69,11 +110,12 @@ function LeagueTable({ history, params }: { history: CompetitionHistory; params:
       <StandingsToolbar params={params} />
       <StandingsTable title={null} teams={teams} params={params} linkRows={false} />
       <StandingsLegend promotion={false} relegation />
+      <Fixtures fixtures={history.fixtures} params={params} title="Fixtures" />
     </>
   );
 }
 
-function GamesHistory({ history }: { history: CompetitionHistory }) {
+function GamesHistory({ history, params }: { history: CompetitionHistory; params: LeagueParams }) {
   return (
     <>
       <div className="grid gap-4 2xl:grid-cols-2">
@@ -101,14 +143,33 @@ function GamesHistory({ history }: { history: CompetitionHistory }) {
           );
         })}
       </div>
+      <Fixtures fixtures={history.fixtures} params={params} title="Group matches" />
       <SectionTitle>Knockout</SectionTitle>
-      <HistoryRounds rounds={history.rounds} pairLabel={(id) => PAIR_LABELS[id]} />
+      <HistoryRounds
+        rounds={history.rounds}
+        pairLabel={(id) => PAIR_LABELS[id]}
+        matchHref={(id) => matchPath(params.sport, historyMatchId(params.season, id))}
+      />
     </>
   );
 }
 
-/** 4Teams and Pairs: only the final classification is kept (no heat-by-heat results of the events). */
-function Classification({ history }: { history: CompetitionHistory }) {
+const FOURS_STAGES = [
+  { id: "semi-1", label: "Semifinal 1" },
+  { id: "semi-2", label: "Semifinal 2" },
+  { id: "final", label: "Final" },
+];
+
+/** 4Teams and Pairs: the final classification, and every match of the event (opens that match of the season). */
+function Classification({
+  history,
+  params,
+}: {
+  history: CompetitionHistory;
+  params: LeagueParams;
+}) {
+  const tag = historyId(params);
+  const stages = params.competition === "fours" ? FOURS_STAGES : [{ id: "final", label: "Final" }];
   return (
     <>
       <SectionTitle>Final classification</SectionTitle>
@@ -128,6 +189,19 @@ function Classification({ history }: { history: CompetitionHistory }) {
           />
         ))}
       </ol>
+      <SectionTitle>Matches</SectionTitle>
+      <ul className="space-y-1.5 px-1 pb-3">
+        {stages.map((stage) => (
+          <li key={stage.id}>
+            <Link
+              href={matchPath(params.sport, historyMatchId(params.season, `${tag}-${stage.id}`))}
+              className="border-line bg-surface hover:bg-surface-hover text-fg block rounded-2xl border px-3 py-2 text-sm font-black transition-colors"
+            >
+              {stage.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }
@@ -135,7 +209,8 @@ function Classification({ history }: { history: CompetitionHistory }) {
 /**
  * History tab of the Nation page: the result of a finished season in the selected competition.
  * League and Junior look like the Table tab, Games shows the groups and the knockout, 4Teams and
- * Pairs the final classification. Rows and cards are not links: the nation aside shows the current season.
+ * Pairs the final classification and the matches of the event. Every match opens as it was ridden in the season
+ * (read only); table rows are not links: the nation aside shows the current season.
  */
 export function NationHistoryTab({ params }: { params: LeagueParams }) {
   const history = getCompetitionHistory(params.season, historyId(params));
@@ -150,9 +225,9 @@ export function NationHistoryTab({ params }: { params: LeagueParams }) {
   return (
     <div className="mt-1 min-w-0">
       {params.competition === "games" ? (
-        <GamesHistory history={history} />
+        <GamesHistory history={history} params={params} />
       ) : params.competition === "fours" || params.competition === "pairs" ? (
-        <Classification history={history} />
+        <Classification history={history} params={params} />
       ) : (
         <LeagueTable history={history} params={params} />
       )}

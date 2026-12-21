@@ -1,6 +1,9 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import type { Column } from "@/components/table/columns";
+import { matchPath } from "@/lib/paths";
+import { historyMatchId } from "@/sports/speedway/sim/history-match-id";
 import { ColorDot, PositionBadge, podiumBadgeClass, RowName } from "@/components/table/row-lead";
 import { TableHeader } from "@/components/table/table-header";
 import { TableRow } from "@/components/table/table-row";
@@ -38,7 +41,29 @@ function roundTitle(id: string): string {
   return round.startsWith("r") ? `Round ${round.slice(1)}` : round;
 }
 
-function StageCard({ title, stage, hint }: { title: string; stage: HistoryStage; hint?: string }) {
+/** Link to the match of a stage in that season (read only). */
+function MatchLink({ href }: { href: string }) {
+  return (
+    <Link
+      href={href}
+      className="text-brand mt-2 inline-block px-1.5 text-xs font-bold hover:underline"
+    >
+      Open match
+    </Link>
+  );
+}
+
+function StageCard({
+  title,
+  stage,
+  hint,
+  matchHref,
+}: {
+  title: string;
+  stage: HistoryStage;
+  hint?: string;
+  matchHref?: string;
+}) {
   return (
     <section
       data-region="main"
@@ -76,6 +101,7 @@ function StageCard({ title, stage, hint }: { title: string; stage: HistoryStage;
           />
         ))}
       </ol>
+      {matchHref ? <MatchLink href={matchHref} /> : null}
     </section>
   );
 }
@@ -90,8 +116,17 @@ const EMPTY = (
   </p>
 );
 
-/** Pairs and Fours: the final places, then the result of every round group in the order it was ridden. */
-export function TournamentsHistoryView({ history }: { history: CompetitionHistory | null }) {
+/**
+ * Pairs and Fours: the final places, then the result of every round group in the order it was ridden.
+ * A group card opens its match of that season.
+ */
+export function TournamentsHistoryView({
+  history,
+  params,
+}: {
+  history: CompetitionHistory | null;
+  params: TournamentParams;
+}) {
   if (!history) return EMPTY;
 
   // Stages keep the order they were ridden; group them under their round.
@@ -128,7 +163,15 @@ export function TournamentsHistoryView({ history }: { history: CompetitionHistor
           <SectionTitle>{round.title}</SectionTitle>
           <Grid>
             {round.stages.map((stage) => (
-              <StageCard key={stage.id} title={stageTitle(stage.id)} stage={stage} />
+              <StageCard
+                key={stage.id}
+                title={stageTitle(stage.id)}
+                stage={stage}
+                matchHref={matchPath(
+                  params.sport,
+                  historyMatchId(params.season, `tournaments-${params.competition}-${stage.id}`),
+                )}
+              />
             ))}
           </Grid>
         </div>
@@ -142,7 +185,7 @@ const REGIO_GROUP_OPTIONS = [
   ...Array.from({ length: 8 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
 ];
 
-/** Regio: the final of every group (or one group, from the Group filter). `groups` is in group order, 1-8. */
+/** Regio: the final of every group (or one group, from the Group filter); a card opens that final. `groups` is in group order, 1-8. */
 export function RegioHistoryView({
   params,
   groups,
@@ -177,6 +220,10 @@ export function RegioHistoryView({
               title={`Group ${card.group}`}
               stage={card.stage}
               hint="Final"
+              matchHref={matchPath(
+                params.sport,
+                historyMatchId(params.season, `tournaments-regio-${card.group}-final`),
+              )}
             />
           ))}
         </div>

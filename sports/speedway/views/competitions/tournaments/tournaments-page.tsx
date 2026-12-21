@@ -72,7 +72,7 @@ async function TournamentsContent({ basePath, searchParams, sport }: Competition
       return page(<RegioHistoryView params={params} groups={groups} />);
     }
     const history = getCompetitionHistory(params.season, `tournaments-${params.competition}`);
-    return page(<TournamentsHistoryView history={history} />);
+    return page(<TournamentsHistoryView history={history} params={params} />);
   }
 
   if (params.tab === "fixtures") {

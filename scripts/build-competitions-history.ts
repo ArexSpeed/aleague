@@ -232,6 +232,63 @@ for (const id of INCLUDED) {
   };
 }
 
+// Nation League, Junior and Games: every two-sided match with its nations and score (a score opens the match).
+// The nations come from the season's fixture lists; the knockout of the Games is saved with them.
+const fixtureSchema = z.array(
+  z.object({
+    id: z.string(),
+    competitionId: z.string(),
+    matchday: z.number(),
+    homeId: z.string(),
+    awayId: z.string(),
+  }),
+);
+const fixtureLists = [
+  ...fixtureSchema.parse(files.fixtures),
+  ...fixtureSchema.parse(files.nationGames),
+];
+usedSet = usedNations;
+for (const id of ["nation-league", "nation-junior", "nation-games"]) {
+  const competition = competitions[id] as { fixtures?: unknown[] };
+  const rows = fixtureLists
+    .filter((fixture) => fixture.competitionId === id && fixture.homeId && fixture.awayId)
+    .map((fixture) => {
+      const stored = storedById.get(fixture.id);
+      if (!stored) throw new Error(`${fixture.id}: no saved match in matches.json`);
+      const score = matchScore(stored.heats);
+      return {
+        id: fixture.id,
+        matchday: fixture.matchday,
+        homeId: track(fixture.homeId)!,
+        awayId: track(fixture.awayId)!,
+        homeScore: score.home,
+        awayScore: score.away,
+      };
+    });
+  if (id === "nation-games") {
+    // Knockout: the saved match of a pair carries its nations; it becomes the one leg of the pair.
+    const games = competitions["nation-games"] as {
+      rounds: { pairs: { id: string; legs?: unknown[] }[] }[];
+    };
+    for (const pair of games.rounds.flatMap((round) => round.pairs)) {
+      const fixtureId = `nation-games-${pair.id}`;
+      const stored = storedById.get(fixtureId);
+      if (!stored?.homeId || !stored.awayId) throw new Error(`${fixtureId}: no saved match`);
+      const score = matchScore(stored.heats);
+      pair.legs = [
+        {
+          id: fixtureId,
+          homeId: track(stored.homeId),
+          awayId: track(stored.awayId),
+          homeScore: score.home,
+          awayScore: score.away,
+        },
+      ];
+    }
+  }
+  competition.fixtures = rows;
+}
+
 // Riders as they were at the end of the season (age and club change in the next one).
 const riderInfo = Object.fromEntries(
   archive.riders
