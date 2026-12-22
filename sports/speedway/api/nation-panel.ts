@@ -1,4 +1,4 @@
-import { sportPath } from "@/lib/paths";
+import { matchHref } from "./match-links";
 import type { NationStatsSource } from "@/sports/speedway/competitions-config";
 import {
   NATION_GAMES_FIXTURES,
@@ -67,7 +67,7 @@ export async function getNationPanelData(
         const opponentId = home ? fixture.awayId : fixture.homeId;
         return {
           id: fixture.id,
-          href: sportPath("speedway", `matches/${fixture.id}`),
+          href: matchHref(fixture.id),
           label: nationFixtureLabel(source, fixture),
           home,
           opponent: NATION_BY_CODE.get(opponentId)?.name ?? opponentId,

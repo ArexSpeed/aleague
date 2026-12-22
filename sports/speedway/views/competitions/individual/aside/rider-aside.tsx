@@ -1,6 +1,6 @@
+import { matchHref } from "@/sports/speedway/api/match-links";
 import type { ReactNode } from "react";
 
-import { matchPath } from "@/lib/paths";
 import type { IndividualTableView } from "@/sports/speedway/api/individual";
 import { GRAND_PRIX_DEFINITION, INDIVIDUAL_DEFINITION } from "@/sports/speedway/data/season";
 import { buildIndividualHref, type IndividualParams } from "../search-params";
@@ -30,7 +30,7 @@ function countryRiders(table: IndividualTableView): RiderPanelData[] {
       chartMax: COUNTRY_MAX_POINTS,
       results: row.perTournament.map((points, i) => ({
         label: `T${i + 1}`,
-        href: points === null ? null : matchPath("speedway", table.tournamentIds[i]!),
+        href: points === null ? null : matchHref(table.tournamentIds[i]!),
         place: row.places[i] ?? null,
         points,
       })),
@@ -81,7 +81,7 @@ function grandPrixRiders(table: GrandPrixTableView): RiderPanelData[] {
         const id = table.roundLinks[i];
         return {
           label: `R${i + 1}`,
-          href: id ? matchPath("speedway", id) : null,
+          href: id ? matchHref(id) : null,
           place: row.places[i] ?? null,
           score: row.scores[i] ?? null,
           points,

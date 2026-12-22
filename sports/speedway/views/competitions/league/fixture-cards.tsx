@@ -1,8 +1,8 @@
+import { matchHref } from "@/sports/speedway/api/match-links";
 import type { FixtureCardData } from "@/components/fixtures/fixture-card";
 import type { FixtureGroupData } from "@/components/fixtures/fixture-list";
 import { getFixtureStatus } from "@/components/fixtures/fixture-status";
 import { formatDate } from "@/lib/format";
-import { sportPath } from "@/lib/paths";
 import type { FixtureWithTeams } from "@/sports/speedway/types/fixtures";
 import { buildLeagueHref, type LeagueParams } from "./search-params";
 
@@ -35,7 +35,7 @@ export function toCard(f: FixtureWithTeams, params: LeagueParams, today: string)
       { date: f.date, time: f.time, played: score !== null, draw: score !== null && score.home === score.away },
       today,
     ),
-    matchHref: sportPath(params.sport, `matches/${f.id}`),
+    matchHref: matchHref(f.id),
   };
 }
 

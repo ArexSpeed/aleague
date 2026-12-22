@@ -12,7 +12,7 @@ Zakładka `History` w `/speedway/competitions?kind=league&tab=history`: tabela i
 ## URL i id
 
 - Sezon: `season=1`. Pomijany, gdy to najnowszy zakończony sezon (`LATEST_HISTORY_SEASON`).
-- Id meczu historycznego: `s<sezon>-<id meczu>`, np. `s1-west-gold-regular-01-1`, URL `/speedway/matches/s1-west-gold-regular-01-1`. Te same id meczów istnieją w każdym sezonie, numer sezonu mówi, o który chodzi. Mecze bieżącego sezonu zostają z gołym id.
+- Id meczu historycznego: `s<sezon>-<id meczu>`, np. `s1-west-gold-regular-01-1`, URL `/speedway/matches/s1-west-gold-regular-01-1`. Te same id meczów istnieją w każdym sezonie, numer sezonu mówi, o który chodzi. W URL-u prefiks mają też mecze bieżącego sezonu (`/speedway/matches/s2-west-gold-regular-01-1`), dzięki czemu zapisany link zawsze wskazuje ten sam mecz. Wewnątrz aplikacji (baza, seed, `FIXTURE_BY_ID`, silnik, server actions) mecz bieżącego sezonu ma goły id: strona meczu zdejmuje prefiks bieżącego sezonu (`currentFixtureId`), a linki buduje `matchHref` z `api/match-links.ts`. Stary link bez prefiksu nadal działa i oznacza sezon bieżący.
 - Helpery: `sim/history-match-id.ts` (`historyMatchId`, `parseHistoryMatchId`, `seasonIdOf`). Czysty kod, bez importów danych sezonu.
 - Przycisk Back w meczu wraca do History właściwej ligi i sezonu.
 

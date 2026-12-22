@@ -1,6 +1,6 @@
+import { matchHref } from "@/sports/speedway/api/match-links";
 import Link from "next/link";
 
-import { matchPath } from "@/lib/paths";
 import type {
   IndividualTournamentStatus,
   IndividualTournamentView,
@@ -37,7 +37,7 @@ export function IndividualFixturesView({
       {shown.map((tournament) => (
         <li key={tournament.id}>
           <Link
-            href={matchPath("speedway", tournament.id)}
+            href={matchHref(tournament.id)}
             className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3 py-3 transition-colors hover:bg-surface-hover"
           >
             <div className="min-w-0">

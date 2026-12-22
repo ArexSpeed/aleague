@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import { MasterDetail } from "@/components/layout/master-detail";
 import { getMatch } from "@/sports/speedway/api/match";
+import { currentFixtureId } from "@/sports/speedway/api/match-links";
 import { getHistoryMatch } from "@/sports/speedway/api/match-history";
 import { parseHistoryMatchId } from "@/sports/speedway/sim/history-match-id";
 import { parseIndividualFixtureId } from "@/sports/speedway/sim/individual/fixtures";
@@ -20,7 +21,10 @@ import { MatchView } from "./match-view";
 import { teamEventTagOf } from "@/sports/speedway/sim/team-event/ids";
 import { EventPage } from "../team-event/event-page";
 
-async function MatchContent({ sport, matchId, basePath, searchParams }: MatchViewProps) {
+async function MatchContent({ sport, matchId: pageId, basePath, searchParams }: MatchViewProps) {
+  // The URL has `s<season>-` in front; inside the app a current-season match keeps its bare fixture id.
+  // `basePath` keeps the id from the URL, so tabs and filters stay on the same address.
+  const matchId = currentFixtureId(pageId);
   const isHistory = parseHistoryMatchId(matchId) !== null;
   const baseId = parseHistoryMatchId(matchId)?.fixtureId ?? matchId;
   // An individual tournament has no home and away: it has its own page (same route), also for a finished season.

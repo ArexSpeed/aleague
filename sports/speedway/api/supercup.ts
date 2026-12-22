@@ -1,6 +1,6 @@
+import { matchHref } from "./match-links";
 import { z } from "zod";
 
-import { sportPath } from "@/lib/paths";
 import { CLUB_BY_REF, RIDERS, SUPERCUP_DEFINITION } from "@/sports/speedway/data/season";
 import { scoreOf as scoreOfMatch } from "@/sports/speedway/sim/match-summary";
 import { computeRiderStats, isFinished } from "@/sports/speedway/sim/stats";
@@ -83,7 +83,7 @@ export async function getSuperCupFixturesView(): Promise<CupFixturesView> {
           home: teamView(clubs?.homeId ?? null),
           away: teamView(clubs?.awayId ?? null),
           score: scoreOf(matches, id),
-          href: clubs ? sportPath("speedway", `matches/${id}`) : null,
+          href: clubs ? matchHref(id) : null,
         };
       }),
     }));
