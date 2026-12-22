@@ -5,6 +5,8 @@ import { connection } from "next/server";
 import type { PlayedHeat, Weather } from "@/sports/speedway/engine/v1";
 import type { RiderRatings } from "@/sports/speedway/types/rider-ratings";
 import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
+import { applyStoredRiders } from "@/sports/speedway/data/stored-riders";
+import { storedRiderSchema, type StoredRider } from "@/sports/speedway/types/roster-edit";
 import { summarizeMatch, type MatchSummary } from "./match-summary";
 
 /**
@@ -87,6 +89,7 @@ const toRow = (r: { attempt: unknown; data: unknown }): MatchRow => ({
 
 /** One fixture: its stored match (if any) and the attempt number. */
 export async function getRow(fixtureId: string, season: string = SEASON): Promise<MatchRow> {
+  await ensureRiders();
   const db = supabase();
   if (!db) return { attempt: 0, data: null };
 
@@ -103,6 +106,7 @@ export async function getRow(fixtureId: string, season: string = SEASON): Promis
 /** Many fixtures at once (a round). Fixtures without a row are missing from the map. */
 export async function getRows(fixtureIds: string[]): Promise<Map<string, MatchRow>> {
   const rows = new Map<string, MatchRow>();
+  await ensureRiders();
   const db = supabase();
   if (!db) return rows;
 
@@ -249,6 +253,7 @@ async function loadSummaries(season: string = SEASON): Promise<Record<string, Ma
   const summaries: Record<string, MatchSummary> = {};
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return summaries;
   try {
+    await ensureRiders();
     await collectSummaries(summaries, null, season);
   } catch (error) {
     // A page shows what it could read instead of failing.
@@ -269,6 +274,7 @@ export async function readSummariesByPrefix(
 ): Promise<Record<string, MatchSummary>> {
   await connection();
   const summaries: Record<string, MatchSummary> = {};
+  await ensureRiders();
   for (const prefix of prefixes) await collectSummaries(summaries, prefix);
   return summaries;
 }
@@ -296,6 +302,7 @@ export async function saveRecords(records: { id: string; data: unknown }[]) {
 /** Raw records whose id starts with the prefix. Throws on errors; the caller parses `data`. */
 export async function readRecordsByPrefix(prefix: string): Promise<Map<string, unknown>> {
   await connection();
+  await ensureRiders();
   const records = new Map<string, unknown>();
   const db = supabase();
   for (let from = 0; ; from += PAGE) {
@@ -313,3 +320,34 @@ export async function readRecordsByPrefix(prefix: string): Promise<Map<string, u
   }
   return records;
 }
+
+/**
+ * Rider edits of the season (Teams > Riders) are applied to the shared riders (data/stored-riders.ts),
+ * so a changed skill or club reaches matches, tournaments and squads, not only the Riders list.
+ * Every read above calls this first; React `cache` makes it one query per request. Without SUPABASE_*
+ * the riders stay as they are in riders.json. It throws on database errors: a match played with
+ * outdated skills would be wrong.
+ */
+async function loadStoredRiders(): Promise<void> {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  const prefix = `${ROSTER_PREFIX}${SEASON}-`;
+  const db = supabase();
+  const rows = await fetchAll<{ fixture_id: string; data: unknown }>((from, to) =>
+    db
+      .from(TABLE)
+      .select("fixture_id, data")
+      .eq("season_id", SEASON)
+      .like("fixture_id", `${prefix}%`)
+      .not("data", "is", null)
+      .order("fixture_id")
+      .range(from, to),
+  );
+  const edits = new Map<string, StoredRider>();
+  for (const row of rows) {
+    const parsed = storedRiderSchema.safeParse(row.data);
+    if (parsed.success) edits.set(row.fixture_id.slice(prefix.length), parsed.data);
+  }
+  applyStoredRiders(edits);
+}
+
+export const ensureRiders = cache(loadStoredRiders);

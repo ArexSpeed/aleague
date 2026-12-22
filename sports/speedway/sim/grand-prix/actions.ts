@@ -182,3 +182,29 @@ export async function resetGrandPrixTournamentAction(id: string): Promise<Action
     return failure(error);
   }
 }
+
+/**
+ * Throws away the whole GP season of a division: every round and the frozen field of 16. The GPE and
+ * the national cycles stay, so the next round 1 builds the field again from them with the current rules
+ * (for example a junior who is too old no longer keeps a place from last season's table).
+ */
+export async function resetGrandPrixSeasonAction(division: string): Promise<ActionResult> {
+  const off = simOff();
+  if (off) return off;
+  try {
+    const parsed = DEF.divisions.find((item) => item === division);
+    if (!parsed) throw new Error(`Unknown division ${division}`);
+
+    for (let round = 1; round <= roundsOf(DEF, parsed); round += 1) {
+      const id = gpRoundId(parsed, round);
+      // Only rounds that have a result: an empty one has nothing to throw away.
+      if ((await getRow(id)).data) await removeMatch(id, true);
+    }
+    const fieldId = gpFieldId(parsed);
+    if ((await getRow(fieldId)).data) await removeMatch(fieldId, false);
+    refresh();
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
+}

@@ -69,6 +69,28 @@ field = qualifyGrandPrixRiders({
   size: 16,
 });
 assert.deepEqual(take(field), [...champions, ...gpe.slice(0, 8)]);
+// Junior GP: a rider of last season's top 3 who is too old now loses the place; the next of the GPE takes it.
+field = qualifyGrandPrixRiders({
+  previousTop: ["p1", "p2", "p3"],
+  nationalChampions: champions,
+  gpeRanking: gpe,
+  size: 16,
+  canRidePreviousTop: (id) => id !== "p1",
+});
+assert.equal(field.length, 16);
+assert.ok(!take(field).includes("p1"));
+assert.deepEqual(take(field).slice(0, 2), ["p2", "p3"]);
+assert.deepEqual(take(field).slice(10), gpe.slice(0, 6));
+// Everybody too old: the whole top 3 goes to the GPE (1-8), like in the first season.
+field = qualifyGrandPrixRiders({
+  previousTop: ["p1", "p2", "p3"],
+  nationalChampions: champions,
+  gpeRanking: gpe,
+  size: 16,
+  canRidePreviousTop: () => false,
+});
+assert.deepEqual(take(field), [...champions, ...gpe.slice(0, 8)]);
+
 assert.throws(
   () =>
     qualifyGrandPrixRiders({

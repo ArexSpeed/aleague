@@ -52,6 +52,8 @@ Stadiony GP uzupełnię później – w kodzie mają być placeholdery (patrz kr
 
 **Dublowanie miejsc:** jeśli ktoś z TOP 3 poprzedniego sezonu jest jednocześnie mistrzem kraju, jego miejsce „z TOP 3" nie jest wolne. Zamiast niego awansują kolejni z GPE: najpierw 6., potem 7., a przy trzech nakładkach nawet 8. miejsce. Ogólnie: zawsze 16 różnych zawodników; z klasyfikacji GPE bierzemy od góry tylu, ilu brakuje, **pomijając każdego, kto już ma miejsce z innego źródła**.
 
+**Wyjątek juniorów (GP Junior):** miejsce z TOP 3 poprzedniego sezonu zachowuje tylko ten, kto w momencie budowy składu nadal jest juniorem (wiek ≤ `JUNIOR_MAX_AGE`, czyli 21). Zawodnik, który przekroczył wiek juniora, traci miejsce, a jego miejsce dostaje kolejny z GPE (jak przy dublowaniu miejsc: pomijamy zakwalifikowanych, bierzemy od góry). Dotyczy tylko `previousTop`; w GP Open wiek nie ma znaczenia. Kod: `canRidePreviousTop` w `sim/grand-prix/qualify.ts`, wywołanie w `computeField` w `api/grand-prix.ts`. Skład 16 zapisuje się przy starcie rundy 1, więc po zmianie reguły (lub wieku) trzeba zresetować sezon GP danej kategorii: Test tools > `Reset GP season (junior|open)` (usuwa rundy i zapisany skład, GPE zostaje).
+
 ### Format rundy GP (każda z 8 rund)
 
 - **20 biegów, każdy z każdym** – tabela biegowa taka sama jak w istniejących turniejach indywidualnych (16 zawodników, 4 w biegu).

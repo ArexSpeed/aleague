@@ -1,4 +1,4 @@
-import { CLUB_BY_REF, MATCH_FIXTURES, RIDERS } from "@/sports/speedway/data/season";
+import { CLUB_BY_REF, MATCH_FIXTURES, RIDERS, RIDER_BY_ID } from "@/sports/speedway/data/season";
 import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import {
   createRng,
@@ -19,7 +19,7 @@ import { matchSeed } from "./match-seed";
 
 export type SeasonRider = (typeof RIDERS)[number];
 
-export const RIDER_BY_ID = new Map(RIDERS.map((r) => [r.id, r]));
+export { RIDER_BY_ID };
 export const FIXTURE_BY_ID = new Map(MATCH_FIXTURES.map((f) => [f.id, f]));
 
 export const toEngineRider = (r: SeasonRider): EngineRider => ({

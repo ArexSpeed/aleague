@@ -1,4 +1,4 @@
-import { RIDERS } from "@/sports/speedway/data/season";
+import { RIDERS, RIDER_BY_ID } from "@/sports/speedway/data/season";
 import { overall } from "@/sports/speedway/engine/v1";
 import { JUNIOR_MAX_AGE } from "@/sports/speedway/engine/v1/squad";
 import type { SquadKind } from "@/sports/speedway/types/national-squad";
@@ -26,7 +26,6 @@ export const squadKindOf = (competitionId: string): SquadKind =>
 const byOverall = (a: SquadRider, b: SquadRider) =>
   overall(b) - overall(a) || a.id.localeCompare(b.id);
 
-const RIDER_BY_ID = new Map(RIDERS.map((rider) => [rider.id, rider]));
 
 /** Riders who can be picked for the squad of a nation, strongest first. Junior: age <= JUNIOR_MAX_AGE. */
 export function eligibleRiders(nationCode: string, kind: SquadKind): SquadRider[] {

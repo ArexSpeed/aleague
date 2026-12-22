@@ -191,7 +191,10 @@ export async function getCupStatsView(): Promise<LeagueRiderWithSkills[]> {
   const { matches } = await getCupRuntime();
   const stats = computeRiderStats(matches, (fixture) => fixture.competitionId === CUP_DEFINITION.id);
 
-  const raws = RIDERS.filter((rider) => CUP_DEFINITION.leagues.includes(CLUB_BY_REF.get(rider.clubId)!.leagueId));
+  const raws = RIDERS.filter((rider) => {
+    const leagueId = CLUB_BY_REF.get(rider.clubId)?.leagueId;
+    return leagueId !== undefined && CUP_DEFINITION.leagues.includes(leagueId);
+  });
   const riders = z
     .array(leagueRiderSchema)
     .parse(raws.map((raw) => mapRawRiderToLeagueRider(raw, stats.get(raw.id))));

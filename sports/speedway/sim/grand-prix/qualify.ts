@@ -16,6 +16,12 @@ export type QualifyInput = {
   gpeRanking: readonly string[];
   /** Riders of the field (16). */
   size: number;
+  /**
+   * Whether a rider of `previousTop` may still ride this field. A junior who was too old this season
+   * (age above JUNIOR_MAX_AGE) loses the place from last season's table and it goes to the GPE.
+   * Default: everybody.
+   */
+  canRidePreviousTop?: (riderId: string) => boolean;
 };
 
 /**
@@ -23,10 +29,12 @@ export type QualifyInput = {
  * GPE table from the top, skipping everybody who already has a place. So a rider with two ways in
  * (top 3 of last season and national champion) takes one place and the GPE gives one more (6th, 7th,
  * even 8th). The first season has no `previousTop`, so the GPE gives 8.
+ * A rider of `previousTop` who `canRidePreviousTop` rejects (a junior who grew out of the age limit)
+ * is skipped the same way, so the next rider of the GPE table takes the place.
  * Order of the result: previous top, champions, GPE.
  */
 export function qualifyGrandPrixRiders(input: QualifyInput): GrandPrixEntrant[] {
-  const { previousTop, nationalChampions, gpeRanking, size } = input;
+  const { previousTop, nationalChampions, gpeRanking, size, canRidePreviousTop } = input;
   const field: GrandPrixEntrant[] = [];
   const taken = new Set<string>();
 
@@ -36,7 +44,9 @@ export function qualifyGrandPrixRiders(input: QualifyInput): GrandPrixEntrant[] 
     field.push({ riderId, source, gpeRank });
   };
 
-  previousTop.forEach((riderId) => add(riderId, "previous-top", null));
+  previousTop.forEach((riderId) => {
+    if (canRidePreviousTop?.(riderId) ?? true) add(riderId, "previous-top", null);
+  });
   nationalChampions.forEach((riderId) => add(riderId, "national-champion", null));
   if (field.length > size) {
     throw new Error(`${field.length} riders qualify directly, the field has ${size} places`);
@@ -59,11 +69,13 @@ export function qualifyGpRiders(input: {
   nationalChampions: readonly string[];
   gpeRanking: readonly string[];
   size?: number;
+  canRidePreviousTop?: (riderId: string) => boolean;
 }): GrandPrixEntrant[] {
   return qualifyGrandPrixRiders({
     previousTop: input.previousTop3 ?? input.previousTop ?? [],
     nationalChampions: input.nationalChampions,
     gpeRanking: input.gpeRanking,
     size: input.size ?? 16,
+    ...(input.canRidePreviousTop ? { canRidePreviousTop: input.canRidePreviousTop } : {}),
   });
 }

@@ -1,4 +1,4 @@
-import { RIDERS } from "@/sports/speedway/data/season";
+import { RIDERS, RIDER_BY_ID } from "@/sports/speedway/data/season";
 import { overall } from "@/sports/speedway/engine/v1";
 import { autoPickSquad, eligibleRiders } from "@/sports/speedway/sim/national-squad";
 import { getSquad } from "@/sports/speedway/sim/national-squad-store";
@@ -6,7 +6,6 @@ import type { SquadKind } from "@/sports/speedway/types/national-squad";
 
 type RawRider = (typeof RIDERS)[number];
 
-const RIDER_BY_ID = new Map(RIDERS.map((rider) => [rider.id, rider]));
 
 /** A rider as the squad list and the Select squad dialog show him. */
 export type SquadRiderView = {

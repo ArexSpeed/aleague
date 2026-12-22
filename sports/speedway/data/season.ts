@@ -42,6 +42,12 @@ const FILES = CURRENT_FILES;
 export const CLUBS = z.array(clubSchema).parse(FILES.clubs);
 export const NATIONS = z.array(nationSchema).parse(FILES.nations);
 export const RIDERS = z.array(riderSchema).parse(FILES.riders);
+/**
+ * Riders by id. RIDERS and this map are LIVE: rider edits saved in the database (Teams > Riders)
+ * are applied to them in place by `applyStoredRiders` (data/stored-riders.ts), so every module that
+ * reads them sees the current skills, age, club and nation. Never copy them into your own map.
+ */
+export const RIDER_BY_ID = new Map(RIDERS.map((rider) => [rider.id, rider]));
 export const SEASON_FIXTURES = z.array(fixtureSchema).parse(FILES.fixtures);
 export const NATION_GAMES_FIXTURES = z.array(fixtureSchema).parse(FILES.nationGames);
 export const LEAGUE_SEASON = leagueSeasonSchema.parse(FILES.competitions);

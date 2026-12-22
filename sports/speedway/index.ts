@@ -7,17 +7,18 @@ import { IndividualPage } from "./views/competitions/individual/individual-page"
 import { HomeView } from "./views/home/home-view";
 import { TeamsView } from "./views/teams/teams-view";
 import { MatchPage } from "./views/matches/match/match-page";
+import { withLiveRiders } from "./views/with-live-riders";
 
 /** Public surface of the speedway module (used only by sports/registry.ts). */
 export const speedway: SportModule = {
   config: speedwayConfig,
-  HomeView,
-  TeamsView,
-  MatchView: MatchPage,
+  HomeView: withLiveRiders(HomeView),
+  TeamsView: withLiveRiders(TeamsView),
+  MatchView: withLiveRiders(MatchPage),
   competitionViews: {
-    league: LeaguePage,
-    tournaments: TournamentsPage,
-    cup: CupPage,
-    individual: IndividualPage,
+    league: withLiveRiders(LeaguePage),
+    tournaments: withLiveRiders(TournamentsPage),
+    cup: withLiveRiders(CupPage),
+    individual: withLiveRiders(IndividualPage),
   },
 };

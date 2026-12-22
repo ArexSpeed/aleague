@@ -133,7 +133,11 @@ export async function getTeamRiders(teamId: string): Promise<LeagueRider[]> {
 export async function getLeagueRiders(group?: string): Promise<LeagueRiderWithSkills[]> {
   const leagueIds = resolveLeagueIds(group);
   const stats = computeRiderStats(await readSummaries());
-  const raws = RIDERS.filter((rider) => leagueIds.includes(CLUB_BY_REF.get(rider.clubId)!.leagueId));
+  // A free agent has no club, so no league.
+  const raws = RIDERS.filter((rider) => {
+    const leagueId = CLUB_BY_REF.get(rider.clubId)?.leagueId;
+    return leagueId !== undefined && leagueIds.includes(leagueId);
+  });
   const riders = z.array(leagueRiderSchema).parse(raws.map((rider) => mapRawRiderToLeagueRider(rider, stats.get(rider.id))));
   return riders.map((rider, index) => ({ ...rider, skills: skillsOf(raws[index]!) }));
 }

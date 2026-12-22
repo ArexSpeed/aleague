@@ -3,7 +3,7 @@ import type { NationStatsSource } from "@/sports/speedway/competitions-config";
 import {
   NATION_GAMES_FIXTURES,
   NATIONS,
-  RIDERS,
+  RIDER_BY_ID,
   SEASON_FIXTURES,
 } from "@/sports/speedway/data/season";
 import {
@@ -29,7 +29,6 @@ import type { ClubPanelData, ClubPanelGame, ClubPanelPart } from "./club-panel";
 import { mapRawRiderToLeagueRider } from "./league";
 
 const NATION_BY_CODE = new Map(NATIONS.map((nation) => [nation.code, nation]));
-const RIDER_BY_ID = new Map(RIDERS.map((rider) => [rider.id, rider]));
 const NATION_FIXTURES = [...SEASON_FIXTURES, ...NATION_GAMES_FIXTURES];
 
 /**

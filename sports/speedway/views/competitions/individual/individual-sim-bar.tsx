@@ -1,12 +1,23 @@
 import type { GrandPrixFixtureView } from "@/sports/speedway/api/grand-prix";
-import { simulateGrandPrixTournamentAction } from "@/sports/speedway/sim/grand-prix/actions";
+import {
+  resetGrandPrixSeasonAction,
+  simulateGrandPrixTournamentAction,
+} from "@/sports/speedway/sim/grand-prix/actions";
 import { simulateIndividualRoundAction } from "@/sports/speedway/sim/individual/actions";
 import { isSimEnabled } from "@/sports/speedway/sim/sim-config";
 import { SimButton } from "@/sports/speedway/views/sim/sim-button";
 
 /** Test tools above the individual fixtures: simulate the next round. */
 
-function Bar({ label, action }: { label: string; action: () => Promise<unknown> }) {
+function Bar({
+  label,
+  action,
+  tone = "primary",
+}: {
+  label: string;
+  action: () => Promise<unknown>;
+  tone?: "primary" | "danger";
+}) {
   if (!isSimEnabled()) return null;
 
   return (
@@ -14,7 +25,7 @@ function Bar({ label, action }: { label: string; action: () => Promise<unknown> 
       <span className="text-[10px] font-black tracking-wider text-fg-faint uppercase">
         Test tools
       </span>
-      <SimButton tone="primary" action={action}>
+      <SimButton tone={tone} action={action}>
         {label}
       </SimButton>
     </div>
@@ -39,14 +50,35 @@ export function IndividualRoundSimBar({
   );
 }
 
-/** GP and GPE: the next tournament that is not finished (GP rounds go in order). */
-export function GrandPrixSimBar({ fixtures }: { fixtures: GrandPrixFixtureView[] }) {
+/**
+ * GP and GPE: the next tournament that is not finished (GP rounds go in order).
+ * GP only: "Reset GP season" throws away the rounds and the frozen field of this division (the GPE stays).
+ */
+export function GrandPrixSimBar({
+  fixtures,
+  division,
+}: {
+  fixtures: GrandPrixFixtureView[];
+  division: string;
+}) {
   const next = fixtures.find((fixture) => fixture.status !== "finished");
-  if (!next) return null;
+  const canReset = fixtures.some((fixture) => fixture.stage === "gp" && fixture.status !== "not-started");
+  if (!next && !canReset) return null;
   return (
-    <Bar
-      label={next.stage === "gpe" ? "Simulate GPE" : `Simulate round ${next.round}`}
-      action={simulateGrandPrixTournamentAction.bind(null, next.id)}
-    />
+    <>
+      {next ? (
+        <Bar
+          label={next.stage === "gpe" ? "Simulate GPE" : `Simulate round ${next.round}`}
+          action={simulateGrandPrixTournamentAction.bind(null, next.id)}
+        />
+      ) : null}
+      {canReset ? (
+        <Bar
+          tone="danger"
+          label={`Reset GP season (${division})`}
+          action={resetGrandPrixSeasonAction.bind(null, division)}
+        />
+      ) : null}
+    </>
   );
 }

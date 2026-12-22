@@ -1,4 +1,4 @@
-import { CLUB_BY_REF, INDIVIDUAL_DEFINITION, NATIONS, RIDERS } from "@/sports/speedway/data/season";
+import { CLUB_BY_REF, INDIVIDUAL_DEFINITION, NATIONS, RIDERS, RIDER_BY_ID } from "@/sports/speedway/data/season";
 import type { Surface, Weather } from "@/sports/speedway/engine/v1";
 import { cycleTable, type CycleRow } from "@/sports/speedway/sim/individual/cycle";
 import {
@@ -45,7 +45,6 @@ import { divisionPool, tournamentsOf } from "@/sports/speedway/sim/individual/de
 import type { Helmet } from "@/sports/speedway/types/match";
 
 const DEFINITION = INDIVIDUAL_DEFINITION;
-const RIDER_BY_ID = new Map(RIDERS.map((rider) => [rider.id, rider]));
 const riderName = (rider: { firstName: string; lastName: string }) =>
   `${rider.firstName} ${rider.lastName}`;
 

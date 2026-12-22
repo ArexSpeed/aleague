@@ -267,7 +267,7 @@ export async function getTournamentsStatsView(
   return toRiders(
     RIDERS.filter(
       (rider) =>
-        stats.has(rider.id) && (!groupClubs || groupClubs.has(CLUB_BY_REF.get(rider.clubId)!.id)),
+        stats.has(rider.id) && (!groupClubs || groupClubs.has(CLUB_BY_REF.get(rider.clubId)?.id ?? "")),
     ),
     stats,
   );

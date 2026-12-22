@@ -1,4 +1,4 @@
-import { GRAND_PRIX_DEFINITION as DEF, NATIONS, RIDERS } from "@/sports/speedway/data/season";
+import { GRAND_PRIX_DEFINITION as DEF, NATIONS, RIDER_BY_ID } from "@/sports/speedway/data/season";
 import {
   getCycleStanding,
   personOf,
@@ -15,6 +15,7 @@ import {
   helmetOfGate,
   type IndividualFormat,
 } from "@/sports/speedway/sim/individual/format";
+import { JUNIOR_MAX_AGE } from "@/sports/speedway/engine/v1/squad";
 import { heatShort, heatTitle, sourceLabel } from "@/sports/speedway/sim/individual/labels";
 import { heatLineup, isRegularDone, nextHeatNumber } from "@/sports/speedway/sim/individual/play";
 import {
@@ -47,7 +48,6 @@ import {
   type StoredTournament,
 } from "@/sports/speedway/types/individual";
 
-const RIDER_BY_ID = new Map(RIDERS.map((rider) => [rider.id, rider]));
 const nameOf = (id: string) => {
   const rider = RIDER_BY_ID.get(id);
   return rider ? `${rider.firstName} ${rider.lastName}` : id;
@@ -160,6 +160,12 @@ async function computeField(
         nationalChampions: national.value.champions,
         gpeRanking: resultOf(gpe, "gpe").standings.map((row) => row.riderId),
         size: DEF.ridersPerRound,
+        // Junior GP: last season's top 3 keep the place only while they are still juniors.
+        canRidePreviousTop: (riderId) => {
+          if (division !== "junior") return true;
+          const rider = RIDER_BY_ID.get(riderId);
+          return !rider || rider.age <= JUNIOR_MAX_AGE;
+        },
       }),
     };
   } catch (error) {

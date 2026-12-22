@@ -144,7 +144,7 @@ export async function getSuperCupStatsView(): Promise<LeagueRiderWithSkills[]> {
   const clubs = new Set(field.places.map((place) => place.clubId));
   const stats = computeRiderStats(matches, (f) => f.competitionId === SUPERCUP_DEFINITION.id);
 
-  const raws = RIDERS.filter((rider) => clubs.has(CLUB_BY_REF.get(rider.clubId)!.id));
+  const raws = RIDERS.filter((rider) => clubs.has(CLUB_BY_REF.get(rider.clubId)?.id ?? ""));
   const riders = z
     .array(leagueRiderSchema)
     .parse(raws.map((raw) => mapRawRiderToLeagueRider(raw, stats.get(raw.id))));

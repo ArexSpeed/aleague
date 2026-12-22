@@ -268,7 +268,10 @@ export async function GrandPrixView({
     return (
       <div className="mt-1 min-w-0">
         <IndividualToolbar params={params} withSchedule />
-        <GrandPrixSimBar fixtures={all.filter((fixture) => fixture.stage === field)} />
+        <GrandPrixSimBar
+          fixtures={all.filter((fixture) => fixture.stage === field)}
+          division={params.division}
+        />
         <Fixtures fixtures={all.filter((fixture) => fixture.stage === field)} params={params} />
       </div>
     );

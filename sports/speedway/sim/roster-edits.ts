@@ -2,14 +2,15 @@ import { connection } from "next/server";
 
 import type { RiderRaw } from "@/sports/speedway/data/schema";
 import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
+import { applyStoredRiders } from "@/sports/speedway/data/stored-riders";
 import { storedRiderSchema, type StoredRider } from "@/sports/speedway/types/roster-edit";
 import { readRecordsByPrefix, saveRecord } from "./results-store";
 
 /**
  * Rider edits and new riders of the current season: one record per rider in the results table
  * (id "roster-<season>-<riderId>", see ROSTER_PREFIX in results-store.ts). No schema change.
- * TODO: the match engine, stats and national squads still read riders.json only; they will see these
- * edits when riders move to the database.
+ * The edits are global: results-store.ts (`ensureRiders`) applies them to the shared riders
+ * (data/stored-riders.ts) on every read, so matches, tournaments and squads use them too.
  */
 
 export const rosterRecordId = (riderId: string) => `roster-${CURRENT_SEASON_ID}-${riderId}`;
@@ -40,6 +41,8 @@ export async function readRosterEdits(): Promise<Map<string, StoredRider>> {
 export async function saveRosterRider(riderId: string, rider: Omit<StoredRider, "savedAt">) {
   const record: StoredRider = { ...rider, savedAt: new Date().toISOString() };
   await saveRecord(rosterRecordId(riderId), record);
+  // This server process sees the edit at once; other requests load it from the database.
+  applyStoredRiders(new Map([[riderId, record]]));
 }
 
 function toRaw(id: string, stored: StoredRider, base: RiderRaw | undefined): RiderRaw {
