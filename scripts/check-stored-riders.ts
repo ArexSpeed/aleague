@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { RIDERS, RIDER_BY_ID } from "../sports/speedway/data/season";
+import { NATIONS, RIDERS, RIDER_BY_ID } from "../sports/speedway/data/season";
 import { applyStoredRiders } from "../sports/speedway/data/stored-riders";
 import { toEngineRider } from "../sports/speedway/sim/match-setup";
 import type { StoredRider } from "../sports/speedway/types/roster-edit";
@@ -16,7 +16,7 @@ const edit: StoredRider = {
   fighting: base.fighting,
   reflex: base.reflex,
   condition: base.condition,
-  nation: base.nation,
+  nation: base.nation ?? NATIONS[0]!.code,
   clubId: "",
   savedAt: new Date().toISOString(),
 };
