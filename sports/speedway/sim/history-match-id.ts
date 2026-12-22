@@ -3,7 +3,9 @@ import { HISTORY_SEASON_IDS, type HistorySeasonId } from "../data/history/season
 /**
  * Id of a match of a finished season (History tab): `s<season>-<fixture id>`, e.g. `s1-west-gold-regular-01-1`.
  * The same fixture id exists in every season, the number tells which season's match it is.
- * Matches of the current season keep their bare fixture id. Pure and client-safe.
+ * The current season's matches are opened by the same form (`s2-...`, see api/match-links.ts), but
+ * inside the app they keep the bare fixture id (database key, seed, fixtures): the page strips the prefix.
+ * Pure and client-safe.
  */
 
 export const historyMatchId = (season: HistorySeasonId, fixtureId: string) =>
@@ -19,3 +21,13 @@ export function parseHistoryMatchId(
 
 /** Id of the season in data/seasons.ts and in the `season_id` column: "1" -> "season-1". */
 export const seasonIdOf = (season: HistorySeasonId) => `season-${season}`;
+
+/** Page id of a current-season match: `s<season>-<fixture id>`. An id that already has a season is kept. */
+export const publicMatchId = (currentSeason: string, fixtureId: string) =>
+  /^s\d+-/.test(fixtureId) ? fixtureId : `s${currentSeason}-${fixtureId}`;
+
+/** The reverse for the current season only: `s2-x` -> `x`. Other ids are returned unchanged. */
+export function stripSeasonPrefix(currentSeason: string, pageId: string): string {
+  const prefix = `s${currentSeason}-`;
+  return pageId.startsWith(prefix) ? pageId.slice(prefix.length) : pageId;
+}

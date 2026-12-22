@@ -1,7 +1,7 @@
+import { matchHref } from "@/sports/speedway/api/match-links";
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
-import { sportPath } from "@/lib/paths";
 import type { NationEventGame } from "@/sports/speedway/sim/team-event/stats";
 
 const PLACE_TONE = [
@@ -22,7 +22,7 @@ function GameRow({ game }: { game: NationEventGame }) {
   return (
     <li>
       <Link
-        href={sportPath("speedway", `matches/${game.id}`)}
+        href={matchHref(game.id)}
         className="border-line bg-surface text-fg hover:bg-surface-hover flex items-center justify-between rounded-xl border p-2 text-xs transition-colors"
       >
         <div className="flex min-w-0 items-center gap-2">

@@ -1,3 +1,4 @@
+import { matchHref } from "@/sports/speedway/api/match-links";
 import { FixtureCard } from "@/components/fixtures/fixture-card";
 import { getNationGames } from "@/sports/speedway/api/nations";
 import { todayIso } from "@/lib/format";
@@ -39,7 +40,7 @@ function card(fixture: FixtureWithTeams, today: string, params: LeagueParams) {
       },
       today,
     ),
-    matchHref: fixture.homeId && fixture.awayId ? `/speedway/matches/${fixture.id}` : null,
+    matchHref: fixture.homeId && fixture.awayId ? matchHref(fixture.id) : null,
   };
 }
 

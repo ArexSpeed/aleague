@@ -1,4 +1,4 @@
-import { sportPath } from "@/lib/paths";
+import { matchHref } from "./match-links";
 import type { ClubStatsSource } from "@/sports/speedway/competitions-config";
 import { CLUB_BY_REF } from "@/sports/speedway/data/season";
 import { emptyTeamStats, type TeamStats } from "@/sports/speedway/sim/stats";
@@ -48,7 +48,6 @@ type SourceData = Pick<ClubPanelData, "place" | "stats" | "riders" | "games" | "
 type Parts = ReadonlySet<ClubPanelPart>;
 type Loader = (clubId: string, parts: Parts, competition?: string) => Promise<SourceData>;
 
-const matchHref = (id: string) => sportPath("speedway", `matches/${id}`);
 
 async function loadLeague(clubId: string, parts: Parts): Promise<SourceData> {
   const [team, riders, fixtures] = await Promise.all([

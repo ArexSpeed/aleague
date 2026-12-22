@@ -1,8 +1,8 @@
+import { matchHref } from "@/sports/speedway/api/match-links";
 import Link from "next/link";
 import { Flag } from "lucide-react";
 
 import { Widget } from "@/components/data/widget";
-import { matchPath } from "@/lib/paths";
 import { getTeamEvent, teamEventTag } from "@/sports/speedway/api/team-event";
 import {
   buildLeagueHref,
@@ -60,7 +60,7 @@ export async function EventsFixturesView({
             })}
           </ul>
           <Link
-            href={matchPath(params.sport, match.id)}
+            href={matchHref(match.id)}
             className="text-brand mt-3 inline-block text-xs font-bold hover:underline"
           >
             Open match

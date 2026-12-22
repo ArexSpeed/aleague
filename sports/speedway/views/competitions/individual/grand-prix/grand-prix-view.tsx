@@ -1,3 +1,4 @@
+import { matchHref } from "@/sports/speedway/api/match-links";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -5,7 +6,6 @@ import { POINTS_COLUMN_WIDTH, type Column } from "@/components/table/columns";
 import { PositionBadge, podiumBadgeClass, RowName } from "@/components/table/row-lead";
 import { TableHeader } from "@/components/table/table-header";
 import { TableRow } from "@/components/table/table-row";
-import { matchPath } from "@/lib/paths";
 import {
   getGpeTable,
   getGrandPrixFixtures,
@@ -191,7 +191,7 @@ function Fixtures({ fixtures, params }: { fixtures: GrandPrixFixtureView[]; para
         <li key={fixture.id}>
           {fixture.available ? (
             <Link
-              href={matchPath("speedway", fixture.id)}
+              href={matchHref(fixture.id)}
               className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-3 py-3 transition-colors hover:bg-surface-hover"
             >
               <FixtureCard fixture={fixture} params={params} />

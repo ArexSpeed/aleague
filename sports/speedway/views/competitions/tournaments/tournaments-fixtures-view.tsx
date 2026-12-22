@@ -1,7 +1,7 @@
+import { matchHref } from "@/sports/speedway/api/match-links";
 import Link from "next/link";
 import { Info, Sparkles } from "lucide-react";
 import { SegmentedControl } from "@/components/toggle/segmented-control";
-import { matchPath } from "@/lib/paths";
 import type { TournamentViewData } from "@/sports/speedway/api/tournaments";
 import { BestThirdPlacedPanel } from "./best-third-placed-panel";
 import { buildTournamentHref, type TournamentParams, type TournamentRound } from "./search-params";
@@ -80,7 +80,7 @@ export function TournamentsFixturesView({ params, data }: Props) {
             key={group.groupNumber}
             group={group}
             hrefFor={(clubId) => buildTournamentHref(params, { team: clubId })}
-            matchHref={group.matchId ? matchPath(params.sport, group.matchId) : undefined}
+            matchHref={group.matchId ? matchHref(group.matchId) : undefined}
           />
         ))}
       </div>

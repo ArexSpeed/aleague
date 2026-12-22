@@ -1,6 +1,6 @@
+import { matchHref } from "./match-links";
 import { z } from "zod";
 
-import { sportPath } from "@/lib/paths";
 import { mapRawRiderToLeagueRider, skillsOf } from "@/sports/speedway/api/league";
 import { CLUB_BY_REF, CLUBS, CUP_DEFINITION, CUP_PLAN, RIDERS } from "@/sports/speedway/data/season";
 import { scoreOf as scoreOfMatch } from "@/sports/speedway/sim/match-summary";
@@ -55,7 +55,6 @@ export type CupFixturesView = {
   nextRound: { id: string; label: string } | null;
 };
 
-const matchHref = (id: string) => sportPath("speedway", `matches/${id}`);
 const clubShort = (id: string) => CLUB_BY_REF.get(id)!.short;
 
 function teamView(clubId: string): CupTeamView {
