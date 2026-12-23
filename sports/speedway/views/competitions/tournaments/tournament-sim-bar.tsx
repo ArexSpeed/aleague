@@ -1,9 +1,9 @@
-import { isSimEnabled } from "@/sports/speedway/sim/sim-config";
+import { canSimulate } from "@/sports/speedway/sim/sim-access";
 import { simulateTournamentRoundAction } from "@/sports/speedway/sim/tournament/actions";
 import { SimButton } from "@/sports/speedway/views/sim/sim-button";
 
 /** Test tools above the tournament fixtures: simulate the shown round. */
-export function TournamentSimBar({
+export async function TournamentSimBar({
   competition,
   round,
   label,
@@ -12,14 +12,17 @@ export function TournamentSimBar({
   round: string;
   label: string;
 }) {
-  if (!isSimEnabled()) return null;
+  if (!(await canSimulate())) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-2 py-1.5">
-      <span className="text-[10px] font-black tracking-wider text-fg-faint uppercase">
+      <span className="text-fg-faint text-[10px] font-black tracking-wider uppercase">
         Test tools
       </span>
-      <SimButton tone="primary" action={simulateTournamentRoundAction.bind(null, competition, round)}>
+      <SimButton
+        tone="primary"
+        action={simulateTournamentRoundAction.bind(null, competition, round)}
+      >
         Simulate {label.toLowerCase()}
       </SimButton>
     </div>

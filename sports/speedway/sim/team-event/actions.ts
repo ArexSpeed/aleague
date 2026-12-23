@@ -2,13 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 
-import {
-  finishEvent,
-  playEventHeat,
-  setEventHeat,
-} from "@/sports/speedway/engine/v1/event";
+import { finishEvent, playEventHeat, setEventHeat } from "@/sports/speedway/engine/v1/event";
 import type { SubstitutionKind } from "@/sports/speedway/engine/v1";
 import type { StoredTeamEvent } from "@/sports/speedway/types/team-event";
+import { ownerOff } from "../sim-access";
 import { regioAdapter } from "../regio/adapter";
 import { parseRegioFixtureId } from "../regio/fixtures";
 import { isSimEnabled } from "../sim-config";
@@ -32,9 +29,9 @@ const failure = (error: unknown): ActionResult => ({
   error: error instanceof Error ? error.message : "Something went wrong",
 });
 
-const simOff = (): ActionResult | null =>
+const simOff = async (): Promise<ActionResult | null> =>
   isSimEnabled()
-    ? null
+    ? ownerOff()
     : { ok: false, error: "Simulation tools are off. Set SIM_TOOLS=true to use them." };
 
 async function adapterOf(fixtureId: string): Promise<MatchAdapter> {
@@ -52,7 +49,7 @@ async function mutate(
   change: (stored: StoredTeamEvent, match: MatchAdapter) => void,
   { simTool = true }: { simTool?: boolean } = {},
 ): Promise<ActionResult> {
-  const off = simTool ? simOff() : null;
+  const off = simTool ? await simOff() : await ownerOff();
   if (off) return off;
   try {
     const match = await adapterOf(fixtureId);
@@ -75,7 +72,9 @@ async function mutate(
 /** Start: simulate the next heat. */
 export async function startTeamEventHeatAction(fixtureId: string): Promise<ActionResult> {
   return mutate(fixtureId, (stored, match) => {
-    stored.heats.push(playEventHeat(eventSetupOf(stored, match.setupFixture(stored)), stored.heats));
+    stored.heats.push(
+      playEventHeat(eventSetupOf(stored, match.setupFixture(stored)), stored.heats),
+    );
   });
 }
 
@@ -99,7 +98,7 @@ export async function simulateTeamEventAction(fixtureId: string): Promise<Action
 
 /** Takes back the last heat. The match stays saved with 0 heats, so the draw and the squads stay as they were. */
 export async function undoTeamEventHeatAction(fixtureId: string): Promise<ActionResult> {
-  const off = simOff();
+  const off = await simOff();
   if (off) return off;
   try {
     const { stored } = await getStoredTeamEvent(fixtureId);
@@ -119,7 +118,7 @@ export async function undoTeamEventHeatAction(fixtureId: string): Promise<Action
 
 /** Throws the match away; the next run of it is a different match (new letters, new day form). */
 export async function resetTeamEventAction(fixtureId: string): Promise<ActionResult> {
-  const off = simOff();
+  const off = await simOff();
   if (off) return off;
   try {
     const blocked = await (await adapterOf(fixtureId)).guard();

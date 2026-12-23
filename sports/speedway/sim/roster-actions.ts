@@ -13,6 +13,7 @@ import {
 } from "@/sports/speedway/types/roster-edit";
 import { FREE_AGENTS_ID } from "@/sports/speedway/types/roster";
 import { readEditedRiders, saveRosterRider } from "./roster-edits";
+import { ownerOff } from "./sim-access";
 
 /**
  * Server action behind Teams > Riders > Edit / Add rider > Save. Always writes the current season:
@@ -50,6 +51,8 @@ function clubIdOf(ref: string): string | undefined {
 }
 
 export async function saveRosterRiderAction(raw: unknown): Promise<ActionResult> {
+  const denied = await ownerOff();
+  if (denied) return denied;
   const parsed = inputSchema.safeParse(raw);
   if (!parsed.success) {
     return {

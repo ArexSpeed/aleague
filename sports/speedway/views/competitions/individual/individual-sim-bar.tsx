@@ -4,12 +4,12 @@ import {
   simulateGrandPrixTournamentAction,
 } from "@/sports/speedway/sim/grand-prix/actions";
 import { simulateIndividualRoundAction } from "@/sports/speedway/sim/individual/actions";
-import { isSimEnabled } from "@/sports/speedway/sim/sim-config";
+import { canSimulate } from "@/sports/speedway/sim/sim-access";
 import { SimButton } from "@/sports/speedway/views/sim/sim-button";
 
 /** Test tools above the individual fixtures: simulate the next round. */
 
-function Bar({
+async function Bar({
   label,
   action,
   tone = "primary",
@@ -18,11 +18,11 @@ function Bar({
   action: () => Promise<unknown>;
   tone?: "primary" | "danger";
 }) {
-  if (!isSimEnabled()) return null;
+  if (!(await canSimulate())) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-2 py-1.5">
-      <span className="text-[10px] font-black tracking-wider text-fg-faint uppercase">
+      <span className="text-fg-faint text-[10px] font-black tracking-wider uppercase">
         Test tools
       </span>
       <SimButton tone={tone} action={action}>
@@ -62,7 +62,9 @@ export function GrandPrixSimBar({
   division: string;
 }) {
   const next = fixtures.find((fixture) => fixture.status !== "finished");
-  const canReset = fixtures.some((fixture) => fixture.stage === "gp" && fixture.status !== "not-started");
+  const canReset = fixtures.some(
+    (fixture) => fixture.stage === "gp" && fixture.status !== "not-started",
+  );
   if (!next && !canReset) return null;
   return (
     <>

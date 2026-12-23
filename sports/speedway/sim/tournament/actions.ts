@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { finishEvent, getEventFormat } from "@/sports/speedway/engine/v1/event";
 import { isSimEnabled, simLuck } from "../sim-config";
+import { ownerOff } from "../sim-access";
 import { eventSetupOf } from "../team-event/setup";
 import { getStoredTeamEvent, saveStoredTeamEvent } from "../team-event/store";
 import { loadTournament } from "./load";
@@ -19,6 +20,8 @@ export async function simulateTournamentRoundAction(
   if (!isSimEnabled()) {
     return { ok: false, error: "Simulation tools are off. Set SIM_TOOLS=true to use them." };
   }
+  const denied = await ownerOff();
+  if (denied) return denied;
   try {
     const state = await loadTournament(competition);
     const round = state?.rounds.find((item) => item.def.id === roundId);
@@ -52,7 +55,10 @@ export async function simulateTournamentRoundAction(
     );
 
     if (!simulated.some(Boolean)) {
-      return { ok: false, error: "Nothing to simulate: finished or waiting for the previous round" };
+      return {
+        ok: false,
+        error: "Nothing to simulate: finished or waiting for the previous round",
+      };
     }
     revalidatePath("/", "layout");
     return { ok: true };

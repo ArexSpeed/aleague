@@ -42,6 +42,8 @@ import {
   type StoredMatch,
 } from "./results-store";
 import { getSuperCupRuntime } from "./supercup/runtime";
+import { requireOwner } from "@/lib/auth/owner";
+import { ownerOff } from "./sim-access";
 import { isSimEnabled } from "./sim-config";
 import { isFinished } from "./stats";
 import {
@@ -52,8 +54,9 @@ import {
 
 /** Server actions behind the Start / Set / Simulate / Reset buttons. Test version only (SIM_TOOLS). */
 
-function guard() {
+async function guard() {
   if (!isSimEnabled()) throw new Error("Simulation tools are off. Set SIM_TOOLS=true to use them.");
+  await requireOwner();
 }
 
 const refresh = () => revalidatePath("/", "layout");
@@ -167,6 +170,8 @@ export async function saveLineupAction(
   fixtureId: string,
   squads: Record<Side, string[]>,
 ): Promise<ActionResult> {
+  const denied = await ownerOff();
+  if (denied) return denied;
   const blocked = locked(fixtureId, "editLineup");
   if (blocked) return blocked;
   try {
@@ -197,7 +202,7 @@ export async function saveRiderRatingsAction(
   riderId: string,
   ratings: RiderRatings,
 ): Promise<ActionResult> {
-  guard();
+  await guard();
   const blocked = locked(fixtureId, "editLineup");
   if (blocked) return blocked;
   if (!RIDER_BY_ID.has(riderId)) return { ok: false, error: "Unknown rider" };
@@ -218,7 +223,7 @@ export async function startHeatAction(
   fixtureId: string,
   lineup?: LineupDraft,
 ): Promise<ActionResult> {
-  guard();
+  await guard();
   const blocked = locked(fixtureId, "simulate");
   if (blocked) return blocked;
   const opened = await openMatch(fixtureId);
@@ -239,7 +244,7 @@ export async function setHeatAction(
   positions: number[],
   lineup?: LineupDraft,
 ): Promise<ActionResult> {
-  guard();
+  await guard();
   const blocked = locked(fixtureId, "simulate");
   if (blocked) return blocked;
   const opened = await openMatch(fixtureId);
@@ -256,7 +261,7 @@ export async function setHeatAction(
 
 /** Takes back the last heat (test tool). */
 export async function undoHeatAction(fixtureId: string): Promise<ActionResult> {
-  guard();
+  await guard();
   const blocked = locked(fixtureId, "simulate");
   if (blocked) return blocked;
   const rewind = await canRewind(fixtureId);
@@ -275,7 +280,7 @@ export async function simulateMatchAction(
   fixtureId: string,
   lineup?: LineupDraft,
 ): Promise<ActionResult> {
-  guard();
+  await guard();
   const blocked = locked(fixtureId, "simulate");
   if (blocked) return blocked;
   const opened = await openMatch(fixtureId);
@@ -291,7 +296,7 @@ export async function simulateMatchAction(
 
 /** Throws the match away; the next run of it is a different match. */
 export async function resetMatchAction(fixtureId: string): Promise<ActionResult> {
-  guard();
+  await guard();
   const blocked = locked(fixtureId, "simulate");
   if (blocked) return blocked;
   const rewind = await canRewind(fixtureId);
@@ -303,7 +308,7 @@ export async function resetMatchAction(fixtureId: string): Promise<ActionResult>
 
 /** Simulate round: every unfinished match of this matchday in the leagues of the group ("" = all). */
 export async function simulateRoundAction(group: string, matchday: number) {
-  guard();
+  await guard();
   const leagues = resolveLeagueIds(group || undefined);
   const fixtures = [...SEASON_FIXTURES, ...LEAGUE_FINAL_FIXTURES].filter(
     (f) => f.matchday === matchday && leagues.includes(f.competitionId),
@@ -335,7 +340,7 @@ export async function simulateNationRoundAction(
   competitionId: "nation-league" | "nation-junior" | "nation-games",
   matchday: number,
 ): Promise<ActionResult> {
-  guard();
+  await guard();
   const isGames = competitionId === NATION_GAMES_TAG;
   const fixtures = (isGames ? NATION_GAMES_FIXTURES : SEASON_FIXTURES).filter(
     (f) => f.competitionId === competitionId && f.matchday === matchday,
@@ -359,8 +364,7 @@ export async function simulateNationRoundAction(
   const changed: StoredMatch[] = [];
   for (const fixture of playable) {
     const row = rows.get(fixture.id);
-    const match =
-      row?.data ?? newStoredMatch(fixture.id, row?.attempt ?? 0, fixture, nationSquads);
+    const match = row?.data ?? newStoredMatch(fixture.id, row?.attempt ?? 0, fixture, nationSquads);
     if (match.heats.length >= MATCH_HEATS) continue;
     match.heats = finishMatch(setupOf(match), match.heats);
     changed.push(match);
@@ -372,14 +376,14 @@ export async function simulateNationRoundAction(
 
 /** Removes every result of the season. */
 export async function resetSeasonAction() {
-  guard();
+  await guard();
   await clearMatches();
   refresh();
 }
 
 /** Simulate cup round: every match of the round whose pair is already drawn (both legs). */
 export async function simulateCupRoundAction(roundId: string): Promise<ActionResult> {
-  guard();
+  await guard();
   const { participants } = await getCupRuntime();
   const fixtures = CUP_FIXTURES.filter((f) => f.stage === roundId && participants.has(f.id));
   if (fixtures.length === 0)
@@ -402,12 +406,13 @@ export async function simulateCupRoundAction(roundId: string): Promise<ActionRes
 
 /** Simulate SuperCup round: every match of the round whose pair is known (both legs). */
 export async function simulateSuperCupRoundAction(roundId: string): Promise<ActionResult> {
-  guard();
+  await guard();
   const { bracket } = await getSuperCupRuntime();
   const fixtures = SUPERCUP_FIXTURES.filter(
     (f) => f.stage === roundId && bracket.participants.has(f.id),
   );
-  if (fixtures.length === 0) return { ok: false, error: "Nothing to simulate: pairs are not known" };
+  if (fixtures.length === 0)
+    return { ok: false, error: "Nothing to simulate: pairs are not known" };
 
   const rows = await getRows(fixtures.map((f) => f.id));
   const changed: StoredMatch[] = [];

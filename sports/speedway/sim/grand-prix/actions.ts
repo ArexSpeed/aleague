@@ -14,6 +14,7 @@ import {
 import { getRow, removeMatch, saveRecord } from "../results-store";
 import { RIDER_BY_ID, toEngineRider } from "../match-setup";
 import { isSimEnabled, simLuck } from "../sim-config";
+import { ownerOff } from "../sim-access";
 import { gpFieldId, gpRoundId, parseGrandPrixId, roundsOf } from "./ids";
 import { withGrandPrixResult } from "./result";
 import { newStoredGrandPrix } from "./start";
@@ -27,9 +28,9 @@ const failure = (error: unknown): ActionResult => ({
   error: error instanceof Error ? error.message : "Something went wrong",
 });
 
-const simOff = (): ActionResult | null =>
+const simOff = async (): Promise<ActionResult | null> =>
   isSimEnabled()
-    ? null
+    ? ownerOff()
     : { ok: false, error: "Simulation tools are off. Set SIM_TOOLS=true to use them." };
 
 /** The tournament an id names; throws when it is not a GP round or the GPE of this season. */
@@ -74,7 +75,7 @@ async function mutate(
   id: string,
   change: (stored: StoredTournament) => void,
 ): Promise<ActionResult> {
-  const off = simOff();
+  const off = await simOff();
   if (off) return off;
   try {
     const { stage, division, round } = parseTournament(id);
@@ -149,7 +150,7 @@ export async function simulateGrandPrixTournamentAction(id: string): Promise<Act
 
 /** Takes back the last heat; the first heat taken back empties the row. */
 export async function undoGrandPrixHeatAction(id: string): Promise<ActionResult> {
-  const off = simOff();
+  const off = await simOff();
   if (off) return off;
   try {
     const { stage, division } = parseTournament(id);
@@ -170,7 +171,7 @@ export async function undoGrandPrixHeatAction(id: string): Promise<ActionResult>
 
 /** Throws the tournament away; the next run of it is a different tournament (new start numbers). */
 export async function resetGrandPrixTournamentAction(id: string): Promise<ActionResult> {
-  const off = simOff();
+  const off = await simOff();
   if (off) return off;
   try {
     const { stage, division } = parseTournament(id);
@@ -189,7 +190,7 @@ export async function resetGrandPrixTournamentAction(id: string): Promise<Action
  * (for example a junior who is too old no longer keeps a place from last season's table).
  */
 export async function resetGrandPrixSeasonAction(division: string): Promise<ActionResult> {
-  const off = simOff();
+  const off = await simOff();
   if (off) return off;
   try {
     const parsed = DEF.divisions.find((item) => item === division);

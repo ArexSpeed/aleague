@@ -8,6 +8,7 @@ import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import { squadKindSchema } from "@/sports/speedway/types/national-squad";
 import { validateNationalSquad } from "./national-squad";
 import { saveNationalSquad } from "./national-squad-store";
+import { ownerOff } from "./sim-access";
 
 /**
  * Server action behind Select squad > Save. Picking a squad is a game function, not a simulation tool,
@@ -28,6 +29,8 @@ export async function saveNationalSquadAction(
   kind: string,
   riderIds: string[],
 ): Promise<ActionResult> {
+  const denied = await ownerOff();
+  if (denied) return denied;
   const input = inputSchema.safeParse({ nationCode, kind, riderIds });
   if (!input.success) return { ok: false, error: "Invalid squad data" };
   if (!NATIONS.some((nation) => nation.code === input.data.nationCode)) {
@@ -38,9 +41,17 @@ export async function saveNationalSquadAction(
   if (!result.ok) return result;
 
   try {
-    await saveNationalSquad(CURRENT_SEASON_ID, input.data.nationCode, input.data.kind, input.data.riderIds);
+    await saveNationalSquad(
+      CURRENT_SEASON_ID,
+      input.data.nationCode,
+      input.data.kind,
+      input.data.riderIds,
+    );
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Could not save the squad" };
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "Could not save the squad",
+    };
   }
   revalidatePath("/", "layout");
   return { ok: true };
