@@ -6,6 +6,7 @@ import type { Helmet, Match, MatchRider, Side } from "@/sports/speedway/types/ma
 import { squadKey, useLineupStore } from "@/sports/speedway/stores/match-lineup";
 import { ChangeRiderSheet } from "./change-rider-sheet";
 import { matchCapabilities } from "@/sports/speedway/sim/match-capabilities";
+import { useIsOwner } from "@/components/auth/owner-context";
 
 /** The slot the player is changing: a squad number, or one start in one heat. */
 export type Slot =
@@ -20,7 +21,7 @@ export type Slot =
       currentId: string;
     };
 
-type LineupContext = { matchId: string; openSlot: (slot: Slot) => void };
+type LineupContext = { matchId: string; openSlot: (slot: Slot) => void; canEdit: boolean };
 
 const Context = createContext<LineupContext | null>(null);
 
@@ -51,10 +52,11 @@ export function LineupProvider({
   children: ReactNode;
 }) {
   const [slot, setSlot] = useState<Slot | null>(null);
-  const { editLineup } = matchCapabilities(matchId);
+  const isOwner = useIsOwner();
+  const canEdit = matchCapabilities(matchId).editLineup && isOwner;
   const value = useMemo(
-    () => ({ matchId, openSlot: editLineup ? setSlot : () => {} }),
-    [matchId, editLineup],
+    () => ({ matchId, openSlot: canEdit ? setSlot : () => {}, canEdit }),
+    [matchId, canEdit],
   );
 
   return (
@@ -65,7 +67,7 @@ export function LineupProvider({
         teams={teams}
         roster={roster}
         rules={rules}
-        canEditRatings={canEditRatings && editLineup}
+        canEditRatings={canEditRatings && canEdit}
         slot={slot}
         onClose={() => setSlot(null)}
       />

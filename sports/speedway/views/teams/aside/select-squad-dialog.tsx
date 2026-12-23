@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { useIsOwner } from "@/components/auth/owner-context";
 import {
   Dialog,
   DialogClose,
@@ -40,6 +41,7 @@ export function SelectSquadDialog({
   currentIds,
   autoIds,
 }: Props) {
+  const isOwner = useIsOwner();
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<string[]>(currentIds);
   const [query, setQuery] = useState("");
@@ -52,7 +54,9 @@ export function SelectSquadDialog({
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     if (!needle) return candidates;
-    return candidates.filter((rider) => `${rider.name} ${rider.club}`.toLowerCase().includes(needle));
+    return candidates.filter((rider) =>
+      `${rider.name} ${rider.club}`.toLowerCase().includes(needle),
+    );
   }, [candidates, query]);
 
   function handleOpenChange(next: boolean) {
@@ -93,14 +97,18 @@ export function SelectSquadDialog({
     });
   }
 
+  if (!isOwner) return null;
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger render={<Button size="sm" className="bg-brand text-brand-foreground hover:bg-brand/90" />}>
+      <DialogTrigger
+        render={<Button size="sm" className="bg-brand text-brand-foreground hover:bg-brand/90" />}
+      >
         Select squad
       </DialogTrigger>
 
       <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
-        <div className="space-y-3 border-b border-line p-4 pr-12">
+        <div className="border-line space-y-3 border-b p-4 pr-12">
           <div className="flex items-center gap-2">
             <DialogTitle className="min-w-0 truncate text-base font-black">
               Select squad: {nationName} ({kindLabel})
@@ -108,7 +116,9 @@ export function SelectSquadDialog({
             <span
               className={cn(
                 "shrink-0 rounded-md px-2 py-0.5 text-xs font-black",
-                selected.length === squadSize ? "bg-brand text-brand-foreground" : "bg-fg/5 text-fg-muted",
+                selected.length === squadSize
+                  ? "bg-brand text-brand-foreground"
+                  : "bg-fg/5 text-fg-muted",
               )}
               aria-live="polite"
             >
@@ -129,7 +139,9 @@ export function SelectSquadDialog({
 
         <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3">
           {visible.length === 0 ? (
-            <li className="py-4 text-center text-sm font-semibold text-fg-faint">No riders found</li>
+            <li className="text-fg-faint py-4 text-center text-sm font-semibold">
+              No riders found
+            </li>
           ) : null}
           {visible.map((rider) => {
             const isSelected = selected.includes(rider.id);
@@ -142,7 +154,9 @@ export function SelectSquadDialog({
                   disabled={!isSelected && full}
                   className={cn(
                     "flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors disabled:opacity-40",
-                    isSelected ? "border-brand bg-brand/10" : "border-line bg-surface hover:bg-surface-hover",
+                    isSelected
+                      ? "border-brand bg-brand/10"
+                      : "border-line bg-surface hover:bg-surface-hover",
                   )}
                 >
                   <span
@@ -155,12 +169,14 @@ export function SelectSquadDialog({
                     {isSelected ? <Check className="size-3.5" /> : null}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                    <span className="truncate text-sm font-black text-fg uppercase">{rider.name}</span>
-                    <span className="truncate text-[11px] font-semibold text-fg-faint">
+                    <span className="text-fg truncate text-sm font-black uppercase">
+                      {rider.name}
+                    </span>
+                    <span className="text-fg-faint truncate text-[11px] font-semibold">
                       {rider.age} · {rider.role} · {rider.club}
                     </span>
                   </span>
-                  <span className="rounded-md bg-fg/5 px-2 py-1 text-[11px] font-black text-fg-muted">
+                  <span className="bg-fg/5 text-fg-muted rounded-md px-2 py-1 text-[11px] font-black">
                     OVR {rider.overall.toFixed(1)}
                   </span>
                 </button>
@@ -169,21 +185,33 @@ export function SelectSquadDialog({
           })}
         </ul>
 
-        <div className="space-y-2 border-t border-line bg-surface p-3">
+        <div className="border-line bg-surface space-y-2 border-t p-3">
           {error ? (
-            <p role="alert" className="text-xs font-semibold text-loss">
+            <p role="alert" className="text-loss text-xs font-semibold">
               {error}
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" disabled={pending} onClick={() => setSelected(autoIds)}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pending}
+              onClick={() => setSelected(autoIds)}
+            >
               Auto-pick
             </Button>
-            <Button variant="outline" size="sm" disabled={pending} onClick={() => setSelected(currentIds)}>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={pending}
+              onClick={() => setSelected(currentIds)}
+            >
               Reset
             </Button>
             <div className="ml-auto flex items-center gap-2">
-              <DialogClose render={<Button variant="ghost" size="sm" disabled={pending} />}>Cancel</DialogClose>
+              <DialogClose render={<Button variant="ghost" size="sm" disabled={pending} />}>
+                Cancel
+              </DialogClose>
               <Button
                 size="sm"
                 className="bg-brand text-brand-foreground hover:bg-brand/90"

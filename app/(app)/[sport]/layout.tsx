@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 
 import { AppShell } from "@/components/layout/app-shell";
 import { requireSport, SPORT_IDS } from "@/sports/registry";
+import { OwnerScope } from "@/components/auth/owner-scope";
 
 type SportLayoutProps = {
   children: ReactNode;
@@ -30,8 +31,10 @@ async function SportShell({ children, params }: SportLayoutProps) {
   const { config } = requireSport(sport);
 
   return (
-    <AppShell sport={config.id} sportName={config.name}>
-      {children}
-    </AppShell>
+    <OwnerScope>
+      <AppShell sport={config.id} sportName={config.name}>
+        {children}
+      </AppShell>
+    </OwnerScope>
   );
 }
