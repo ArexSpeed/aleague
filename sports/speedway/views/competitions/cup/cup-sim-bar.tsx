@@ -1,9 +1,9 @@
 import { simulateCupRoundAction, simulateSuperCupRoundAction } from "@/sports/speedway/sim/actions";
-import { isSimEnabled } from "@/sports/speedway/sim/sim-config";
+import { canSimulate } from "@/sports/speedway/sim/sim-access";
 import { SimButton } from "@/sports/speedway/views/sim/sim-button";
 
 /** Test tool above the Cup and SuperCup fixtures: simulate every known match of the next round. */
-export function CupSimBar({
+export async function CupSimBar({
   roundId,
   label,
   competition = "cup",
@@ -12,7 +12,7 @@ export function CupSimBar({
   label: string;
   competition?: "cup" | "supercup";
 }) {
-  if (!isSimEnabled()) return null;
+  if (!(await canSimulate())) return null;
   const action = competition === "supercup" ? simulateSuperCupRoundAction : simulateCupRoundAction;
   return (
     <div className="flex flex-wrap items-center gap-2 py-1.5">

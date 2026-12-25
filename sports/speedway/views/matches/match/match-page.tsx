@@ -11,8 +11,9 @@ import { parseGrandPrixId } from "@/sports/speedway/sim/grand-prix/ids";
 import { parseRegioFixtureId } from "@/sports/speedway/sim/regio/fixtures";
 import { parseTournamentFixtureId } from "@/sports/speedway/sim/tournament/ids";
 import { matchCapabilities } from "@/sports/speedway/sim/match-capabilities";
-import { isSimEnabled } from "@/sports/speedway/sim/sim-config";
+import { canSimulate } from "@/sports/speedway/sim/sim-access";
 import type { MatchViewProps } from "@/sports/types";
+import { SimAccessProvider } from "@/sports/speedway/views/sim/sim-access";
 import { IndividualTournamentPage } from "../individual-tournament/tournament-page";
 import { MatchAside } from "./aside/match-aside";
 import { LineupProvider } from "./lineup/lineup-provider";
@@ -54,26 +55,33 @@ async function MatchContent({ sport, matchId: pageId, basePath, searchParams }: 
   if (!match) notFound();
 
   const params = parseMatchParams(await searchParams, basePath, sport, matchId);
+  const simAllowed = await canSimulate();
 
   return (
-    <LineupProvider
-      matchId={match.id}
-      teams={{
-        home: { name: match.home.name, subName: match.home.subName },
-        away: { name: match.away.name, subName: match.away.subName },
-      }}
-      roster={match.roster}
-      rules={match.rules}
-      canEditRatings={isSimEnabled() && matchCapabilities(match.id).editLineup}
-    >
-      <MasterDetail
-        scrollMaster={false}
-        detailOpen={isAsideOpen(params)}
-        closeHref={buildMatchHref(params, { panel: undefined, rider: undefined, heat: undefined })}
-        master={<MatchView match={match} params={params} sport={sport} />}
-        detail={<MatchAside match={match} params={params} />}
-      />
-    </LineupProvider>
+    <SimAccessProvider canSimulate={simAllowed}>
+      <LineupProvider
+        matchId={match.id}
+        teams={{
+          home: { name: match.home.name, subName: match.home.subName },
+          away: { name: match.away.name, subName: match.away.subName },
+        }}
+        roster={match.roster}
+        rules={match.rules}
+        canEditRatings={simAllowed && matchCapabilities(match.id).editLineup}
+      >
+        <MasterDetail
+          scrollMaster={false}
+          detailOpen={isAsideOpen(params)}
+          closeHref={buildMatchHref(params, {
+            panel: undefined,
+            rider: undefined,
+            heat: undefined,
+          })}
+          master={<MatchView match={match} params={params} sport={sport} />}
+          detail={<MatchAside match={match} params={params} />}
+        />
+      </LineupProvider>
+    </SimAccessProvider>
   );
 }
 

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { REGIO_DEFINITION, REGIO_FIXTURES } from "@/sports/speedway/data/season";
 import { finishEvent, getEventFormat } from "@/sports/speedway/engine/v1/event";
 import { isSimEnabled, simLuck } from "../sim-config";
+import { ownerOff } from "../sim-access";
 import { eventSetupOf } from "../team-event/setup";
 import { getStoredTeamEvent, saveStoredTeamEvent } from "../team-event/store";
 import { loadRegioResults } from "./load";
@@ -21,6 +22,8 @@ export async function simulateRegioRoundAction(
   if (!isSimEnabled()) {
     return { ok: false, error: "Simulation tools are off. Set SIM_TOOLS=true to use them." };
   }
+  const denied = await ownerOff();
+  if (denied) return denied;
   try {
     const fixtures = REGIO_FIXTURES.filter(
       (f) => f.round === round && (group === "all" || String(f.group) === group),

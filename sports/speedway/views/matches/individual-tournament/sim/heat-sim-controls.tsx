@@ -17,7 +17,7 @@ import {
   startGrandPrixHeatAction,
   undoGrandPrixHeatAction,
 } from "@/sports/speedway/sim/grand-prix/actions";
-import { isSimEnabled } from "@/sports/speedway/sim/sim-config";
+import { canSimulate } from "@/sports/speedway/sim/sim-access";
 import { SimButton } from "@/sports/speedway/views/sim/sim-button";
 import { gateLabel } from "../format";
 import { SetIndividualHeatForm } from "./set-heat-form";
@@ -27,36 +27,37 @@ import { SetIndividualHeatForm } from "./set-heat-form";
  * Simulate tournament, Undo and Reset. Heats are ridden in order (21 after 20, 22 after 21), so
  * Start and Set only exist on the next heat.
  */
-export function HeatSimControls({
+export async function HeatSimControls({
   tournament,
   heat,
 }: {
   tournament: IndividualTournamentData;
   heat: TournamentHeatView;
 }) {
-  if (!isSimEnabled() || tournament.readOnly) return null;
-  const actions = tournament.competition === "country"
-    ? {
-        start: startIndividualHeatAction,
-        set: setIndividualHeatAction,
-        simulate: simulateIndividualTournamentAction,
-        undo: undoIndividualHeatAction,
-        reset: resetIndividualTournamentAction,
-      }
-    : {
-        start: startGrandPrixHeatAction,
-        set: setGrandPrixHeatAction,
-        simulate: simulateGrandPrixTournamentAction,
-        undo: undoGrandPrixHeatAction,
-        reset: resetGrandPrixTournamentAction,
-      };
+  if (!(await canSimulate()) || tournament.readOnly) return null;
+  const actions =
+    tournament.competition === "country"
+      ? {
+          start: startIndividualHeatAction,
+          set: setIndividualHeatAction,
+          simulate: simulateIndividualTournamentAction,
+          undo: undoIndividualHeatAction,
+          reset: resetIndividualTournamentAction,
+        }
+      : {
+          start: startGrandPrixHeatAction,
+          set: setGrandPrixHeatAction,
+          simulate: simulateGrandPrixTournamentAction,
+          undo: undoGrandPrixHeatAction,
+          reset: resetGrandPrixTournamentAction,
+        };
 
   const isNext = heat.number === tournament.nextHeat;
   const finished = tournament.nextHeat === null;
 
   return (
-    <section className="rounded-2xl border border-dashed border-line p-3">
-      <h3 className="text-[11px] font-black tracking-wider text-fg-faint uppercase">Test tools</h3>
+    <section className="border-line rounded-2xl border border-dashed p-3">
+      <h3 className="text-fg-faint text-[11px] font-black tracking-wider uppercase">Test tools</h3>
 
       {isNext ? (
         <div className="mt-2 flex flex-wrap items-start gap-2">
@@ -76,7 +77,7 @@ export function HeatSimControls({
           />
         </div>
       ) : (
-        <p className="mt-2 text-xs font-semibold text-fg-faint">
+        <p className="text-fg-faint mt-2 text-xs font-semibold">
           {heat.played
             ? "This heat has been run."
             : finished
@@ -93,9 +94,7 @@ export function HeatSimControls({
         )}
         {tournament.heatsPlayed > 0 ? (
           <>
-            <SimButton action={actions.undo.bind(null, tournament.id)}>
-              Undo last heat
-            </SimButton>
+            <SimButton action={actions.undo.bind(null, tournament.id)}>Undo last heat</SimButton>
             <SimButton tone="danger" action={actions.reset.bind(null, tournament.id)}>
               Reset tournament
             </SimButton>

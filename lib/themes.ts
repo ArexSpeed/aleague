@@ -4,8 +4,8 @@
  * Adding a theme = new CSS file + one line here.
  */
 export const THEMES = [
-  { id: "light", label: "Jasny" },
-  { id: "dark", label: "Ciemny" },
+  { id: "light", label: "Light" },
+  { id: "dark", label: "Dark" },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];

@@ -5,7 +5,11 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { saveLineupAction } from "@/sports/speedway/sim/actions";
-import { draftSquadsForMatch, isDraftDirty, useLineupStore } from "@/sports/speedway/stores/match-lineup";
+import {
+  draftSquadsForMatch,
+  isDraftDirty,
+  useLineupStore,
+} from "@/sports/speedway/stores/match-lineup";
 import type { Match } from "@/sports/speedway/types/match";
 import type { SportId } from "@/sports/types";
 import { MatchHero } from "../../header/match-hero";
@@ -14,16 +18,29 @@ import type { MatchParams } from "../../match-params";
 import { isFinished, SIDES } from "../../match-stats";
 import { SquadTable } from "./squad-table";
 import { matchCapabilities, SIM_UNAVAILABLE_HINT } from "@/sports/speedway/sim/match-capabilities";
+import { useIsOwner } from "@/components/auth/owner-context";
+import { useLineup } from "../../lineup/lineup-provider";
 
-const SKILLS_LEGEND = "S Strength · T Technique · F Fighting · R Reflex · C Condition · FRM Form · AVG Heat average";
+const SKILLS_LEGEND =
+  "S Strength · T Technique · F Fighting · R Reflex · C Condition · FRM Form · AVG Heat average";
 
 /**
  * Squads tab. Played: points table per team. Not played: skills table where the player
  * sets the squad (tap a rider -> bottom sheet).
  */
-export function SquadsTab({ match, params, sport }: { match: Match; params: MatchParams; sport: SportId }) {
+export function SquadsTab({
+  match,
+  params,
+  sport,
+}: {
+  match: Match;
+  params: MatchParams;
+  sport: SportId;
+}) {
   const finished = isFinished(match);
-  const { editLineup } = matchCapabilities(match.id);
+  const { editLineup: allowed } = matchCapabilities(match.id);
+  const { canEdit: editLineup } = useLineup();
+  const isOwner = useIsOwner();
   const [pending, startTransition] = useTransition();
   const dirty = useLineupStore((s) => isDraftDirty(s, match.id, match.squads));
 
@@ -63,15 +80,21 @@ export function SquadsTab({ match, params, sport }: { match: Match; params: Matc
         </div>
       ) : null}
 
-      {!finished && !editLineup ? (
-        <p className="rounded-2xl border border-line bg-surface px-3 py-2.5 text-[11px] font-semibold text-fg-muted">
+      {!finished && allowed && !isOwner ? (
+        <p className="border-line bg-surface text-fg-muted rounded-2xl border px-3 py-2.5 text-[11px] font-semibold">
+          Sign in to edit the lineup.
+        </p>
+      ) : null}
+
+      {!finished && !allowed ? (
+        <p className="border-line bg-surface text-fg-muted rounded-2xl border px-3 py-2.5 text-[11px] font-semibold">
           Lineup editing: {SIM_UNAVAILABLE_HINT.toLowerCase()}
         </p>
       ) : null}
 
       {!finished ? (
-        <p className="rounded-2xl border border-line bg-surface px-3 py-2.5 text-[11px] font-semibold text-fg-muted">
-          <span className="font-black text-fg uppercase">Skills legend: </span>
+        <p className="border-line bg-surface text-fg-muted rounded-2xl border px-3 py-2.5 text-[11px] font-semibold">
+          <span className="text-fg font-black uppercase">Skills legend: </span>
           {SKILLS_LEGEND}
         </p>
       ) : null}

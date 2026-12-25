@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { cn } from "@/lib/utils";
+import { useIsOwner } from "@/components/auth/owner-context";
 import type { IndividualPoolRider } from "@/sports/speedway/api/individual";
 import {
   resetIndividualSquadAction,
@@ -27,6 +28,7 @@ const BUTTON =
 
 /** Edit the cycle's riders before the first heat. The server rejects the change once the cycle has started. */
 export function IndividualSquadEditor({ country, division, pool, selected, count, manual }: Props) {
+  const isOwner = useIsOwner();
   const [chosen, setChosen] = useState(() => new Set(selected));
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -49,9 +51,11 @@ export function IndividualSquadEditor({ country, division, pool, selected, count
 
   const ready = chosen.size === count;
 
+  if (!isOwner) return null;
+
   return (
-    <details className="mb-1 rounded-xl border border-line bg-surface px-3 py-2">
-      <summary className="cursor-pointer text-xs font-bold text-fg-muted">
+    <details className="border-line bg-surface mb-1 rounded-xl border px-3 py-2">
+      <summary className="text-fg-muted cursor-pointer text-xs font-bold">
         Edit riders ({chosen.size} / {count})
       </summary>
 
@@ -65,10 +69,14 @@ export function IndividualSquadEditor({ country, division, pool, selected, count
               )}
             >
               <span className="flex min-w-0 items-center gap-2">
-                <input type="checkbox" checked={chosen.has(rider.id)} onChange={() => toggle(rider.id)} />
+                <input
+                  type="checkbox"
+                  checked={chosen.has(rider.id)}
+                  onChange={() => toggle(rider.id)}
+                />
                 <span className="truncate">{rider.name}</span>
               </span>
-              <span className="shrink-0 text-fg-faint">
+              <span className="text-fg-faint shrink-0">
                 {rider.age} y/o · {rider.heats > 0 ? rider.avgHeat.toFixed(2) : "–"}
               </span>
             </label>
@@ -96,7 +104,7 @@ export function IndividualSquadEditor({ country, division, pool, selected, count
           </button>
         ) : null}
         {error ? (
-          <span role="alert" className="text-[11px] font-semibold text-loss">
+          <span role="alert" className="text-loss text-[11px] font-semibold">
             {error}
           </span>
         ) : null}

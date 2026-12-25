@@ -1,4 +1,5 @@
 import { TeamLogo } from "@/components/data/team-logo";
+import { isOwner } from "@/lib/auth/owner";
 import type { EventMatchView } from "@/sports/speedway/api/team-event-match";
 import { changeTeamEventRiderAction } from "@/sports/speedway/sim/team-event/actions";
 import type { EventParams } from "../event-params";
@@ -9,7 +10,7 @@ import { SquadTable } from "./squad-table";
  * Squads tab: before heat 1, the lineup can be changed. Once heat 1 is ridden,
  * each team/pair shows its run-by-run scoring table.
  */
-export function SquadsTab({ match, params }: { match: EventMatchView; params: EventParams }) {
+export async function SquadsTab({ match, params }: { match: EventMatchView; params: EventParams }) {
   if (!match.squads || !match.teams) {
     return (
       <p className="text-fg-faint p-4 text-center text-sm font-semibold">
@@ -18,7 +19,8 @@ export function SquadsTab({ match, params }: { match: EventMatchView; params: Ev
     );
   }
 
-  const editable = match.heatsPlayed === 0;
+  const open = match.heatsPlayed === 0;
+  const editable = open && (await isOwner());
   const unit = match.matchFormat.startsWith("pairs") ? "Pair" : "Team";
 
   if (!editable) {
@@ -26,7 +28,9 @@ export function SquadsTab({ match, params }: { match: EventMatchView; params: Ev
     return (
       <div className="space-y-3 pt-3 pb-3">
         <p className="text-fg-faint text-xs font-semibold">
-          The squads are locked: heat 1 has been ridden.
+          {open
+            ? "Sign in to change the lineup."
+            : "The squads are locked: heat 1 has been ridden."}
         </p>
         <div className="grid gap-3 xl:grid-cols-2">
           {match.teams.map((team) => {

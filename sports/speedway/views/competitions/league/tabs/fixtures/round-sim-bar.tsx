@@ -4,10 +4,10 @@ import {
   simulateNationRoundAction,
   simulateRoundAction,
 } from "@/sports/speedway/sim/actions";
-import { isSimEnabled } from "@/sports/speedway/sim/sim-config";
+import { canSimulate } from "@/sports/speedway/sim/sim-access";
 
 /** Test tools above the fixtures: simulate the next round of the selected leagues/nations, or wipe all results. */
-export function RoundSimBar({
+export async function RoundSimBar({
   group,
   matchday,
   nationCompetition,
@@ -19,7 +19,7 @@ export function RoundSimBar({
   /** Replaces "round N" on the button, e.g. "semi-finals". */
   label?: string;
 }) {
-  if (!isSimEnabled()) return null;
+  if (!(await canSimulate())) return null;
 
   const simAction =
     matchday !== null
@@ -30,7 +30,7 @@ export function RoundSimBar({
 
   return (
     <div className="flex flex-wrap items-center gap-2 py-1.5">
-      <span className="text-[10px] font-black tracking-wider text-fg-faint uppercase">
+      <span className="text-fg-faint text-[10px] font-black tracking-wider uppercase">
         Test tools
       </span>
       {simAction && matchday !== null ? (

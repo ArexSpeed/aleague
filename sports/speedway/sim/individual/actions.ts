@@ -17,6 +17,7 @@ import {
 import { RIDER_BY_ID, toEngineRider } from "../match-setup";
 import { getRow, getRows, removeMatch, saveRecord, saveRecords } from "../results-store";
 import { isSimEnabled, simLuck } from "../sim-config";
+import { ownerOff } from "../sim-access";
 import { tournamentsOf } from "./definition";
 import { individualFixtureId, parseIndividualFixtureId } from "./fixtures";
 import {
@@ -38,6 +39,8 @@ export async function saveIndividualSquadAction(
   division: string,
   riderIds: string[],
 ): Promise<ActionResult> {
+  const denied = await ownerOff();
+  if (denied) return denied;
   const parsed = individualDivisionSchema.safeParse(division);
   if (!parsed.success) return { ok: false, error: `Unknown division ${division}` };
   const problems = await saveCycleRiders(country, parsed.data, riderIds);
@@ -51,6 +54,8 @@ export async function resetIndividualSquadAction(
   country: string,
   division: string,
 ): Promise<ActionResult> {
+  const denied = await ownerOff();
+  if (denied) return denied;
   const parsed = individualDivisionSchema.safeParse(division);
   if (!parsed.success) return { ok: false, error: `Unknown division ${division}` };
   const problems = await resetCycleRiders(country, parsed.data);
@@ -66,9 +71,9 @@ const failure = (error: unknown): ActionResult => ({
   error: error instanceof Error ? error.message : "Something went wrong",
 });
 
-const simOff = (): ActionResult | null =>
+const simOff = async (): Promise<ActionResult | null> =>
   isSimEnabled()
-    ? null
+    ? ownerOff()
     : { ok: false, error: "Simulation tools are off. Set SIM_TOOLS=true to use them." };
 
 /** The tournament a fixture id names; throws when it is not one of this competition's tournaments. */
@@ -113,7 +118,7 @@ async function mutate(
   fixtureId: string,
   change: (stored: StoredTournament) => void,
 ): Promise<ActionResult> {
-  const off = simOff();
+  const off = await simOff();
   if (off) return off;
   try {
     const { country, division, tournament } = parseTournament(fixtureId);
@@ -175,7 +180,7 @@ export async function simulateIndividualRoundAction(
   division: string,
   round: number,
 ): Promise<ActionResult> {
-  const off = simOff();
+  const off = await simOff();
   if (off) return off;
   try {
     const parsed = individualDivisionSchema.safeParse(division);
@@ -225,7 +230,7 @@ export async function simulateIndividualRoundAction(
 
 /** Takes back the last heat. The first heat taken back empties the row, so the riders can be edited again. */
 export async function undoIndividualHeatAction(fixtureId: string): Promise<ActionResult> {
-  const off = simOff();
+  const off = await simOff();
   if (off) return off;
   try {
     parseTournament(fixtureId);
@@ -245,7 +250,7 @@ export async function undoIndividualHeatAction(fixtureId: string): Promise<Actio
 
 /** Throws the tournament away; the next run of it is a different tournament (new start numbers). */
 export async function resetIndividualTournamentAction(fixtureId: string): Promise<ActionResult> {
-  const off = simOff();
+  const off = await simOff();
   if (off) return off;
   try {
     parseTournament(fixtureId);

@@ -9,10 +9,16 @@ import type { MatchRider, MatchTeam, Side } from "@/sports/speedway/types/match"
 import { SideHeader } from "../tabs/squads/side-header";
 import { useLineup, useResolvedSquad } from "./lineup-provider";
 import { matchCapabilities, SIM_UNAVAILABLE_HINT } from "@/sports/speedway/sim/match-capabilities";
+import { useIsOwner } from "@/components/auth/owner-context";
 
 const HIGH_SKILL = 92;
 
-const skill = (id: string, header: string, title: string, get: (r: MatchRider) => number): Column<MatchRider> => ({
+const skill = (
+  id: string,
+  header: string,
+  title: string,
+  get: (r: MatchRider) => number,
+): Column<MatchRider> => ({
   id,
   header,
   title,
@@ -46,20 +52,23 @@ export function LineupEditor({
   team: MatchTeam;
   squad: MatchRider[];
 }) {
-  const { matchId, openSlot } = useLineup();
+  const { matchId, openSlot, canEdit } = useLineup();
+  const isOwner = useIsOwner();
   const riders = useResolvedSquad(matchId, side, squad);
-  const { editLineup } = matchCapabilities(matchId);
+  const { editLineup: allowed } = matchCapabilities(matchId);
 
   return (
-    <section className="rounded-2xl border border-line p-2">
+    <section className="border-line rounded-2xl border p-2">
       <SideHeader
         team={team}
         side={side}
         badge={
-          editLineup ? (
-            <span className="text-[11px] font-bold text-brand">Tap to change</span>
+          canEdit ? (
+            <span className="text-brand text-[11px] font-bold">Tap to change</span>
+          ) : allowed && !isOwner ? (
+            <span className="text-fg-faint text-[11px] font-bold">Sign in to edit</span>
           ) : (
-            <span className="text-[11px] font-bold text-fg-faint" title={SIM_UNAVAILABLE_HINT}>
+            <span className="text-fg-faint text-[11px] font-bold" title={SIM_UNAVAILABLE_HINT}>
               Locked
             </span>
           )
@@ -82,12 +91,12 @@ export function LineupEditor({
             columns={COLUMNS}
             lead={
               <>
-                <PositionBadge value={rider.number} className="bg-fg/5 font-black text-fg-muted" />
+                <PositionBadge value={rider.number} className="bg-fg/5 text-fg-muted font-black" />
                 <PersonName first={rider.firstName} last={rider.lastName} />
               </>
             }
             onClick={
-              editLineup
+              canEdit
                 ? () => openSlot({ type: "squad", side, number: index + 1, currentId: rider.id })
                 : undefined
             }
@@ -97,4 +106,3 @@ export function LineupEditor({
     </section>
   );
 }
-

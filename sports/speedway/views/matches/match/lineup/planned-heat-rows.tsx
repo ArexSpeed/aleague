@@ -9,7 +9,7 @@ import { HelmetBadge } from "../shared/helmet";
 import { useLineup } from "./lineup-provider";
 
 function PlannedRow({ heat, start }: { heat: number; start: HeatRider }) {
-  const { matchId, openSlot } = useLineup();
+  const { matchId, openSlot, canEdit } = useLineup();
   const heatOverride = useLineupStore((s) => s.heat[heatKey(matchId, heat, start.gate)]);
   const squadOverride = useLineupStore((s) => s.squad[squadKey(matchId, start.side, start.number)]);
 
@@ -19,7 +19,8 @@ function PlannedRow({ heat, start }: { heat: number; start: HeatRider }) {
   const last = rider?.lastName ?? start.lastName;
   const currentId = rider?.id ?? start.riderId;
   const displayNumber = rider?.number ?? start.number;
-  const replaced = heatOverride && rider?.id !== start.riderId ? `${start.firstName} ${start.lastName}` : null;
+  const replaced =
+    heatOverride && rider?.id !== start.riderId ? `${start.firstName} ${start.lastName}` : null;
 
   return (
     <li className="group flex items-center gap-2 rounded-lg px-1 py-1">
@@ -27,33 +28,35 @@ function PlannedRow({ heat, start }: { heat: number; start: HeatRider }) {
       <div className="min-w-0 flex-1">
         <PersonName first={first} last={last} />
         {replaced ? (
-          <div className="text-[10px] font-semibold text-fg-faint">Replaced: {replaced}</div>
+          <div className="text-fg-faint text-[10px] font-semibold">Replaced: {replaced}</div>
         ) : null}
       </div>
       {heatOverride?.kind === "tactic" ? (
-        <span className="rounded bg-fg/10 px-1.5 py-0.5 text-[10px] font-black text-fg-muted uppercase">
+        <span className="bg-fg/10 text-fg-muted rounded px-1.5 py-0.5 text-[10px] font-black uppercase">
           Tactic
         </span>
       ) : null}
-      <button
-        type="button"
-        aria-label={`Change rider, heat ${heat}, gate ${start.gate}`}
-        onClick={() =>
-          openSlot({
-            type: "heat",
-            side: start.side,
-            number: start.number,
-            heat,
-            gate: start.gate,
-            helmet: start.helmet,
-            currentId,
-          })
-        }
-        className="ml-auto inline-flex items-center gap-1 rounded-lg bg-brand/10 px-2 py-1 text-xs font-bold text-brand transition-colors hover:bg-brand/20"
-      >
-        <ArrowLeftRight className="size-3.5" aria-hidden />
-        <span className="hidden sm:inline">Change</span>
-      </button>
+      {canEdit ? (
+        <button
+          type="button"
+          aria-label={`Change rider, heat ${heat}, gate ${start.gate}`}
+          onClick={() =>
+            openSlot({
+              type: "heat",
+              side: start.side,
+              number: start.number,
+              heat,
+              gate: start.gate,
+              helmet: start.helmet,
+              currentId,
+            })
+          }
+          className="bg-brand/10 text-brand hover:bg-brand/20 ml-auto inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold transition-colors"
+        >
+          <ArrowLeftRight className="size-3.5" aria-hidden />
+          <span className="hidden sm:inline">Change</span>
+        </button>
+      ) : null}
     </li>
   );
 }
