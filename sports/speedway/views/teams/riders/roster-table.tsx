@@ -8,8 +8,8 @@ import { RiderMoreMenu } from "../rider-actions";
 import {
   getRiderStatsColumns,
   getRiderSkillsColumns,
-  getSkillAverage,
 } from "@/sports/speedway/views/competitions/shared/stats/riders-columns";
+import { sortByPoints, sortBySkills } from "./sort";
 
 const AGE_COLUMN: Column<RosterRider> = {
   id: "age",
@@ -20,12 +20,19 @@ const AGE_COLUMN: Column<RosterRider> = {
   cell: (rider) => rider.age,
 };
 
-/** Last column, only where riders can be edited (current season). */
+/** Empty place for the "more" menu, only where riders can be edited (current season). */
 const MORE_COLUMN: Column<RosterRider> = {
   id: "more",
   header: "",
-  width: "w-6 text-center sm:w-7",
-  cell: (rider) => <RiderMoreMenu rider={rider} />,
+  width: "w-6 sm:w-7",
+  cell: () => null,
+};
+
+type RowProps = {
+  editable: boolean;
+  /** Rider opened in the aside. */
+  selectedId: string | undefined;
+  hrefFor: (riderId: string) => string;
 };
 
 /** Shared by both tables: position, club badge and name. Riders arrive already sorted. */
@@ -33,16 +40,17 @@ function RosterRows<T extends RosterRider>({
   riders,
   columns,
   editable,
-}: {
-  riders: T[];
-  columns: Column<T>[];
-  editable: boolean;
-}) {
+  selectedId,
+  hrefFor,
+}: RowProps & { riders: T[]; columns: Column<T>[] }) {
   return (
     <DataTable
       items={riders}
       columns={[...columns, ...(editable ? [MORE_COLUMN] : [])]}
       getKey={(rider) => rider.id}
+      getHref={(rider) => hrefFor(rider.id)}
+      isSelected={(rider) => rider.id === selectedId}
+      renderAction={editable ? (rider) => <RiderMoreMenu rider={rider} /> : undefined}
       headerLead={
         <>
           <span className="w-6 text-center font-bold sm:w-7">#</span>
@@ -65,17 +73,12 @@ function RosterRows<T extends RosterRider>({
 }
 
 /** Skills: age, then the same S T F R C AVG columns as League > Stats > Skills. Best rider first. */
-export function RosterTable({ riders, editable }: { riders: RosterRider[]; editable: boolean }) {
-  const sorted = [...riders].sort(
-    (a, b) =>
-      getSkillAverage(b.skills) - getSkillAverage(a.skills) || a.lastName.localeCompare(b.lastName),
-  );
-
+export function RosterTable({ riders, ...rowProps }: RowProps & { riders: RosterRider[] }) {
   return (
     <RosterRows
-      riders={sorted}
+      riders={sortBySkills(riders)}
       columns={[AGE_COLUMN, ...getRiderSkillsColumns<RosterRider>()]}
-      editable={editable}
+      {...rowProps}
     />
   );
 }
@@ -83,20 +86,13 @@ export function RosterTable({ riders, editable }: { riders: RosterRider[]; edita
 /** Stats: age, then the same M H AM AH B PTS columns as League > Stats > Stats. Most points first. */
 export function RosterStatsTable({
   riders,
-  editable,
-}: {
-  riders: RosterRiderWithStats[];
-  editable: boolean;
-}) {
-  const sorted = [...riders].sort(
-    (a, b) => b.points - a.points || b.avgHeat - a.avgHeat || a.lastName.localeCompare(b.lastName),
-  );
-
+  ...rowProps
+}: RowProps & { riders: RosterRiderWithStats[] }) {
   return (
     <RosterRows
-      riders={sorted}
+      riders={sortByPoints(riders)}
       columns={[AGE_COLUMN, ...getRiderStatsColumns<RosterRiderWithStats>("all")]}
-      editable={editable}
+      {...rowProps}
     />
   );
 }

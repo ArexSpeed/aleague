@@ -141,6 +141,29 @@ export async function getRoster(season: SeasonId, teamId: string | undefined): P
   return { teamId: resolved, riders: raws.map((raw) => toRosterRider(raw, clubOf(raw))) };
 }
 
+export type SeasonRiderView = RosterRider & {
+  /** Full club name, null = free agent. */
+  clubName: string | null;
+  nationName: string;
+};
+
+/** One rider as he was (age, club, skills) in the given season; null = not in that season. */
+export async function getSeasonRider(
+  season: SeasonId,
+  riderId: string,
+): Promise<SeasonRiderView | null> {
+  const data = loadSeason(season);
+  const riders = season === CURRENT_SEASON_ID ? await readEditedRiders(data.riders) : data.riders;
+  const raw = riders.find((rider) => rider.id === riderId);
+  if (!raw) return null;
+  const club = data.clubByRef.get(raw.clubId);
+  return {
+    ...toRosterRider(raw, club),
+    clubName: club?.fullName ?? null,
+    nationName: data.nations.find((nation) => nation.code === raw.nation)?.name ?? raw.nation ?? "",
+  };
+}
+
 /**
  * Adds the league statistics of the season to roster rows (club leagues only, like League > Stats).
  * Match ids and rider ids are the same in every season, so the summaries of any season fit.

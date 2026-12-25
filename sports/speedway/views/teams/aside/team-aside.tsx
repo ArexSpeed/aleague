@@ -12,14 +12,16 @@ import {
   ClubStatsPanel,
 } from "./club-panels";
 import { NationRidersPanel } from "./nation-riders-panel";
+import { getRiderAside } from "./rider/rider-aside";
 import { HistoryPanel, InfoPanel, StatsPanel } from "./team-panels";
 
 export type TeamsAside = { detail: ReactNode | null; open: boolean; closeHref: string };
 
-/** Aside for Clubs and Nations. Riders and Competition get their own aside later (none for now). */
+/** Aside for Clubs, Nations and Riders. Competition gets its own aside later (none for now). */
 export async function getTeamsAside(params: TeamsParams): Promise<TeamsAside> {
   const closeHref = buildTeamsHref(params, { team: undefined, panel: undefined });
   if (params.tab === "nations") return getNationsAside(params, closeHref);
+  if (params.tab === "riders") return getRiderAside(params);
   if (params.tab !== "clubs") return { detail: null, open: false, closeHref };
 
   // Real clubs (clubs.json). Nothing selected: the aside still shows the first club on lg+, closed on mobile.
