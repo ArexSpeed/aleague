@@ -20,6 +20,14 @@ export const PANEL_TABS = [
   { id: "history", label: "History" },
 ] as const;
 
+/** Tabs of the rider panel on the Riders tab (?riderPanel=). */
+export const RIDER_PANEL_TABS = [
+  { id: "stats", label: "Stats" },
+  { id: "games", label: "Games" },
+  { id: "skills", label: "Skills" },
+  { id: "trophy", label: "Trophy" },
+] as const;
+
 export const SQUAD_KINDS = [
   { id: "open", label: "Open" },
   { id: "junior", label: "Junior" },
@@ -39,6 +47,7 @@ const SEASON_IDS = Object.keys(SEASON_FILES) as SeasonId[];
 
 export type TeamsTab = (typeof TEAMS_TABS)[number]["id"];
 export type PanelTab = (typeof PANEL_TABS)[number]["id"];
+export type RiderPanelTab = (typeof RIDER_PANEL_TABS)[number]["id"];
 export type DivisionFilter = (typeof DIVISIONS)[number];
 
 export type TeamsParams = {
@@ -62,6 +71,11 @@ export type TeamsParams = {
   season: SeasonId;
   /** Riders tab: Stats (league statistics of the season) or Skills. */
   metrics: Metrics;
+  /** Riders tab: rider opened in the aside (mobile drawer). */
+  rider: string | undefined;
+  riderPanel: RiderPanelTab;
+  /** Season of the rider panel; undefined = the season of the list. */
+  riderSeason: SeasonId | undefined;
 };
 
 type Patch = Partial<Omit<TeamsParams, "sport" | "basePath">>;
@@ -108,6 +122,13 @@ export function parseTeamsParams(
     roster: first(raw.roster) || undefined,
     season: pick(first(raw.season), SEASON_IDS) ?? CURRENT_SEASON_ID,
     metrics: pick(first(raw.metrics), ["stats", "skills"] as const) ?? "skills",
+    rider: first(raw.rider) || undefined,
+    riderPanel:
+      pick(
+        first(raw.riderPanel),
+        RIDER_PANEL_TABS.map((tab) => tab.id),
+      ) ?? "stats",
+    riderSeason: pick(first(raw.riderSeason), SEASON_IDS),
   };
 }
 
@@ -136,6 +157,9 @@ export function buildTeamsHref(params: TeamsParams, patch: Patch = {}): string {
     if (next.roster) query.set("roster", next.roster);
     if (next.season !== CURRENT_SEASON_ID) query.set("season", next.season);
     if (next.metrics !== "skills") query.set("metrics", next.metrics);
+    if (next.rider) query.set("rider", next.rider);
+    if (next.riderPanel !== "stats") query.set("riderPanel", next.riderPanel);
+    if (next.riderSeason) query.set("riderSeason", next.riderSeason);
   }
   const qs = query.toString();
   return qs ? `${params.basePath}?${qs}` : params.basePath;

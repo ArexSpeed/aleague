@@ -19,6 +19,8 @@ type DataTableProps<T> = {
   density?: TableDensity;
   /** Extra lines, shown only in the "detailed" density. */
   renderDetail?: (item: T) => ReactNode;
+  /** Control over the right end of the row, outside its link. See TableRow. */
+  renderAction?: (item: T) => ReactNode;
 };
 
 /** Header stays put, only the list below it scrolls. Rows come from the column definitions. */
@@ -33,6 +35,7 @@ export function DataTable<T>({
   isSelected,
   density = "compact",
   renderDetail,
+  renderAction,
 }: DataTableProps<T>) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -48,6 +51,7 @@ export function DataTable<T>({
             selected={isSelected?.(item) ?? false}
             density={density}
             detail={renderDetail?.(item)}
+            action={renderAction?.(item)}
           />
         ))}
       </ol>

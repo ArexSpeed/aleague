@@ -19,6 +19,11 @@ type TableRowProps<T> = {
   detail?: ReactNode;
   /** Without href: the row becomes a button (e.g. opens a dialog). Use only from client code. */
   onClick?: () => void;
+  /**
+   * Control shown over the right end of the row (e.g. a menu). It stays outside the row link,
+   * so the columns must leave an empty place for it.
+   */
+  action?: ReactNode;
 };
 
 const EMPHASIS =
@@ -33,6 +38,7 @@ export function TableRow<T>({
   density = "compact",
   detail,
   onClick,
+  action,
 }: TableRowProps<T>) {
   const className = cn(
     "group mb-1 block rounded-lg border-2 bg-surface px-1 py-1 transition-all duration-150",
@@ -69,7 +75,7 @@ export function TableRow<T>({
   );
 
   return (
-    <li>
+    <li className={action ? "relative" : undefined}>
       {href ? (
         <Link
           href={href}
@@ -86,6 +92,11 @@ export function TableRow<T>({
       ) : (
         <div className={className}>{content}</div>
       )}
+      {action ? (
+        <span className="absolute top-1/2 right-1.5 flex -translate-y-1/2 justify-center">
+          {action}
+        </span>
+      ) : null}
     </li>
   );
 }

@@ -1,6 +1,8 @@
 import { LinkSelect } from "@/components/toggle/link-select";
 import { MetricsToggle } from "@/components/toggle/metrics-toggle";
 import { SEASON_IDS, seasonLabel } from "@/sports/speedway/api/roster";
+import type { TeamStanding } from "@/sports/speedway/api/team-standing";
+import { ordinal } from "@/sports/speedway/sim/individual/labels";
 import type { RosterTeamOption } from "@/sports/speedway/types/roster";
 import { buildTeamsHref, type TeamsParams } from "../teams-params";
 
@@ -10,10 +12,12 @@ type RosterToolbarProps = {
   /** Team really shown (the URL value after the fallback). */
   teamId: string;
   count: number;
+  /** League of the selected club in the selected season; null for a nation and free agents. */
+  standing: TeamStanding | null;
 };
 
 /** Team selector (clubs, nations, free agents) and season selector. State lives in the URL. */
-export function RosterToolbar({ params, options, teamId, count }: RosterToolbarProps) {
+export function RosterToolbar({ params, options, teamId, count, standing }: RosterToolbarProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -23,7 +27,11 @@ export function RosterToolbar({ params, options, teamId, count }: RosterToolbarP
           options={options.map((option) => ({
             value: option.id,
             label: option.label,
-            href: buildTeamsHref(params, { roster: option.id }),
+            href: buildTeamsHref(params, {
+              roster: option.id,
+              rider: undefined,
+              riderSeason: undefined,
+            }),
           }))}
         />
         <LinkSelect
@@ -32,9 +40,20 @@ export function RosterToolbar({ params, options, teamId, count }: RosterToolbarP
           options={SEASON_IDS.map((season) => ({
             value: season,
             label: seasonLabel(season),
-            href: buildTeamsHref(params, { season, roster: teamId }),
+            href: buildTeamsHref(params, { season, roster: teamId, riderSeason: undefined }),
           }))}
         />
+        {standing ? (
+          <span className="flex h-7 items-center gap-1.5 rounded-lg border border-line bg-surface px-2 text-xs font-bold text-fg">
+            {standing.league}
+            <span className="text-fg-faint" aria-hidden>
+              ·
+            </span>
+            <span className="text-brand">
+              {standing.place === null ? "–" : `${ordinal(standing.place)} place`}
+            </span>
+          </span>
+        ) : null}
         <MetricsToggle
           value={params.metrics}
           hrefFor={(metrics) => buildTeamsHref(params, { metrics, roster: teamId })}

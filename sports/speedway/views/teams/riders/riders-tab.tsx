@@ -4,9 +4,10 @@ import {
   getRosterOptions,
   withLeagueStats,
 } from "@/sports/speedway/api/roster";
+import { getTeamStanding } from "@/sports/speedway/api/team-standing";
 import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import { FREE_AGENTS_ID } from "@/sports/speedway/types/roster";
-import type { TeamsParams } from "../teams-params";
+import { buildTeamsHref, type TeamsParams } from "../teams-params";
 import { AddRiderButton } from "../rider-actions";
 import { RosterEditorProvider } from "../roster-editor";
 import { RosterStatsTable, RosterTable } from "./roster-table";
@@ -21,6 +22,12 @@ export async function RidersTab({ params }: { params: TeamsParams }) {
   /** Stats: league statistics of the selected season; Skills needs no results at all. */
   const statsRiders =
     params.metrics === "stats" ? await withLeagueStats(params.season, roster.riders) : null;
+  const standing = await getTeamStanding(params.season, roster.teamId);
+  const rowProps = {
+    editable,
+    selectedId: params.rider,
+    hrefFor: (rider: string) => buildTeamsHref(params, { rider, roster: roster.teamId }),
+  };
 
   const content = (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col pb-3">
@@ -29,6 +36,7 @@ export async function RidersTab({ params }: { params: TeamsParams }) {
         options={options}
         teamId={roster.teamId}
         count={roster.riders.length}
+        standing={standing}
       />
 
       <div className="mt-2 flex min-h-0 min-w-0 flex-1 flex-col">
@@ -37,9 +45,9 @@ export async function RidersTab({ params }: { params: TeamsParams }) {
             {roster.teamId === FREE_AGENTS_ID ? "No free agents in this season" : "No riders"}
           </p>
         ) : statsRiders ? (
-          <RosterStatsTable riders={statsRiders} editable={editable} />
+          <RosterStatsTable riders={statsRiders} {...rowProps} />
         ) : (
-          <RosterTable riders={roster.riders} editable={editable} />
+          <RosterTable riders={roster.riders} {...rowProps} />
         )}
         {editable ? <AddRiderButton /> : null}
       </div>

@@ -25,6 +25,9 @@ export function TeamsMaster({ params }: { params: TeamsParams }) {
             tab: tab.id,
             team: undefined,
             panel: undefined,
+            rider: undefined,
+            riderPanel: "stats",
+            riderSeason: undefined,
             // The club (or nation) selected on Clubs / Nations is the team shown on Riders.
             roster: tab.id === "riders" && params.team ? params.team : params.roster,
           }),
