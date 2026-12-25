@@ -26,7 +26,7 @@ export async function signInAction(_prev: SignInState, formData: FormData): Prom
 
   // Only the owner may stay signed in, whatever other accounts exist in the project.
   if (!isOwnerEmail(data.user.email)) {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     return { ok: false, error: "This account has no access", email };
   }
 
@@ -36,6 +36,7 @@ export async function signInAction(_prev: SignInState, formData: FormData): Prom
 
 export async function signOutAction(): Promise<void> {
   const supabase = await createSupabaseServerClient();
-  await supabase.auth.signOut();
+  // "local": end this session only, not the sessions in other apps of the shared project.
+  await supabase.auth.signOut({ scope: "local" });
   revalidatePath("/", "layout");
 }
