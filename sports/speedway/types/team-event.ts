@@ -107,7 +107,12 @@ export const storedTeamEventSchema = z.object({
       z.string(),
       z.record(
         z.string(),
-        z.object({ riderId: z.string().min(1), kind: z.enum(["normal", "tactic"]) }),
+        z.object({
+          riderId: z.string().min(1),
+          kind: z.enum(["normal", "tactic"]),
+          /** Made by the coach (dropped again on Undo). */
+          auto: z.boolean().optional(),
+        }),
       ),
     )
     .optional(),

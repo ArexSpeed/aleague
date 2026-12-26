@@ -86,4 +86,4 @@ Remisy rozstrzygają biegi bezpośrednie: suma punktów remisujących drużyn (k
 | Klasyfikacja meczu i remisy (biegi bezpośr.) | gotowe |
 | Tabela grupy i finał Regio                   | gotowe |
 | Strona meczu, symulacja rundy, statystyki    | gotowe |
-| Automatyczne zmiany w symulacji              | brak   |
+| Automatyczne zmiany w symulacji              | trener AI (`engine/v1/event/coach.ts`) |

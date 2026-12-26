@@ -19,6 +19,13 @@ import { participantOf } from "./participants";
 import { formatOfCompetition, squadRulesOf } from "./match-format";
 import { matchSeed } from "./match-seed";
 
+/** Overall rating moved a little by the match seed, so close riders take turns in the default squads. */
+export const rotatedOverall = (seed?: string) => (rider: EngineRider) => {
+  if (!seed) return overall(rider);
+  const roll = createRng(`${seed}:squad:${rider.id}`)();
+  return overall(rider) * (1 + SQUAD_ROTATION * (2 * roll - 1));
+};
+
 export type SeasonRider = (typeof RIDERS)[number];
 
 export { RIDER_BY_ID };
@@ -78,11 +85,7 @@ export function defaultSquadIds(
   return pickSquad(
     pool.map((r) => ({ ...toEngineRider(r), age: r.age })),
     squadRulesOf(competitionId),
-    (rider) => {
-      if (!seed) return overall(rider);
-      const roll = createRng(`${seed}:squad:${rider.id}`)();
-      return overall(rider) * (1 + SQUAD_ROTATION * (2 * roll - 1));
-    },
+    rotatedOverall(seed),
   ).map((r) => r.id);
 }
 

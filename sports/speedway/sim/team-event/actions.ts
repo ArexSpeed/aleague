@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { finishEvent, playEventHeat, setEventHeat } from "@/sports/speedway/engine/v1/event";
+import { setEventHeat } from "@/sports/speedway/engine/v1/event";
 import type { SubstitutionKind } from "@/sports/speedway/engine/v1";
 import type { StoredTeamEvent } from "@/sports/speedway/types/team-event";
 import { ownerOff } from "../sim-access";
@@ -12,6 +12,7 @@ import { isSimEnabled } from "../sim-config";
 import { tournamentAdapter } from "../tournament/adapter";
 import { parseTournamentFixtureId } from "../tournament/ids";
 import type { ActionResult, MatchAdapter } from "./adapter";
+import { dropEventCoachMoves, finishEventByCoach, playEventHeatByCoach } from "./coach";
 import { nationAdapter } from "./nation-adapter";
 import { eventSetupOf } from "./setup";
 import { getStoredTeamEvent, removeStoredTeamEvent, saveStoredTeamEvent } from "./store";
@@ -72,9 +73,7 @@ async function mutate(
 /** Start: simulate the next heat. */
 export async function startTeamEventHeatAction(fixtureId: string): Promise<ActionResult> {
   return mutate(fixtureId, (stored, match) => {
-    stored.heats.push(
-      playEventHeat(eventSetupOf(stored, match.setupFixture(stored)), stored.heats),
-    );
+    playEventHeatByCoach(stored, match.setupFixture(stored));
   });
 }
 
@@ -92,7 +91,7 @@ export async function setTeamEventHeatAction(
 /** Simulate match: ride every heat that is left. */
 export async function simulateTeamEventAction(fixtureId: string): Promise<ActionResult> {
   return mutate(fixtureId, (stored, match) => {
-    stored.heats = finishEvent(eventSetupOf(stored, match.setupFixture(stored)), stored.heats);
+    finishEventByCoach(stored, match.setupFixture(stored));
   });
 }
 
@@ -108,6 +107,7 @@ export async function undoTeamEventHeatAction(fixtureId: string): Promise<Action
     const blocked = await (await adapterOf(fixtureId)).guard();
     if (blocked) return blocked;
     stored.heats.pop();
+    dropEventCoachMoves(stored);
     await saveStoredTeamEvent(fixtureId, stored);
     refresh();
     return { ok: true };

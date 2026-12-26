@@ -1,3 +1,5 @@
+export { finishEventWithCoach, planEventCoachMoves } from "./coach";
+export type { EventCoachMove } from "./coach";
 export { classifyEvent, eventPlaces, rankEventTeam } from "./classify";
 export type { TeamStanding } from "./classify";
 export {
