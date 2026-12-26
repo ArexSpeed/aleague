@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 
 import { REGIO_DEFINITION, REGIO_FIXTURES } from "@/sports/speedway/data/season";
-import { finishEvent, getEventFormat } from "@/sports/speedway/engine/v1/event";
+import { getEventFormat } from "@/sports/speedway/engine/v1/event";
 import { isSimEnabled, simLuck } from "../sim-config";
 import { ownerOff } from "../sim-access";
-import { eventSetupOf } from "../team-event/setup";
+import { finishEventByCoach } from "../team-event/coach";
 import { getStoredTeamEvent, saveStoredTeamEvent } from "../team-event/store";
 import { loadRegioResults } from "./load";
 import { newStoredRegioMatch, regioEventFixture } from "./setup";
@@ -42,10 +42,7 @@ export async function simulateRegioRoundAction(
 
         const stored =
           existing ?? newStoredRegioMatch({ fixture, attempt, luck: simLuck(), clubIds });
-        stored.heats = finishEvent(
-          eventSetupOf(stored, regioEventFixture(fixture, clubIds)),
-          stored.heats,
-        );
+        finishEventByCoach(stored, regioEventFixture(fixture, clubIds));
         await saveStoredTeamEvent(fixture.id, stored);
         return true;
       }),

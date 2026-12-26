@@ -9,7 +9,7 @@ import {
   SUPERCUP_FIXTURES,
   CUP_FIXTURES,
 } from "@/sports/speedway/data/season";
-import { finishMatch, MATCH_HEATS, playNextHeat, setNextHeat } from "@/sports/speedway/engine/v1";
+import { MATCH_HEATS, setNextHeat } from "@/sports/speedway/engine/v1";
 import { resolveLeagueIds } from "@/sports/speedway/api/league";
 import type { Side } from "@/sports/speedway/types/match";
 import type { LineupDraft } from "./lineup-draft";
@@ -26,6 +26,7 @@ import { squadRulesOf } from "./match-format";
 import { isNationCompetition } from "./participants";
 import { applySubstitutions } from "./substitution-draft";
 import { nationSquadsOf } from "./national-squad-store";
+import { dropCoachMoves, finishMatchByCoach, playHeatByCoach } from "./match-coach";
 import { getCupRuntime } from "./cup/resolve-fixture";
 import { resolveLeagueStages } from "./league/resolve";
 import { NATION_GAMES_TAG, resolveNationGames } from "./nation-games";
@@ -237,7 +238,7 @@ export async function startHeatAction(
   if (isFinished(match)) return { ok: true };
   const invalid = tryApplyDraft(match, lineup);
   if (invalid) return invalid;
-  match.heats.push(playNextHeat(setupOf(match), match.heats));
+  playHeatByCoach(match);
   await saveMatch(match);
   refresh();
   return { ok: true };
@@ -276,6 +277,7 @@ export async function undoHeatAction(fixtureId: string): Promise<ActionResult> {
   const { data: match } = await getRow(fixtureId);
   if (!match) return { ok: true };
   match.heats.pop();
+  dropCoachMoves(match);
   if (match.heats.length === 0) await removeMatch(fixtureId, false);
   else await saveMatch(match);
   refresh();
@@ -296,7 +298,7 @@ export async function simulateMatchAction(
   const { match } = opened;
   const invalid = tryApplyDraft(match, lineup);
   if (invalid) return invalid;
-  match.heats = finishMatch(setupOf(match), match.heats);
+  finishMatchByCoach(match);
   await saveMatch(match);
   refresh();
   return { ok: true };
@@ -338,7 +340,7 @@ export async function simulateRoundAction(group: string, matchday: number) {
     if (!row?.data && !fixture.homeId && !clubs) continue;
     const match = row?.data ?? newStoredMatch(fixture.id, row?.attempt ?? 0, clubs);
     if (match.heats.length >= MATCH_HEATS) continue;
-    match.heats = finishMatch(setupOf(match), match.heats);
+    finishMatchByCoach(match);
     changed.push(match);
   }
   await saveMatches(changed);
@@ -377,7 +379,7 @@ export async function simulateNationRoundAction(
     const row = rows.get(fixture.id);
     const match = row?.data ?? newStoredMatch(fixture.id, row?.attempt ?? 0, fixture, nationSquads);
     if (match.heats.length >= MATCH_HEATS) continue;
-    match.heats = finishMatch(setupOf(match), match.heats);
+    finishMatchByCoach(match);
     changed.push(match);
   }
   await saveMatches(changed);
@@ -409,7 +411,7 @@ export async function simulateCupRoundAction(roundId: string): Promise<ActionRes
     const match =
       row?.data ?? newStoredMatch(fixture.id, row?.attempt ?? 0, participants.get(fixture.id)!);
     if (match.heats.length >= MATCH_HEATS) continue;
-    match.heats = finishMatch(setupOf(match), match.heats);
+    finishMatchByCoach(match);
     changed.push(match);
   }
   await saveMatches(changed);
@@ -436,7 +438,7 @@ export async function simulateSuperCupRoundAction(roundId: string): Promise<Acti
       row?.data ??
       newStoredMatch(fixture.id, row?.attempt ?? 0, bracket.participants.get(fixture.id)!);
     if (match.heats.length >= MATCH_HEATS) continue;
-    match.heats = finishMatch(setupOf(match), match.heats);
+    finishMatchByCoach(match);
     changed.push(match);
   }
   await saveMatches(changed);

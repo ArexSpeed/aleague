@@ -99,6 +99,7 @@ export const CLASSIC_15: MatchFormat = {
   substitutions: {
     reserveSlot: 8,
     reserveMaxHeats: 5,
+    juniorSlots: [6, 7, 8], // CLASSIC_15
     tactical: { trailingBy: 6, oncePerRider: true },
     maxHeatsPerRider: 5,
     maxHeatsPerRiderWithTactical: 6,
@@ -168,6 +169,7 @@ export const NATION_LEAGUE: MatchFormat = {
   substitutions: {
     reserveSlot: 7,
     reserveMaxHeats: 5,
+    juniorSlots: [], // NATION_LEAGUE
     tactical: { trailingBy: 6, oncePerRider: true },
     maxHeatsPerRider: 5,
     maxHeatsPerRiderWithTactical: 6,

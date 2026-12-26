@@ -16,8 +16,9 @@ export type RegioLineupRules = { minJuniorsAmongRiders: number; reserveMustBeJun
 export function pickRegioSquad(
   riders: readonly (EngineRider & { age: number })[],
   rules: RegioLineupRules,
+  score: (rider: EngineRider) => number = overall,
 ): string[] {
-  const ranked = [...riders].sort((a, b) => overall(b) - overall(a) || a.id.localeCompare(b.id));
+  const ranked = [...riders].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
   const isJunior = (r: { age: number }) => r.age <= JUNIOR_MAX_AGE;
 
   const starters = ranked.slice(0, STARTERS);

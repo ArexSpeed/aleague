@@ -387,6 +387,12 @@ export async function getHistoryMatch(historyId: string): Promise<Match | null> 
       juniors: squadRulesOf(fixture.competitionId).juniors,
       normalSubstituteSlots: [...format.normalSubstituteSlots],
       tacticalSlots: format.substitutions ? [...format.tacticalSlots] : null,
+      juniorRules: format.substitutions
+        ? {
+            slots: [...format.substitutions.juniorSlots],
+            reserveSlot: format.substitutions.reserveSlot,
+          }
+        : undefined,
     },
   });
 }

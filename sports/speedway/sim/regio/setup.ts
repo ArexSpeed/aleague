@@ -2,7 +2,7 @@ import { REGIO_DEFINITION } from "@/sports/speedway/data/season";
 import { createRng, ENGINE_VERSION, rollWeather } from "@/sports/speedway/engine/v1";
 import type { RegioFixture } from "../../types/regio";
 import type { StoredTeamEvent } from "../../types/team-event";
-import { clubRiders, toEngineRider } from "../match-setup";
+import { clubRiders, rotatedOverall, toEngineRider } from "../match-setup";
 import { eventSeed } from "../team-event/setup";
 import { pickRegioSquad } from "./lineup";
 
@@ -35,6 +35,7 @@ export function newStoredRegioMatch(input: {
       pickRegioSquad(
         clubRiders(clubId).map((r) => ({ ...toEngineRider(r), age: r.age })),
         REGIO_DEFINITION.lineup,
+        rotatedOverall(seed),
       ),
     ),
     heats: [],

@@ -132,7 +132,7 @@ function heatsOf(
 
   const toStart = (
     side: Side,
-    start: { slot: number; substitute?: { rider: { id: string } } },
+    start: { slot: number; substitute?: { rider: { id: string }; kind: "normal" | "tactic" } },
     gate: number,
     helmet: Helmet,
     result?: (typeof played)[number]["riders"][number],
@@ -155,6 +155,7 @@ function heatsOf(
       time: result?.time ?? null,
       points: result?.points ?? null,
       bonus: result?.bonus ?? false,
+      substitution: result?.substitution ?? start.substitute?.kind,
     };
   };
 
@@ -274,6 +275,12 @@ export async function getMatch(id: string): Promise<Match | null> {
       juniors: squadRulesOf(fixture.competitionId).juniors,
       normalSubstituteSlots: [...format.normalSubstituteSlots],
       tacticalSlots: format.substitutions ? [...format.tacticalSlots] : null,
+      juniorRules: format.substitutions
+        ? {
+            slots: [...format.substitutions.juniorSlots],
+            reserveSlot: format.substitutions.reserveSlot,
+          }
+        : undefined,
     },
   });
 }

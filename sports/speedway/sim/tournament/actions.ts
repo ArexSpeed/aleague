@@ -2,10 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 
-import { finishEvent, getEventFormat } from "@/sports/speedway/engine/v1/event";
+import { getEventFormat } from "@/sports/speedway/engine/v1/event";
 import { isSimEnabled, simLuck } from "../sim-config";
 import { ownerOff } from "../sim-access";
-import { eventSetupOf } from "../team-event/setup";
+import { finishEventByCoach } from "../team-event/coach";
 import { getStoredTeamEvent, saveStoredTeamEvent } from "../team-event/store";
 import { loadTournament } from "./load";
 import { newStoredTournamentMatch, tournamentEventFixture, tournamentHost } from "./setup";
@@ -45,10 +45,7 @@ export async function simulateTournamentRoundAction(
           });
         }
         const host = tournamentHost(stored.nations, state.ranking);
-        stored.heats = finishEvent(
-          eventSetupOf(stored, tournamentEventFixture(state.def, group.fixtureId, host)),
-          stored.heats,
-        );
+        finishEventByCoach(stored, tournamentEventFixture(state.def, group.fixtureId, host));
         await saveStoredTeamEvent(group.fixtureId, stored);
         return true;
       }),

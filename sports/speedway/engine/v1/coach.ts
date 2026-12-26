@@ -24,7 +24,7 @@ export type CoachMove = {
   kind: SubstitutionKind;
   /** Expected own points added to the heat (after the evidence of the match so far). */
   gain: number;
-  reason: "form" | "trailing";
+  reason: "form" | "trailing" | "rotation";
 };
 
 const BOTH_SIDES: readonly Side[] = ["home", "away"];
@@ -124,6 +124,70 @@ function leadOf(played: PlayedHeat[], side: Side): number {
 
 type Candidate = { gate: number; rider: EngineRider; slot: number; kind: SubstitutionKind };
 
+/** The rules of the format plus the ride limit once the nominated heats ahead are counted. */
+function isAllowed(
+  setup: MatchSetup,
+  played: PlayedHeat[],
+  heat: number,
+  { gate, rider, slot, kind }: Candidate,
+): boolean {
+  const format = formatOf(setup);
+  const substitution = { rider, kind };
+  if (!validateSubstitution(format, setup, played, heat, gate, substitution).ok) return false;
+
+  // A nominated heat ahead can still pick a rider who is not projected into it yet (it depends on heats not
+  // ridden yet), and the validation cannot see that. Such a rider must have one ride to spare.
+  const nominatedAhead = Object.keys(format.nominated.heats)
+    .map(Number)
+    .filter((n) => n > heat);
+  const next = withSubstitution(setup, heat, gate, substitution);
+  const projected = nominatedAhead.some((n) =>
+    heatStarts(next, played, n).some((s) => riderOf(next, s).id === rider.id),
+  );
+  const spare = nominatedAhead.length > 0 && !projected ? 1 : 0;
+  const limit = heatLimit(format.substitutions!, next, played, rider.id, slot);
+  return ridesOf(next, played, heatCount(format), rider.id) + spare <= limit;
+}
+
+/**
+ * The match is as good as decided: the pure reserve gets a ride instead of the regular rider who has
+ * scored the most (he can rest). No simulation, this is about the whole season, not about this heat.
+ */
+function rotationMove(
+  setup: MatchSetup,
+  played: PlayedHeat[],
+  heat: number,
+  side: Side,
+  profile: CoachProfile,
+): CoachMove | null {
+  const format = formatOf(setup);
+  const lead = leadOf(played, side);
+  if (lead < profile.rotationLead && -lead < profile.rotationDeficit) return null;
+  if (heat < profile.rotationFromHeat || format.nominated.heats[heat]) return null;
+
+  const slot = format.substitutions!.reserveSlot;
+  const reserve = sideOf(setup, side)[slot - 1];
+  if (!reserve) return null;
+  if (ridesOf(setup, played, heatCount(format), reserve.id) >= profile.rotationRides) return null;
+
+  const points = (id: string) =>
+    played.reduce(
+      (sum, h) => sum + h.riders.reduce((a, r) => (r.riderId === id ? a + r.points : a), 0),
+      0,
+    );
+  const rested = heatStarts(setup, played, heat)
+    .map((start, i) => ({ start, gate: i + 1, id: riderOf(setup, start).id }))
+    .filter(({ start, gate }) => start.side === side && !setup.substitutions?.[heat]?.[gate])
+    .sort((a, b) => points(a.id) - points(b.id));
+
+  for (const { gate } of rested) {
+    if (isAllowed(setup, played, heat, { gate, rider: reserve, slot, kind: "normal" })) {
+      return { side, heat, gate, riderId: reserve.id, kind: "normal", gain: 0, reason: "rotation" };
+    }
+  }
+  return null;
+}
+
 /** The best substitution of one side for `heat`, or null when nothing beats its threshold. */
 function bestMove(
   setup: MatchSetup,
@@ -135,7 +199,6 @@ function bestMove(
   profile: CoachProfile,
 ): CoachMove | null {
   const format = formatOf(setup);
-  const rules = format.substitutions!;
   const starts = heatStarts(setup, played, heat);
   const entries: HeatEntry[] = starts.map((s, i) => ({ rider: riderOf(setup, s), gate: i + 1 }));
   const key = `${setup.seed}:coach:${heat}`;
@@ -159,38 +222,25 @@ function bestMove(
     if (setup.substitutions?.[heat]?.[entry.gate]) continue; // set by the user or already changed
     squad.forEach((rider, index) => {
       const slot = index + 1;
+      const options: Candidate[] = [];
       if (format.normalSubstituteSlots.includes(slot)) {
-        candidates.push({ gate: entry.gate, rider, slot, kind: "normal" });
-      } else if (trailing && format.tacticalSlots.includes(slot)) {
-        candidates.push({ gate: entry.gate, rider, slot, kind: "tactic" });
+        options.push({ gate: entry.gate, rider, slot, kind: "normal" });
       }
+      if (trailing && format.tacticalSlots.includes(slot)) {
+        options.push({ gate: entry.gate, rider, slot, kind: "tactic" });
+      }
+      // A normal change first; a tactic only when the rules allow nothing else (it is used once).
+      const allowed = options.find((option) => isAllowed(setup, played, heat, option));
+      if (allowed) candidates.push(allowed);
     });
   }
 
-  // A nominated heat ahead can still pick a rider who is not projected into it yet (it depends on heats not
-  // ridden yet), and the validation cannot see that. Such a rider must have one ride to spare.
-  const nominatedAhead = Object.keys(format.nominated.heats)
-    .map(Number)
-    .filter((n) => n > heat);
-  const total = heatCount(format);
-  const legal = candidates.filter(({ gate, rider, slot, kind }) => {
-    const substitution = { rider, kind };
-    if (!validateSubstitution(format, setup, played, heat, gate, substitution).ok) return false;
-
-    const next = withSubstitution(setup, heat, gate, substitution);
-    const projected = nominatedAhead.some((n) =>
-      heatStarts(next, played, n).some((s) => riderOf(next, s).id === rider.id),
-    );
-    const spare = nominatedAhead.length > 0 && !projected ? 1 : 0;
-    const limit = heatLimit(rules, next, played, rider.id, slot);
-    return ridesOf(next, played, total, rider.id) + spare <= limit;
-  });
-  if (legal.length === 0) return null;
+  if (candidates.length === 0) return null;
 
   // Screen every legal candidate cheaply, then spend the full runs on the best few.
   // The screening runs are the first runs of the full ones, so both compare the same luck.
   const screenBase = value(entries, profile.screenRuns);
-  const finalists = legal
+  const finalists = candidates
     .map((candidate) => ({
       candidate,
       screened: value(lineupWith(candidate), profile.screenRuns) - screenBase,
@@ -257,14 +307,24 @@ export function planCoachMoves(
 
   for (const side of sides) {
     const lead = leadOf(played, side);
-    if (lead >= profile.safeLead) continue;
     const trailing = -lead >= rules.tactical.trailingBy;
+    let changed = 0;
 
-    for (let n = 0; n < profile.maxChangesPerHeat; n++) {
+    // A safe lead: no more chasing points, only the rotation below.
+    while (lead < profile.safeLead && changed < profile.maxChangesPerHeat) {
       const move = bestMove(seen, played, heat, side, trailing, evidence, profile);
       if (!move) break;
       moves.push(move);
       seen = applyCoachMoves(seen, [move]);
+      changed += 1;
+    }
+
+    if (changed === 0) {
+      const move = rotationMove(seen, played, heat, side, profile);
+      if (move) {
+        moves.push(move);
+        seen = applyCoachMoves(seen, [move]);
+      }
     }
   }
   return moves;

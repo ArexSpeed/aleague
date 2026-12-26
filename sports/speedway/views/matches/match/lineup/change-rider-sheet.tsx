@@ -79,6 +79,14 @@ export function ChangeRiderSheet({
   const blockedFor = (rider: MatchRider): string | null => {
     if (slot?.type !== "heat") return null;
     const at = roster[slot.side].findIndex((r) => r.id === rider.id) + 1;
+    // The roster starts with the squad in slot order, so the shirt number gives the slot being replaced.
+    const target = roster[slot.side].findIndex((r) => r.number === slot.number) + 1;
+    const junior = rules.juniorRules;
+    if (junior?.slots.includes(target)) {
+      if (!junior.slots.includes(at)) return "Only a junior can replace a junior";
+      if (kind === "normal" && at !== junior.reserveSlot) return "Normal change: reserve only";
+      return null;
+    }
     if (kind === "normal") {
       return rules.normalSubstituteSlots.includes(at)
         ? null

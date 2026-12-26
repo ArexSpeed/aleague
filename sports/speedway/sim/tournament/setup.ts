@@ -1,8 +1,8 @@
-import { createRng, ENGINE_VERSION, overall, rollWeather } from "@/sports/speedway/engine/v1";
+import { createRng, ENGINE_VERSION, rollWeather } from "@/sports/speedway/engine/v1";
 import { eventSquadSize, getEventFormat } from "@/sports/speedway/engine/v1/event";
 import type { StoredTeamEvent } from "../../types/team-event";
 import type { TournamentDef } from "../../types/tournaments";
-import { clubRiders, toEngineRider } from "../match-setup";
+import { clubRiders, rotatedOverall, toEngineRider } from "../match-setup";
 import { drawTeamOrder, eventSeed } from "../team-event/setup";
 
 /** The best ranked club of the match rides at home. */
@@ -30,10 +30,11 @@ export function newStoredTournamentMatch(input: {
   const seed = eventSeed(fixtureId, attempt);
   const order = drawTeamOrder(clubIds, seed);
 
+  const score = rotatedOverall(seed);
   const squads = order.map((clubId) => {
     const ids = clubRiders(clubId)
       .map(toEngineRider)
-      .sort((a, b) => overall(b) - overall(a) || a.id.localeCompare(b.id))
+      .sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))
       .slice(0, size)
       .map((rider) => rider.id);
     if (ids.length < size) throw new Error(`${clubId} needs ${size} riders for ${fixtureId}`);

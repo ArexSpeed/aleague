@@ -60,6 +60,11 @@ export function HeatCard({ heat, params }: { heat: Heat; params: MatchParams }) 
                 >
                   <HelmetBadge helmet={start.helmet} number={start.number} />
                   <PersonName first={start.firstName} last={start.lastName} />
+                  {start.substitution ? (
+                    <span className="rounded bg-fg/10 px-1.5 py-0.5 text-[10px] font-black text-fg-muted uppercase">
+                      {start.substitution === "tactic" ? "Tactic" : "Sub"}
+                    </span>
+                  ) : null}
                   <span className="ml-auto font-mono text-xs text-fg-muted">
                     {start.time !== null ? `${start.time.toFixed(2)} s` : ""}
                   </span>

@@ -40,24 +40,25 @@ W każdym biegu jadą 2 zawodników gospodarzy i 2 gości. Sloty 1-5 jadą po 4 
 
 ## Zmiany zawodników
 
-- Rezerwa zwykła: za dowolnego zawodnika ze slotów 1-7 może wejść junior ze slotów 6, 7, 8 (nie ten, który już jedzie w tym biegu). Zastąpiony nie jedzie w tym biegu. Slot 8 (czysty rezerwowy) może pojechać maksymalnie w 5 biegach.
-- Rezerwa taktyczna: tylko gdy drużyna przegrywa co najmniej 6 punktami po poprzednim biegu i tylko na najbliższy bieg. Za innego zawodnika może wejść zawodnik ze slotów 1-7 (juniorzy 6-7 też). Każdy zawodnik może być taktyczny tylko raz w meczu.
-- Limity biegów: zawodnik jedzie maksymalnie 5 biegów, a jeśli był taktyczny, maksymalnie 6.
+- Zawodnik zastąpiony nie jedzie w tym biegu. Zmiennik nie może już jechać w tym samym biegu.
+
+| Kogo zastępujemy   | Rezerwa zwykła           | Rezerwa taktyczna          |
+| ------------------ | ------------------------ | -------------------------- |
+| Senior (sloty 1-5) | junior ze slotów 6, 7, 8 | dowolny ze slotów 1-8      |
+| Junior (sloty 6-8) | tylko slot 8 (nr 8 / 16) | tylko junior ze slotów 6-8 |
+
+- Junior nigdy nie może być zastąpiony przez seniora.
+- Rezerwa taktyczna: tylko gdy drużyna przegrywa co najmniej 6 punktami po poprzednim biegu i tylko na najbliższy bieg. Każdy zawodnik może być taktyczny tylko raz w meczu.
+- Limity biegów: zawodnik (także nr 8 / 16) jedzie maksymalnie 5 biegów, licząc nominowane. Szósty bieg jest możliwy tylko, gdy jeden z nich to rezerwa taktyczna.
+- Zawodnik, który ma już 5 biegów bez taktycznej, nie jest brany do biegów nominowanych.
 - Mnożnik punktów zawodnika taktycznego: `tacticalPointsMultiplier` = 1 (bez podwajania).
-- Zmiany robi użytkownik albo (w kolejnym kroku, `coach-ai`) trener symulatora; zmiana użytkownika ma pierwszeństwo.
+- Zmiany robi użytkownik albo trener symulatora (`sim/match-coach.ts`); zmiana użytkownika ma pierwszeństwo.
+
+## Punktacja
+
+- Za miejsce w biegu 3-2-1-0. Wynik meczu to suma punktów biegowych obu drużyn.
 
 ## Do ustalenia
 
-- Próg taktyki: "co najmniej 6" (jak w dokumentacji Nation League) czy "więcej niż 6".
-- Czy zawodnikiem taktycznym mogą być juniorzy (teraz tak).
-- Mnożnik punktów taktycznych (teraz 1) oraz limity 5/6/5 (skopiowane z Nation League).
-- Maksymalnie jedna zmiana drużyny w biegu (do dodania razem z trenerem).
-
-## Status implementacji
-
-| Element                                         | Stan                |
-| ----------------------------------------------- | ------------------- |
-| Format jako dane, tabela biegowa                | zrobione            |
-| Biegi nominowane                                | zrobione            |
-| Zasady zmian jako dane i walidacja              | zrobione (ten krok) |
-| Automatyczny trener (zmiany zwykłe i taktyczne) | `coach-ai.md`       |
+- Mnożnik punktów taktycznych (teraz 1).
+- Klub bez 3 juniorów: kto jedzie z numerem 8 / 16.
