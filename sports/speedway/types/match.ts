@@ -54,6 +54,8 @@ export const heatRiderSchema = z.object({
   points: z.number().nullable(),
   /** Bonus point ("2+"), on top of `points`. */
   bonus: z.boolean(),
+  /** The rider came in as a substitute. */
+  substitution: z.enum(["normal", "tactic"]).optional(),
 });
 
 export const heatSchema = z.object({
@@ -100,6 +102,10 @@ export const matchSchema = z.object({
     normalSubstituteSlots: z.array(z.number()),
     /** Squad slots that can be a tactical substitute. null = any rider. */
     tacticalSlots: z.array(z.number()).nullable(),
+    /** Junior slots and the reserve, see SubstitutionRules.juniorSlots. */
+    juniorRules: z
+      .object({ slots: z.array(z.number()), reserveSlot: z.number() })
+      .optional(),
   }),
 });
 

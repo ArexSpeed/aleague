@@ -73,6 +73,7 @@ assert.deepEqual(
   {
     reserveSlot: 8,
     reserveMaxHeats: 5,
+    juniorSlots: [6, 7, 8],
     tactical: { trailingBy: 6, oncePerRider: true },
     maxHeatsPerRider: 5,
     maxHeatsPerRiderWithTactical: 6,
@@ -131,11 +132,11 @@ const leads = (side: Side): [Side, Margin][] => [
   reject(check(setup, [], 1, 1, H(5), "normal"), NORMAL, "slot 5 is not a normal substitute");
   reject(check(setup, [], 1, 1, A(6), "normal"), NORMAL, "a junior of the other side");
   reject(check(setup, [], 1, 1, H(1), "normal"), "A rider cannot replace himself", "himself");
-  // Heat 2 is H6, H7 against A6, A7, so H7 already rides it.
+  // Heat 4 has H7 on gate 2, so H7 already rides it.
   reject(
-    check(setup, [], 2, 1, H(7), "normal"),
+    check(setup, [], 4, 1, H(7), "normal"),
     "Rider already rides in this heat",
-    "H7 already rides heat 2",
+    "H7 already rides heat 4",
   );
 }
 
@@ -147,7 +148,7 @@ const leads = (side: Side): [Side, Margin][] => [
   reject(check(setup, [], 1, 1, H(8), "tactic"), DEFICIT, "slot 8 is checked for the deficit too");
 
   const one = ride(setup, [["away", "5:1"]]);
-  reject(check(setup, one, 2, 1, H(1), "tactic"), DEFICIT, "4 points is not enough");
+  reject(check(setup, one, 2, 1, H(8), "tactic"), DEFICIT, "4 points is not enough");
 
   const two = ride(setup, leads("away"));
   accept(check(setup, two, 3, 1, H(1), "tactic"), "exactly 6 points is enough");
@@ -172,6 +173,16 @@ const leads = (side: Side): [Side, Margin][] => [
   const three = ride(setup, [...leads("away"), ["away", "5:1"]]);
   // Heat 4: home gate 2 is the junior H7.
   accept(check(setup, three, 4, 2, H(8), "tactic"), "a junior comes in for a junior");
+  reject(
+    check(setup, three, 4, 2, H(1), "tactic"),
+    "A junior can be replaced only by another junior",
+    "a senior cannot replace a junior",
+  );
+  reject(
+    check(setup, three, 4, 2, H(6), "normal"),
+    "A junior can be replaced as a normal change only by the reserve",
+    "junior 6 is no normal change for junior 7",
+  );
 
   // The double tactic: both home gates of heat 3 in one go.
   const two = ride(setup, leads("away"));

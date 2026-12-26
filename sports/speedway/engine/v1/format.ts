@@ -31,6 +31,12 @@ export type SubstitutionRules = {
   reserveSlot: number;
   /** The reserve may ride at most this many heats. */
   reserveMaxHeats: number;
+  /**
+   * Junior slots. A rider of such a slot can be replaced only by a rider of another junior slot:
+   * as a tactical change by any of them, as a normal change only by the pure reserve.
+   * Empty = the format has no junior slots.
+   */
+  juniorSlots: readonly number[];
   tactical: {
     /** The team must trail by at least this many points after the previous heat. */
     trailingBy: number;

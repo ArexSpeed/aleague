@@ -56,7 +56,7 @@ export function ridesOf(
   ).length;
 }
 
-/** The most heats a rider may ride: the reserve has his own limit, a tactical rider one more than the rest. */
+/** The most heats a rider may ride: one more after a tactical ride, the reserve has his own limit without it. */
 export function heatLimit(
   rules: SubstitutionRules,
   setup: MatchSetup,
@@ -64,10 +64,8 @@ export function heatLimit(
   riderId: string,
   slot: number,
 ): number {
-  if (slot === rules.reserveSlot) return rules.reserveMaxHeats;
-  return isTactical(setup, played, riderId)
-    ? rules.maxHeatsPerRiderWithTactical
-    : rules.maxHeatsPerRider;
+  if (isTactical(setup, played, riderId)) return rules.maxHeatsPerRiderWithTactical;
+  return slot === rules.reserveSlot ? rules.reserveMaxHeats : rules.maxHeatsPerRider;
 }
 
 /**
@@ -107,7 +105,14 @@ export function validateSubstitution(
   if (squad[planned.slot - 1]!.id === rider.id) return fail("A rider cannot replace himself");
 
   const slot = squad.findIndex((r) => r.id === rider.id) + 1; // 0 = not in this squad
+  const juniorStart = rules.juniorSlots.includes(planned.slot);
+  if (juniorStart && !rules.juniorSlots.includes(slot)) {
+    return fail("A junior can be replaced only by another junior");
+  }
   if (substitution.kind === "normal") {
+    if (juniorStart && slot !== rules.reserveSlot) {
+      return fail("A junior can be replaced as a normal change only by the reserve");
+    }
     if (!format.normalSubstituteSlots.includes(slot)) {
       return fail(normalSubstituteError(format.normalSubstituteSlots));
     }

@@ -3,9 +3,11 @@ import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import {
   createRng,
   ENGINE_VERSION,
+  overall,
   pickSquad,
   rollDayForm,
   rollWeather,
+  SQUAD_ROTATION,
   surfaceOf,
   type EngineRider,
   type MatchSetup,
@@ -61,7 +63,12 @@ export const nationSquadRiders = (
  * Default squad: rider ids by slot. The size and the junior rule come from the competition's match format.
  * A club picks from all its riders, a nation only from its national squad of 10 (the junior one in Nation Junior).
  */
-export function defaultSquadIds(competitionId: string, ref: string, nationSquads?: NationSquads) {
+export function defaultSquadIds(
+  competitionId: string,
+  ref: string,
+  nationSquads?: NationSquads,
+  seed?: string,
+) {
   const participant = participantOf(competitionId, ref);
   if (!participant) throw new Error(`Unknown participant "${ref}" in ${competitionId}`);
   const pool =
@@ -71,6 +78,11 @@ export function defaultSquadIds(competitionId: string, ref: string, nationSquads
   return pickSquad(
     pool.map((r) => ({ ...toEngineRider(r), age: r.age })),
     squadRulesOf(competitionId),
+    (rider) => {
+      if (!seed) return overall(rider);
+      const roll = createRng(`${seed}:squad:${rider.id}`)();
+      return overall(rider) * (1 + SQUAD_ROTATION * (2 * roll - 1));
+    },
   ).map((r) => r.id);
 }
 
@@ -111,8 +123,8 @@ export function newStoredMatch(
     weather: rollWeather(createRng(`${seed}:weather`)),
     ...(fromDraw ? { homeId, awayId } : {}),
     squads: {
-      home: defaultSquadIds(fixture.competitionId, homeId, nationSquads),
-      away: defaultSquadIds(fixture.competitionId, awayId, nationSquads),
+      home: defaultSquadIds(fixture.competitionId, homeId, nationSquads, seed),
+      away: defaultSquadIds(fixture.competitionId, awayId, nationSquads, seed),
     },
     heats: [],
   };

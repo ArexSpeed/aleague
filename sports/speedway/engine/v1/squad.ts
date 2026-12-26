@@ -29,9 +29,10 @@ export const overall = (r: EngineRider) =>
 export function pickSquad<T extends EngineRider & { age: number }>(
   riders: T[],
   rules: SquadRules = CLASSIC_SQUAD_RULES,
+  score: (rider: T) => number = overall,
 ): T[] {
   const { size } = rules;
-  const ranked = [...riders].sort((a, b) => overall(b) - overall(a) || a.id.localeCompare(b.id));
+  const ranked = [...riders].sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
 
   if (rules.juniors === "none") {
     if (ranked.length < size) throw new Error(`Squad needs ${size} riders, got ${riders.length}`);

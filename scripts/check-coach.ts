@@ -190,8 +190,8 @@ if (shouldCheck) {
     { name: "a coach adds points", ok: meanGain > 0, detail: meanGain.toFixed(2) },
     { name: "helped more often than hurt", ok: better > worse, detail: `${better} / ${worse}` },
     {
-      name: "0.5-3 changes per team",
-      ok: normalPerTeam + tacticPerTeam >= 0.5 && normalPerTeam + tacticPerTeam <= 3,
+      name: "1-5 changes per team",
+      ok: normalPerTeam + tacticPerTeam >= 1 && normalPerTeam + tacticPerTeam <= 5,
       detail: (normalPerTeam + tacticPerTeam).toFixed(2),
     },
     {

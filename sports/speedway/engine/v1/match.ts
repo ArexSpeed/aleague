@@ -117,6 +117,16 @@ function ranking(heats: PlayedHeat[], side: Side, squad: EngineRider[]): number[
     );
 }
 
+/** A rider who already rode this many heats (not counting a tactical one) cannot be nominated. */
+function spent(format: MatchFormat, heats: PlayedHeat[], riderId: string): boolean {
+  const limit = format.substitutions?.maxHeatsPerRider;
+  if (limit === undefined) return false;
+  const rides = heats.filter((heat) =>
+    heat.riders.some((r) => r.riderId === riderId && r.substitution !== "tactic"),
+  );
+  return rides.length >= limit;
+}
+
 /** The nominated pair of a side: slots in rank order (0 = higher ranked), see NominatedHeatDef. */
 function nominatedPair(
   format: MatchFormat,
@@ -129,7 +139,7 @@ function nominatedPair(
   const rank =
     format.nominated.rule === "nation-ranking"
       ? rankTeam(heats, side, squad)
-      : ranking(heats, side, squad);
+      : ranking(heats, side, squad).filter((slot) => !spent(format, heats, squad[slot - 1]!.id));
   const pool = rank.slice(def.ranks[0] - 1, def.ranks[1]);
   if (def.pick === "best-overall")
     pool.sort((a, b) => overall(squad[b - 1]!) - overall(squad[a - 1]!));

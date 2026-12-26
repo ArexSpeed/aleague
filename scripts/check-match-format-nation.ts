@@ -492,6 +492,7 @@ assert.deepEqual(
   {
     reserveSlot: 7,
     reserveMaxHeats: 5,
+    juniorSlots: [],
     tactical: { trailingBy: 6, oncePerRider: true },
     maxHeatsPerRider: 5,
     maxHeatsPerRiderWithTactical: 6,
@@ -499,7 +500,19 @@ assert.deepEqual(
   },
   "substitution rules",
 );
-assert.equal(CLASSIC_15.substitutions, null, "the club league does not validate substitutions");
+assert.deepEqual(
+  CLASSIC_15.substitutions,
+  {
+    reserveSlot: 8,
+    reserveMaxHeats: 5,
+    juniorSlots: [6, 7, 8],
+    tactical: { trailingBy: 6, oncePerRider: true },
+    maxHeatsPerRider: 5,
+    maxHeatsPerRiderWithTactical: 6,
+    tacticalPointsMultiplier: 1,
+  },
+  "club league substitution rules",
+);
 
 const awaySquad = squadOf("A");
 const H = (n: number) => homeSquad[n - 1]!;
@@ -553,11 +566,11 @@ function nextHeat(
   );
 }
 
-// The club league: substitutions are not validated by the format.
+// The club league enforces the tactical deficit.
 assert.deepEqual(
   validateSubstitution(CLASSIC_15, setupOf(), [], 1, 1, { rider: H(7), kind: "tactic" }),
-  { ok: true },
-  "classic-15: no validation",
+  { ok: false, error: DEFICIT },
+  "classic-15 tactical deficit",
 );
 
 // Basic rules at the start of a match (heat 1 = H1, A1, H2, A2 on tracks A-D).
@@ -959,10 +972,11 @@ for (let attempt = 1; attempt <= 10; attempt++) {
   applySubstitutions(done, { 1: { 1: { riderId: done.squads.home[6]!, kind: "normal" } } });
   assert.equal(done.substitutions?.[1], undefined, "heat 1 was ridden: the draft is skipped");
 
-  // The club league has no rules: a tactical substitution is saved as before.
+  // The club league validates tactical changes and only allows the next heat.
   const club = newStoredMatch(SEASON_FIXTURES.find((f) => f.competitionId === "east-gold")!.id, 0);
-  assert.doesNotThrow(() =>
-    applySubstitutions(club, { 5: { 1: { riderId: club.squads.home[7]!, kind: "tactic" } } }),
+  assert.throws(
+    () => applySubstitutions(club, { 5: { 1: { riderId: club.squads.home[7]!, kind: "tactic" } } }),
+    /Tactical substitution can be set only for the next heat/,
   );
 }
 
