@@ -11,6 +11,8 @@ export type FixtureGroupData = {
   fixtures?: FixtureCardData[];
   /** Custom body instead of the flat list (e.g. cup place groups and pairs). */
   content?: ReactNode;
+  /** Extra controls of the whole group, under its header. */
+  actions?: ReactNode;
 };
 
 /** Rounds / matchdays with their fixtures. Scrolls on its own, the toolbar above stays put. */
@@ -37,6 +39,7 @@ export function FixtureList({ groups, empty }: { groups: FixtureGroupData[]; emp
               </span>
             ) : null}
           </header>
+          {group.actions ? <div className="mb-2 px-1">{group.actions}</div> : null}
           {group.content ?? (
             <ul className="space-y-2">
               {(group.fixtures ?? []).map((fixture) => (

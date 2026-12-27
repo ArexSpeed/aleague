@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { TeamLogo } from "@/components/data/team-logo";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,8 @@ export type FixtureCardData = {
   matchHref: string | null;
   /** Small caption under the score, e.g. "Leg 1". */
   label?: string;
+  /** Extra controls under the match (e.g. schedule of the owner). */
+  actions?: ReactNode;
 };
 
 const SCORE_TONE = {
@@ -128,6 +131,9 @@ export function FixtureCard({ fixture }: { fixture: FixtureCardData }) {
       )}
 
       <TeamSide team={away} align="right" />
+      {fixture.actions ? (
+        <div className="col-span-3 flex justify-center">{fixture.actions}</div>
+      ) : null}
     </li>
   );
 }

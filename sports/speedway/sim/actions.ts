@@ -51,6 +51,7 @@ import {
   SIM_UNAVAILABLE_ERROR,
   type MatchCapabilities,
 } from "./match-capabilities";
+import { readAutoIds, saveManual } from "./live/store";
 
 /**
  * Null when the owner may use the test tools, otherwise the error to return. Returned, not thrown:
@@ -68,8 +69,15 @@ const refresh = () => revalidatePath("/", "layout");
 type ActionResult = { ok: true } | { ok: false; error: string };
 
 /** Null when the match allows it; otherwise the error to return (not thrown, like other validation errors). */
-function locked(fixtureId: string, need: keyof MatchCapabilities): ActionResult | null {
-  return matchCapabilities(fixtureId)[need] ? null : { ok: false, error: SIM_UNAVAILABLE_ERROR };
+async function locked(
+  fixtureId: string,
+  need: keyof MatchCapabilities,
+): Promise<ActionResult | null> {
+  if (!matchCapabilities(fixtureId)[need]) return { ok: false, error: SIM_UNAVAILABLE_ERROR };
+  if (need === "simulate" && (await readAutoIds([fixtureId])).has(fixtureId)) {
+    return { ok: false, error: "This match is in Auto mode. Switch it to Simulate first." };
+  }
+  return null;
 }
 
 /** The stored match, or a fresh one that has not been started (and not saved) yet. A cup match takes its clubs from the draw. */
@@ -176,7 +184,7 @@ export async function saveLineupAction(
 ): Promise<ActionResult> {
   const denied = await ownerOff();
   if (denied) return denied;
-  const blocked = locked(fixtureId, "editLineup");
+  const blocked = await locked(fixtureId, "editLineup");
   if (blocked) return blocked;
   try {
     const opened = await openMatch(fixtureId);
@@ -208,7 +216,7 @@ export async function saveRiderRatingsAction(
 ): Promise<ActionResult> {
   const denied = await guard();
   if (denied) return denied;
-  const blocked = locked(fixtureId, "editLineup");
+  const blocked = await locked(fixtureId, "editLineup");
   if (blocked) return blocked;
   if (!RIDER_BY_ID.has(riderId)) return { ok: false, error: "Unknown rider" };
   const parsed = riderRatingsSchema.safeParse(ratings);
@@ -230,7 +238,7 @@ export async function startHeatAction(
 ): Promise<ActionResult> {
   const denied = await guard();
   if (denied) return denied;
-  const blocked = locked(fixtureId, "simulate");
+  const blocked = await locked(fixtureId, "simulate");
   if (blocked) return blocked;
   const opened = await openMatch(fixtureId);
   if (!opened.ok) return opened;
@@ -252,7 +260,7 @@ export async function setHeatAction(
 ): Promise<ActionResult> {
   const denied = await guard();
   if (denied) return denied;
-  const blocked = locked(fixtureId, "simulate");
+  const blocked = await locked(fixtureId, "simulate");
   if (blocked) return blocked;
   const opened = await openMatch(fixtureId);
   if (!opened.ok) return opened;
@@ -270,7 +278,7 @@ export async function setHeatAction(
 export async function undoHeatAction(fixtureId: string): Promise<ActionResult> {
   const denied = await guard();
   if (denied) return denied;
-  const blocked = locked(fixtureId, "simulate");
+  const blocked = await locked(fixtureId, "simulate");
   if (blocked) return blocked;
   const rewind = await canRewind(fixtureId);
   if (!rewind.ok) return rewind;
@@ -291,7 +299,7 @@ export async function simulateMatchAction(
 ): Promise<ActionResult> {
   const denied = await guard();
   if (denied) return denied;
-  const blocked = locked(fixtureId, "simulate");
+  const blocked = await locked(fixtureId, "simulate");
   if (blocked) return blocked;
   const opened = await openMatch(fixtureId);
   if (!opened.ok) return opened;
@@ -308,7 +316,7 @@ export async function simulateMatchAction(
 export async function resetMatchAction(fixtureId: string): Promise<ActionResult> {
   const denied = await guard();
   if (denied) return denied;
-  const blocked = locked(fixtureId, "simulate");
+  const blocked = await locked(fixtureId, "simulate");
   if (blocked) return blocked;
   const rewind = await canRewind(fixtureId);
   if (!rewind.ok) return rewind;
@@ -332,8 +340,11 @@ export async function simulateRoundAction(group: string, matchday: number) {
 
   // One read for the whole round, one write for everything that changed.
   const rows = await getRows(fixtures.map((f) => f.id));
+  const auto = await readAutoIds(fixtures.map((f) => f.id));
   const changed: StoredMatch[] = [];
   for (const fixture of fixtures) {
+    // Matches in Auto mode belong to the cron.
+    if (auto.has(fixture.id)) continue;
     const row = rows.get(fixture.id);
     const clubs = participants.get(fixture.id);
     // A final stage match whose clubs are not known yet.
@@ -392,6 +403,8 @@ export async function resetSeasonAction() {
   const denied = await guard();
   if (denied) return denied;
   await clearMatches();
+  // Without results nothing may start by itself.
+  await saveManual([...FIXTURE_BY_ID.keys()]);
   refresh();
 }
 

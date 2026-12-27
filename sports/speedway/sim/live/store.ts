@@ -2,7 +2,6 @@ import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import {
   matchOrderSchema,
   scheduleEntrySchema,
-  type MatchMode,
   type MatchOrder,
   type ScheduleEntry,
 } from "@/sports/speedway/types/schedule";
@@ -69,16 +68,66 @@ export async function saveKickoffs(kickoffs: { fixtureId: string; startsAt: stri
   if (error) fail(error);
 }
 
-/** Auto / Simulate. Only matches that already have a kickoff (a row) can be switched. */
-export async function saveMode(fixtureIds: string[], mode: MatchMode) {
-  for (let from = 0; from < fixtureIds.length; from += 100) {
+const parts = <T>(items: T[], size = 100) =>
+  Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
+    items.slice(i * size, (i + 1) * size),
+  );
+
+/** Which of these matches are run by the cron. */
+export async function readAutoIds(fixtureIds: string[]): Promise<Set<string>> {
+  const auto = new Set<string>();
+  for (const part of parts(fixtureIds)) {
+    const { data, error } = await supabase()
+      .from(SCHEDULE)
+      .select("fixture_id")
+      .eq("season_id", SEASON)
+      .eq("mode", "auto")
+      .in("fixture_id", part);
+    if (error) fail(error);
+    for (const r of data ?? []) auto.add(r.fixture_id as string);
+  }
+  return auto;
+}
+
+/** Back to Simulate (for a started match this is a pause). */
+export async function saveManual(fixtureIds: string[]) {
+  for (const part of parts(fixtureIds)) {
     const { error } = await supabase()
       .from(SCHEDULE)
-      .update({ mode })
+      .update({ mode: "manual" })
       .eq("season_id", SEASON)
-      .in("fixture_id", fixtureIds.slice(from, from + 100));
+      .in("fixture_id", part);
     if (error) fail(error);
   }
+}
+
+/**
+ * Auto. A match not started yet needs a kickoff in the future; a started one goes on in a minute.
+ * Returns how many matches were switched.
+ */
+export async function saveAuto(notStarted: string[], started: string[]): Promise<number> {
+  const now = Date.now();
+  let switched = 0;
+  const update = async (ids: string[], values: Record<string, string>, onlyFuture: boolean) => {
+    for (const part of parts(ids)) {
+      let query = supabase()
+        .from(SCHEDULE)
+        .update(values)
+        .eq("season_id", SEASON)
+        .in("fixture_id", part);
+      if (onlyFuture) query = query.gt("starts_at", new Date(now).toISOString());
+      const { data, error } = await query.select("fixture_id");
+      if (error) fail(error);
+      switched += data?.length ?? 0;
+    }
+  };
+  await update(notStarted, { mode: "auto" }, true);
+  await update(
+    started,
+    { mode: "auto", next_heat_at: new Date(now + 60_000).toISOString() },
+    false,
+  );
+  return switched;
 }
 
 export async function readOrders(fixtureId: string): Promise<MatchOrder[]> {

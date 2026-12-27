@@ -1,6 +1,11 @@
 import { z } from "zod";
+import { cache } from "react";
+import { connection } from "next/server";
 
 import { CLUBS, LEAGUE_FINAL_FIXTURES, SEASON_FIXTURES } from "@/sports/speedway/data/season";
+import { KICKOFF_TIMES } from "@/sports/speedway/sim/live/league-schedule";
+import { readSchedule } from "@/sports/speedway/sim/live/store";
+import { toGameTime } from "@/sports/speedway/sim/live/warsaw-time";
 import { scoreOf, type MatchLike } from "@/sports/speedway/sim/match-summary";
 import { resolveLeagueStages } from "@/sports/speedway/sim/league/resolve";
 import { readSummaries } from "@/sports/speedway/sim/results-store";
@@ -11,12 +16,12 @@ import {
   type FixtureWithTeams,
   type TeamRef,
 } from "@/sports/speedway/types/fixtures";
+import type { ScheduleEntry } from "@/sports/speedway/types/schedule";
 import { resolveLeagueIds } from "./league";
 import { getCupFixture } from "./cup";
 import { getNationFixture } from "./nations";
 import { getSuperCupFixture } from "./supercup";
 
-const KICKOFF_TIMES = ["16:30", "17:00", "18:00", "19:30"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Week 1 starts on Sunday 8 Nov 2026; one calendar week per week number. TODO: game clock. */
 const FIRST_WEEK = Date.UTC(2026, 10, 8);
@@ -85,8 +90,23 @@ function withClubs(fixtures: Fixture[], matches: Record<string, MatchLike>): Fix
   });
 }
 
-/** Teams and, for finished matches, the final score. */
-function hydrate(fixtures: Fixture[], matches: Record<string, MatchLike>): FixtureWithTeams[] {
+/** Saved kickoffs of the season, once per request. A page still works when they cannot be read. */
+export const getSchedule = cache(async (): Promise<Map<string, ScheduleEntry>> => {
+  await connection();
+  try {
+    return await readSchedule();
+  } catch (error) {
+    console.error("readSchedule failed", error);
+    return new Map();
+  }
+});
+
+/** Teams, the saved kickoff and, for finished matches, the final score. */
+async function hydrate(
+  fixtures: Fixture[],
+  matches: Record<string, MatchLike>,
+): Promise<FixtureWithTeams[]> {
+  const schedule = await getSchedule();
   return fixtures.flatMap((fixture) => {
     const home = TEAM_REFS.get(fixture.homeId);
     const away = TEAM_REFS.get(fixture.awayId);
@@ -94,8 +114,16 @@ function hydrate(fixtures: Fixture[], matches: Record<string, MatchLike>): Fixtu
 
     const stored = matches[fixture.id];
     const score = stored && isFinished(stored) ? scoreOf(stored) : null;
+    const startsAt = schedule.get(fixture.id)?.startsAt;
     return [
-      { ...fixture, homeScore: score?.home ?? null, awayScore: score?.away ?? null, home, away },
+      {
+        ...fixture,
+        ...(startsAt ? toGameTime(startsAt) : {}),
+        homeScore: score?.home ?? null,
+        awayScore: score?.away ?? null,
+        home,
+        away,
+      },
     ];
   });
 }
@@ -115,13 +143,13 @@ export async function getMatchdayFixtures(
 ): Promise<FixtureWithTeams[]> {
   const matches = await readSummaries();
   const fixtures = inGroup(group).filter((f) => f.matchday === matchday);
-  return hydrate(withClubs(fixtures, matches), matches);
+  return await hydrate(withClubs(fixtures, matches), matches);
 }
 
 /** All league fixtures of the group, with teams; the tab filters and groups them. */
 export async function getFixtures(group?: string): Promise<FixtureWithTeams[]> {
   const matches = await readSummaries();
-  return hydrate(withClubs(inGroup(group), matches), matches);
+  return await hydrate(withClubs(inGroup(group), matches), matches);
 }
 
 /** Why the final stage of the selected league is not there yet; null when nothing is pending. */
@@ -140,7 +168,7 @@ export async function getFixture(id: string): Promise<FixtureWithTeams | null> {
   if (id.startsWith("nation-")) return getNationFixture(id);
   const matches = await readSummaries();
   const fixtures = FIXTURES.filter((f) => f.id === id);
-  const [fixture] = hydrate(withClubs(fixtures, matches), matches);
+  const [fixture] = await hydrate(withClubs(fixtures, matches), matches);
   return fixture ?? null;
 }
 
@@ -150,5 +178,5 @@ export async function getTeamFixtures(teamId: string): Promise<FixtureWithTeams[
   const own = withClubs(FIXTURES, matches)
     .filter((f) => f.homeId === teamId || f.awayId === teamId)
     .sort((a, b) => a.matchday - b.matchday);
-  return hydrate(own, matches);
+  return await hydrate(own, matches);
 }

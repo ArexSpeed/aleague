@@ -4,6 +4,7 @@ import type { FixtureGroupData } from "@/components/fixtures/fixture-list";
 import { getFixtureStatus } from "@/components/fixtures/fixture-status";
 import { formatDate } from "@/lib/format";
 import type { FixtureWithTeams } from "@/sports/speedway/types/fixtures";
+import { kickoffLabel } from "@/sports/speedway/views/matches/match/kickoff";
 import { buildLeagueHref, type LeagueParams } from "./search-params";
 
 /** Fixtures -> card data. Shared by the Fixtures tab and the team's Games tab in the aside. */
@@ -39,8 +40,19 @@ export function toCard(f: FixtureWithTeams, params: LeagueParams, today: string)
   };
 }
 
+/** Owner's controls of rounds and matches; missing for guests and for the aside. */
+export type ScheduleControls = {
+  round: (matchday: number, fixtures: FixtureWithTeams[]) => FixtureGroupData["actions"];
+  match: (fixture: FixtureWithTeams) => FixtureCardData["actions"];
+};
+
 /** One group per round, in the order of the given fixtures. */
-export function toGroups(fixtures: FixtureWithTeams[], params: LeagueParams, today: string): FixtureGroupData[] {
+export function toGroups(
+  fixtures: FixtureWithTeams[],
+  params: LeagueParams,
+  today: string,
+  controls?: ScheduleControls,
+): FixtureGroupData[] {
   const byRound = new Map<number, FixtureWithTeams[]>();
   for (const f of fixtures) byRound.set(f.matchday, [...(byRound.get(f.matchday) ?? []), f]);
 
@@ -49,6 +61,11 @@ export function toGroups(fixtures: FixtureWithTeams[], params: LeagueParams, tod
     title: `Round ${round}`,
     // Round with no results yet: show when it is played.
     meta: items.every((f) => !isPlayed(f)) ? formatDate(items[0].date) : undefined,
-    fixtures: items.map((f) => toCard(f, params, today)),
+    actions: items.every(isPlayed) ? undefined : controls?.round(round, items),
+    fixtures: items.map((f) => ({
+      ...toCard(f, params, today),
+      label: isPlayed(f) ? undefined : kickoffLabel(f),
+      actions: isPlayed(f) ? undefined : controls?.match(f),
+    })),
   }));
 }
