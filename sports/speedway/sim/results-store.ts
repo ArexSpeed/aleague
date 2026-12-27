@@ -8,6 +8,7 @@ import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import { applyStoredRiders } from "@/sports/speedway/data/stored-riders";
 import { storedRiderSchema, type StoredRider } from "@/sports/speedway/types/roster-edit";
 import { summarizeMatch, type MatchSummary } from "./match-summary";
+import { assertSeasonWritable } from "./season-store";
 
 /**
  * Match results of the test version, kept in one Supabase table: `sim_matches`,
@@ -124,6 +125,8 @@ export async function getRows(fixtureIds: string[]): Promise<Map<string, MatchRo
 
 /** Saves matches (insert or update). Does not touch `attempt`. */
 export async function saveMatches(matches: StoredMatch[]) {
+  await assertSeasonWritable();
+  if (!matches.length) return;
   const db = supabase();
   if (!db) return;
 
@@ -145,6 +148,7 @@ export const saveMatch = (match: StoredMatch) => saveMatches([match]);
 
 /** Empties a match; `reroll` makes the next run of it a different match. */
 export async function removeMatch(fixtureId: string, reroll: boolean) {
+  await assertSeasonWritable();
   const db = supabase();
   if (!db) return;
 
@@ -161,6 +165,7 @@ export async function removeMatch(fixtureId: string, reroll: boolean) {
 
 /** Empties every match of the season; each of them is a different match next time. */
 export async function clearMatches() {
+  await assertSeasonWritable();
   const db = supabase();
   if (!db) return;
 
@@ -281,6 +286,7 @@ export async function readSummariesByPrefix(
 
 /** Saves one record that is not a match (individual cycle / tournament). `data` is validated by the caller. */
 export async function saveRecord(id: string, data: unknown) {
+  await assertSeasonWritable();
   const { error } = await supabase()
     .from(TABLE)
     .upsert({ season_id: SEASON, fixture_id: id, data }, { onConflict: CONFLICT });
@@ -289,6 +295,7 @@ export async function saveRecord(id: string, data: unknown) {
 
 /** Several records in one request. */
 export async function saveRecords(records: { id: string; data: unknown }[]) {
+  await assertSeasonWritable();
   if (!records.length) return;
   const { error } = await supabase()
     .from(TABLE)

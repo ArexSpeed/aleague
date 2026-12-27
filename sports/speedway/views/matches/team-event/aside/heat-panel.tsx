@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { isOwner } from "@/lib/auth/owner";
+import { canEditSeason } from "@/sports/speedway/sim/sim-access";
 import { cn } from "@/lib/utils";
 import type { EventMatchView } from "@/sports/speedway/api/team-event-match";
 import { HELMETS, HelmetDot } from "../../match/shared/helmet";
@@ -20,7 +20,7 @@ export async function HeatPanel({ match, params }: { match: EventMatchView; para
     );
   }
 
-  const owner = await isOwner();
+  const owner = await canEditSeason();
   const wanted = params.heat ?? match.nextHeat ?? 1;
   const heat = match.heats.find((item) => item.number === wanted) ?? match.heats[0]!;
 

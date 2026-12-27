@@ -3,6 +3,9 @@ import { Suspense, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { requireSport, SPORT_IDS } from "@/sports/registry";
 import { OwnerScope } from "@/components/auth/owner-scope";
+import { isOwner } from "@/lib/auth/owner";
+import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
+import { readSeasonStatus } from "@/sports/speedway/sim/season-store";
 
 type SportLayoutProps = {
   children: ReactNode;
@@ -29,9 +32,13 @@ export default function SportLayout(props: SportLayoutProps) {
 async function SportShell({ children, params }: SportLayoutProps) {
   const { sport } = await params;
   const { config } = requireSport(sport);
+  const owner = await isOwner();
+  const active =
+    sport !== "speedway" ||
+    (await readSeasonStatus(CURRENT_SEASON_ID)) === "active";
 
   return (
-    <OwnerScope>
+    <OwnerScope isOwner={owner && active}>
       <AppShell sport={config.id} sportName={config.name}>
         {children}
       </AppShell>

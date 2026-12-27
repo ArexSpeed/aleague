@@ -1,5 +1,6 @@
 import { AuthError, isOwner, requireOwner } from "@/lib/auth/owner";
 import { isSimEnabled } from "./sim-config";
+import { readSeasonStatus } from "./season-store";
 
 type Failure = { ok: false; error: string };
 
@@ -22,5 +23,14 @@ export async function ownerOff(): Promise<Failure | null> {
 
 /** For server components: simulation tools are shown to the owner only, and only when SIM_TOOLS is on. */
 export async function canSimulate(): Promise<boolean> {
-  return isSimEnabled() && (await isOwner());
+  return (
+    isSimEnabled() &&
+    (await isOwner()) &&
+    (await readSeasonStatus()) === "active"
+  );
+}
+
+/** Whether owner edits are available in the active season. */
+export async function canEditSeason(): Promise<boolean> {
+  return (await isOwner()) && (await readSeasonStatus()) === "active";
 }
