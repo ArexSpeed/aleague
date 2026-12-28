@@ -1,7 +1,11 @@
 import { InfoCard, InfoRow } from "@/components/data/info-card";
 import { LinkSelect } from "@/components/toggle/link-select";
 import { cn } from "@/lib/utils";
-import { getClubHistory, getClubMedals, type ClubHistoryRow } from "@/sports/speedway/api/club-history";
+import {
+  getClubHistory,
+  getClubMedals,
+  type ClubHistoryRow,
+} from "@/sports/speedway/api/club-history";
 import { getClubPanelData } from "@/sports/speedway/api/club-panel";
 import { getRoster } from "@/sports/speedway/api/roster";
 import {
@@ -32,9 +36,13 @@ export function ClubInfoPanel({ club }: { club: ClubCardData }) {
 
       <InfoCard title="Stadium & track">
         <InfoRow label="Stadium">{club.stadium?.name ?? dash}</InfoRow>
-        <InfoRow label="Capacity">{club.stadium?.capacity?.toLocaleString("en-US") ?? dash}</InfoRow>
+        <InfoRow label="Capacity">
+          {club.stadium?.capacity?.toLocaleString("en-US") ?? dash}
+        </InfoRow>
         <InfoRow label="Track length">
-          <span className="text-brand">{club.trackLength !== undefined ? `${club.trackLength} m` : dash}</span>
+          <span className="text-brand">
+            {club.trackLength !== undefined ? `${club.trackLength} m` : dash}
+          </span>
         </InfoRow>
         <InfoRow label="Surface">{club.surface ?? dash}</InfoRow>
       </InfoCard>
@@ -48,7 +56,11 @@ export async function ClubRidersPanel({ clubId }: { clubId: string }) {
   const sorted = [...riders].sort((a, b) => getSkillAverage(b.skills) - getSkillAverage(a.skills));
 
   if (sorted.length === 0) {
-    return <p className="pt-4 text-center text-sm font-semibold text-fg-faint">Squad not announced yet</p>;
+    return (
+      <p className="text-fg-faint pt-4 text-center text-sm font-semibold">
+        Squad not announced yet
+      </p>
+    );
   }
 
   return (
@@ -58,20 +70,20 @@ export async function ClubRidersPanel({ clubId }: { clubId: string }) {
         return (
           <li
             key={rider.id}
-            className="flex items-center gap-3 rounded-xl border border-line bg-surface px-3 py-2"
+            className="border-line bg-surface flex items-center gap-3 rounded-xl border px-3 py-2"
           >
             <span className="flex min-w-0 flex-1 flex-col leading-tight">
-              <span className="truncate text-sm font-black text-fg uppercase">
+              <span className="text-fg truncate text-sm font-black uppercase">
                 {rider.firstName} {rider.lastName}
               </span>
-              <span className="truncate text-[11px] font-semibold text-fg-faint">
+              <span className="text-fg-faint truncate text-[11px] font-semibold">
                 S {strength} · T {technique} · F {fighting} · R {reflex} · C {condition}
               </span>
             </span>
-            <span className="rounded-md bg-fg/5 px-2 py-1 text-[11px] font-black text-fg-muted">
+            <span className="bg-fg/5 text-fg-muted rounded-md px-2 py-1 text-[11px] font-black">
               {rider.age} y
             </span>
-            <span className="rounded-md bg-brand px-2 py-1 text-[11px] font-black text-brand-foreground">
+            <span className="bg-brand text-brand-foreground rounded-md px-2 py-1 text-[11px] font-black">
               {getSkillAverage(rider.skills).toFixed(1)}
             </span>
           </li>
@@ -89,7 +101,9 @@ export async function ClubStatsPanel({ clubId, params }: { clubId: string; param
   return (
     <>
       <div className="flex shrink-0 items-center justify-between gap-2 pb-2">
-        <span className="text-[10px] font-bold tracking-wider text-fg-faint uppercase">Competition</span>
+        <span className="text-fg-faint text-[10px] font-bold tracking-wider uppercase">
+          Competition
+        </span>
         <LinkSelect
           label="Competition"
           value={params.source}
@@ -103,7 +117,11 @@ export async function ClubStatsPanel({ clubId, params }: { clubId: string; param
       {data.event ? (
         <EventStats stats={data.event.stats} />
       ) : (
-        <TeamStats place={data.place} stats={data.stats} showLeaguePoints={params.source === "league"} />
+        <TeamStats
+          place={data.place}
+          stats={data.stats}
+          showLeaguePoints={params.source === "league"}
+        />
       )}
     </>
   );
@@ -124,9 +142,9 @@ const PLACE_CLASS: Record<number, string> = {
 function HistoryLine({ row }: { row: ClubHistoryRow }) {
   return (
     <li className="flex items-center gap-3 py-2.5 text-sm">
-      <span className="min-w-0 flex-1 truncate font-semibold text-fg">{row.name}</span>
+      <span className="text-fg min-w-0 flex-1 truncate font-semibold">{row.name}</span>
       {row.record ? (
-        <span className="shrink-0 text-xs font-bold text-fg-muted">
+        <span className="text-fg-muted shrink-0 text-xs font-bold">
           {row.record.won}-{row.record.draw}-{row.record.lose} · {row.record.points} pts
         </span>
       ) : null}
@@ -143,27 +161,29 @@ function HistoryLine({ row }: { row: ClubHistoryRow }) {
 }
 
 /** Medals of all finished seasons, then the club's place in every competition of each season. */
-export function ClubHistoryPanel({ clubId }: { clubId: string }) {
-  const seasons = getClubHistory(clubId);
+export async function ClubHistoryPanel({ clubId }: { clubId: string }) {
+  const seasons = await getClubHistory(clubId);
 
   return (
     <div className="space-y-3">
-      <TrophyCase trophies={getClubMedals(clubId)} large />
+      <TrophyCase trophies={await getClubMedals(clubId)} large />
 
       {seasons.length === 0 ? (
-        <p className="pt-2 text-center text-sm font-semibold text-fg-faint">No finished seasons yet</p>
+        <p className="text-fg-faint pt-2 text-center text-sm font-semibold">
+          No finished seasons yet
+        </p>
       ) : (
         seasons.map((season) => (
           <section key={season.seasonId}>
-            <h3 className="mb-1 text-[10px] font-black tracking-wider text-brand uppercase">
+            <h3 className="text-brand mb-1 text-[10px] font-black tracking-wider uppercase">
               {season.seasonLabel}
             </h3>
             {season.rows.length === 0 ? (
-              <p className="rounded-2xl border border-line bg-surface px-3 py-2.5 text-sm font-semibold text-fg-faint">
+              <p className="border-line bg-surface text-fg-faint rounded-2xl border px-3 py-2.5 text-sm font-semibold">
                 No results
               </p>
             ) : (
-              <ul className="divide-y divide-line rounded-2xl border border-line bg-surface px-3">
+              <ul className="divide-line border-line bg-surface divide-y rounded-2xl border px-3">
                 {season.rows.map((row) => (
                   <HistoryLine key={row.competitionId} row={row} />
                 ))}

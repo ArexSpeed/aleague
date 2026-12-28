@@ -1,3 +1,4 @@
+import { resolveHistorySeason } from "@/sports/speedway/api/history-store";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 
@@ -30,7 +31,11 @@ export function CupPage(props: CompetitionViewProps) {
 
 async function CupContent({ searchParams, sport }: CompetitionViewProps) {
   const raw = await searchParams;
-  const params = parseCupParams(raw);
+  const parsed = parseCupParams(raw);
+  const params =
+    parsed.tab === "history"
+      ? { ...parsed, season: await resolveHistorySeason(parsed.season) }
+      : parsed;
 
   const hasAside =
     params.competition === "cup" &&
@@ -58,7 +63,7 @@ async function CupContent({ searchParams, sport }: CompetitionViewProps) {
   );
 
   if (params.tab === "history") {
-    const history = getCompetitionHistory(
+    const history = await getCompetitionHistory(
       params.season,
       params.competition === "supercup" ? "cup-supercup" : "cup-cup",
     );

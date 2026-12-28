@@ -21,9 +21,7 @@ function createSupabase() {
 let client: ReturnType<typeof createSupabase> | undefined;
 const supabase = () => (client ??= createSupabase());
 
-async function loadSeasonStatus(
-  seasonId: string = CURRENT_SEASON_ID,
-): Promise<SeasonStatus> {
+async function loadSeasonStatus(seasonId: string = CURRENT_SEASON_ID): Promise<SeasonStatus> {
   const db = supabase();
   if (!db) return "closed";
 
@@ -41,17 +39,11 @@ async function loadSeasonStatus(
 export const readSeasonStatus = cache(loadSeasonStatus);
 
 /** Change status only after the caller has verified ownership. */
-export async function setSeasonStatus(
-  seasonId: string,
-  status: SeasonStatus,
-): Promise<void> {
+export async function setSeasonStatus(seasonId: string, status: SeasonStatus): Promise<void> {
   const db = supabase();
   if (!db) throw new Error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY");
 
-  const { error } = await db
-    .from(TABLE)
-    .update({ status })
-    .eq("season_id", seasonId);
+  const { error } = await db.from(TABLE).update({ status }).eq("season_id", seasonId);
   if (error) throw new Error(`Database error: ${error.message}`);
 }
 
@@ -59,4 +51,51 @@ export async function assertSeasonWritable(seasonId: string = CURRENT_SEASON_ID)
   if ((await readSeasonStatus(seasonId)) !== "active") {
     throw new Error("Season is closed");
   }
+}
+
+/** Numbers ("2") of the closed seasons that have a saved History. */
+export async function readClosedSeasons(): Promise<string[]> {
+  const db = supabase();
+  if (!db) return [];
+
+  const { data, error } = await db
+    .from(TABLE)
+    .select("season_id")
+    .eq("status", "closed")
+    .neq("history", "{}");
+  if (error) throw new Error(`Database error: ${error.message}`);
+  return (data ?? []).map((row) => String(row.season_id).replace("season-", ""));
+}
+
+/** Saved History of a closed season; null = not closed or nothing saved. */
+export async function readHistoryData(seasonId: string): Promise<unknown> {
+  const db = supabase();
+  if (!db) return null;
+
+  const { data, error } = await db
+    .from(TABLE)
+    .select("history")
+    .eq("season_id", seasonId)
+    .eq("status", "closed")
+    .maybeSingle();
+  if (error) throw new Error(`Database error: ${error.message}`);
+  return data?.history ?? null;
+}
+
+/**
+ * Saves the History and closes the season in one update, so there is never one without the other.
+ * The caller verifies ownership and that everything is played.
+ */
+export async function closeSeason(seasonId: string, history: unknown): Promise<void> {
+  const db = supabase();
+  if (!db) throw new Error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY");
+
+  const { data, error } = await db
+    .from(TABLE)
+    .update({ status: "closed", history })
+    .eq("season_id", seasonId)
+    .eq("status", "active")
+    .select("season_id");
+  if (error) throw new Error(`Database error: ${error.message}`);
+  if (!data?.length) throw new Error("The season is not active");
 }

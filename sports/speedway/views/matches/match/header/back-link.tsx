@@ -4,7 +4,6 @@ import { ArrowLeft } from "lucide-react";
 import { competitionsHref } from "@/lib/paths";
 import type { Match } from "@/sports/speedway/types/match";
 import type { SportId } from "@/sports/types";
-import { LATEST_HISTORY_SEASON } from "@/sports/speedway/data/history/seasons";
 import { parseHistoryMatchId } from "@/sports/speedway/sim/history-match-id";
 
 /** The competition page a match belongs to, told by its id. */
@@ -12,7 +11,7 @@ function backHref(sport: SportId, { id, matchday }: Match): string {
   // A match of a finished season goes back to the History of its league and season.
   const history = parseHistoryMatchId(id);
   if (history) {
-    const season = history.season === LATEST_HISTORY_SEASON ? undefined : history.season;
+    const { season } = history;
     if (history.fixtureId.startsWith("cup-")) {
       const competition = history.fixtureId.startsWith("cup-supercup-") ? "supercup" : "cup";
       return competitionsHref({ sport, kind: "cup", competition, tab: "history", season });

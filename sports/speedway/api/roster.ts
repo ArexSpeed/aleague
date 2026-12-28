@@ -9,7 +9,6 @@ import {
   type RiderRaw,
 } from "@/sports/speedway/data/schema";
 import { CURRENT_SEASON_ID, SEASON_FILES, type SeasonId } from "@/sports/speedway/data/seasons";
-import { readEditedRiders } from "@/sports/speedway/sim/roster-edits";
 import { readSummaries } from "@/sports/speedway/sim/results-store";
 import { computeRiderStats, emptyTelemetry } from "@/sports/speedway/sim/stats";
 import {
@@ -19,6 +18,7 @@ import {
   type RosterRiderWithStats,
   type RosterTeamOption,
 } from "@/sports/speedway/types/roster";
+import { getSeasonRiders } from "./history-store";
 
 const FREE_AGENT_COLOR = "#64748b";
 
@@ -128,7 +128,7 @@ export async function getRoster(season: SeasonId, teamId: string | undefined): P
   const data = loadSeason(season);
   const resolved = resolveRosterTeam(getRosterOptions(season), teamId);
   const clubOf = (raw: RiderRaw) => data.clubByRef.get(raw.clubId);
-  const riders = season === CURRENT_SEASON_ID ? await readEditedRiders(data.riders) : data.riders;
+  const riders = await getSeasonRiders(season, data.riders);
 
   const selectedNation = data.nations.find((nation) => nation.id === resolved);
   const raws =
@@ -153,7 +153,7 @@ export async function getSeasonRider(
   riderId: string,
 ): Promise<SeasonRiderView | null> {
   const data = loadSeason(season);
-  const riders = season === CURRENT_SEASON_ID ? await readEditedRiders(data.riders) : data.riders;
+  const riders = await getSeasonRiders(season, data.riders);
   const raw = riders.find((rider) => rider.id === riderId);
   if (!raw) return null;
   const club = data.clubByRef.get(raw.clubId);

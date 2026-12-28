@@ -358,3 +358,17 @@ async function loadStoredRiders(): Promise<void> {
 }
 
 export const ensureRiders = cache(loadStoredRiders);
+
+/** Every row of the current season, for End season. Throws on errors: partial data must not be saved. */
+export async function readSeasonRows() {
+  const db = supabase();
+  return fetchAll<{ fixture_id: string; data: StoredMatch | null; summary: MatchSummary | null }>(
+    (from, to) =>
+      db
+        .from(TABLE)
+        .select("fixture_id, data, summary")
+        .eq("season_id", SEASON)
+        .order("fixture_id")
+        .range(from, to),
+  );
+}

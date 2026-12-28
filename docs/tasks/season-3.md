@@ -107,10 +107,10 @@ Efekt: widać, czy sezon 2 jest naprawdę kompletny.
 
 ### Etap 4: End season
 
-- [ ] 4.1 History czyta sezon 1 z repo, kolejne z bazy (`league-history`, `competition-history`, `rider-profile`, `history.ts`)
-- [ ] 4.2 Lista sezonów History dynamiczna (`HISTORY_SEASON_IDS`, `search-params`, id `s2-...`)
-- [ ] 4.3 Server action `endSeason`: `requireOwner`, ponowna kontrola kompletności, budowa, zapis, status `closed`
-- [ ] 4.4 Przycisk `End season` z potwierdzeniem
+- [x] 4.1 History czyta sezon 1 z repo, kolejne z bazy (`league-history`, `competition-history`, `rider-profile`, `history.ts`)
+- [x] 4.2 Lista sezonów History dynamiczna (`HISTORY_SEASON_IDS`, `search-params`, id `s2-...`)
+- [x] 4.3 Server action `endSeason`: `requireOwner`, ponowna kontrola kompletności, budowa, zapis, status `closed`
+- [x] 4.4 Przycisk `End season` z potwierdzeniem
 - [ ] 4.5 Kontrola: History sezonu 2 (tabele, mecze, zawodnicy) zgodna z aplikacją sprzed zamknięcia
 
 ### Etap 5: sezon ładowany z bazy (największa zmiana)

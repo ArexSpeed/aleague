@@ -1,3 +1,4 @@
+import { resolveHistorySeason } from "@/sports/speedway/api/history-store";
 import { Suspense, type ReactNode } from "react";
 
 import { INDIVIDUAL_DEFINITION } from "@/sports/speedway/data/season";
@@ -32,7 +33,11 @@ export function IndividualPage(props: CompetitionViewProps) {
 
 async function IndividualContent({ searchParams, sport }: CompetitionViewProps) {
   const raw = await searchParams;
-  const params = parseIndividualParams(raw);
+  const parsed = parseIndividualParams(raw);
+  const params =
+    parsed.tab === "history"
+      ? { ...parsed, season: await resolveHistorySeason(parsed.season) }
+      : parsed;
 
   const page = (
     content?: ReactNode,
@@ -61,7 +66,7 @@ async function IndividualContent({ searchParams, sport }: CompetitionViewProps) 
     const history =
       params.country === "gpe"
         ? null
-        : getCompetitionHistory(
+        : await getCompetitionHistory(
             params.season,
             params.country === "gp"
               ? `individual-gp-${params.division}`

@@ -12,7 +12,9 @@ import {
   buildSeasonStatus,
   type CompetitionStatus,
 } from "@/sports/speedway/sim/season-summary/status";
+import { readSeasonStatus } from "@/sports/speedway/sim/season-store";
 
+import { EndSeasonButton } from "./end-season-button";
 import { SummaryTable, type SummaryRow } from "./summary-table";
 
 /** Speedway > Home > Summary (owner only): progress and medalists of the current season. */
@@ -48,13 +50,18 @@ async function SummaryContent({ sport }: SportViewProps) {
     return { ...competition, medals: [names(medals[0]), names(medals[1]), names(medals[2])] };
   });
   const finished = rows.filter((row) => row.state === "finished").length;
+  const closed = (await readSeasonStatus()) === "closed";
+  const label = CURRENT_SEASON_ID.replace("season-", "Season ");
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 p-3 md:p-4">
       <HomeTabs sport={sport} active="summary" />
-      <p className="text-sm font-bold">
-        {CURRENT_SEASON_ID.replace("season-", "Season ")} · {finished}/{rows.length} finished
-      </p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-bold">
+          {label} · {finished}/{rows.length} finished{closed ? " · Season closed" : ""}
+        </p>
+        {!closed && finished === rows.length ? <EndSeasonButton label={label} /> : null}
+      </div>
       <ScrollArea>
         <SummaryTable rows={rows} />
       </ScrollArea>

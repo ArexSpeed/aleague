@@ -1,13 +1,22 @@
+import { CURRENT_SEASON_NUMBER } from "../current-season";
+
 /**
- * Finished seasons that the History tab can show. Add the id here (and the data file in
- * api/league-history.ts) when a season is finished and its history file is built
- * (scripts/build-league-history.ts). The current season is never listed.
+ * Season numbers of the History tab. Which of them are finished is known on the server only
+ * (api/history-store.ts): season 1 is in the repo, later ones are saved by `End season`.
  */
-export const HISTORY_SEASON_IDS = ["1"] as const;
+export type HistorySeasonId = string;
 
-export type HistorySeasonId = (typeof HISTORY_SEASON_IDS)[number];
+/** Every season so far, the current one included. */
+export const SEASON_NUMBERS: readonly string[] = Array.from(
+  { length: Number(CURRENT_SEASON_NUMBER) },
+  (_, i) => String(i + 1),
+);
 
-/** Shown first in the History tab. */
-export const LATEST_HISTORY_SEASON: HistorySeasonId = "1";
+/** URL filter `season`. "" = not chosen: the page shows the latest finished season. */
+export const SEASON_FILTER = {
+  values: ["", ...SEASON_NUMBERS],
+  default: "",
+  tabs: ["history"],
+};
 
 export const historySeasonLabel = (id: HistorySeasonId) => `Season ${id}`;
