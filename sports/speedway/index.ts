@@ -5,6 +5,7 @@ import { CupPage } from "./views/competitions/cup/cup-page";
 import { TournamentsPage } from "./views/competitions/tournaments/tournaments-page";
 import { IndividualPage } from "./views/competitions/individual/individual-page";
 import { HomeView } from "./views/home/home-view";
+import { SummaryView } from "./views/summary/summary-view";
 import { TeamsView } from "./views/teams/teams-view";
 import { MatchPage } from "./views/matches/match/match-page";
 import { withLiveRiders } from "./views/with-live-riders";
@@ -13,6 +14,7 @@ import { withLiveRiders } from "./views/with-live-riders";
 export const speedway: SportModule = {
   config: speedwayConfig,
   HomeView: withLiveRiders(HomeView),
+  SummaryView: withLiveRiders(SummaryView),
   TeamsView: withLiveRiders(TeamsView),
   MatchView: withLiveRiders(MatchPage),
   competitionViews: {

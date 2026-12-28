@@ -52,6 +52,8 @@ export type MatchViewProps = {
 export type SportModule = {
   config: SportConfig;
   HomeView: ComponentType<SportViewProps>;
+  /** Season summary (owner only): /<sport>/season-summary. */
+  SummaryView: ComponentType<SportViewProps>;
   TeamsView: ComponentType<TeamsViewProps>;
   MatchView: ComponentType<MatchViewProps>;
   competitionViews: Partial<Record<CompetitionType, ComponentType<CompetitionViewProps>>>;
