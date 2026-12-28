@@ -99,11 +99,11 @@ Efekt: widać, czy sezon 2 jest naprawdę kompletny.
 
 ### Etap 3: budowanie History jako czyste funkcje
 
-- [ ] 3.1 `sim/season-end/`: logika z `build-league-history.ts`
-- [ ] 3.2 To samo dla `build-competitions-history.ts`
-- [ ] 3.3 To samo dla `build-club-history.ts` i `build-rider-history.ts`
-- [ ] 3.4 Skrypty zostają jako cienkie wywołania; `seasonId` z parametru
-- [ ] 3.5 Kontrola: pliki sezonu 1 zbudowane ponownie z backupu są takie same jak w repo
+- [x] 3.1 `sim/season-end/`: logika z `build-league-history.ts`
+- [x] 3.2 To samo dla `build-competitions-history.ts`
+- [x] 3.3 To samo dla `build-club-history.ts` i `build-rider-history.ts`
+- [x] 3.4 Skrypty zostają jako cienkie wywołania; `seasonId` z parametru
+- [x] 3.5 Kontrola: pliki sezonu 1 zbudowane ponownie z backupu są takie same jak w repo
 
 ### Etap 4: End season
 
