@@ -4,8 +4,11 @@ import { overall, surfaceOf } from "@/sports/speedway/engine/v1";
 import type { RegioFixture } from "../../types/regio";
 import { clubRiders, toEngineRider } from "../match-setup";
 import type { MatchViewContext } from "../team-event/view";
+import { seasonMap } from "@/sports/speedway/data/current-season";
 
-const REGION_NAME = new Map(CURRENT_FILES.regions.map((region) => [region.id, region.name]));
+const REGION_NAME = seasonMap(() =>
+  CURRENT_FILES.regions.map((region) => [region.id, region.name]),
+);
 const ORDINALS = ["1st", "2nd", "3rd", "4th"];
 
 /** What the shared match page needs to show a Regio match; `clubIds` null = the final waits for its group. */
@@ -53,6 +56,8 @@ export function regioViewContext(
           overall: Math.round(overall(toEngineRider(rider))),
         }))
         .sort((a, b) => b.overall - a.overall),
-    waitingFor: clubIds ? [] : ORDINALS.map((place) => `${place} in the Group ${group.number} table`),
+    waitingFor: clubIds
+      ? []
+      : ORDINALS.map((place) => `${place} in the Group ${group.number} table`),
   };
 }

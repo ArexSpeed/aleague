@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { requireSport } from "@/sports/registry";
+import { ensureSeason } from "@/sports/speedway/sim/ensure-season";
 
 type Props = { params: Promise<{ sport: string }> };
 
@@ -13,6 +14,7 @@ export default function SeasonSummaryPage(props: Props) {
 }
 
 async function SeasonSummaryContent({ params }: Props) {
+  await ensureSeason();
   const { sport } = await params;
   const { config, SummaryView } = requireSport(sport);
 

@@ -6,6 +6,8 @@ import { OwnerScope } from "@/components/auth/owner-scope";
 import { isOwner } from "@/lib/auth/owner";
 import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import { readSeasonStatus } from "@/sports/speedway/sim/season-store";
+import { ensureSeason } from "@/sports/speedway/sim/ensure-season";
+import { SeasonScope } from "@/sports/speedway/views/season-scope";
 
 type SportLayoutProps = {
   children: ReactNode;
@@ -23,7 +25,7 @@ export function generateStaticParams() {
  */
 export default function SportLayout(props: SportLayoutProps) {
   return (
-    <Suspense fallback={<div className="h-dvh bg-shell-deep" />}>
+    <Suspense fallback={<div className="bg-shell-deep h-dvh" />}>
       <SportShell {...props} />
     </Suspense>
   );
@@ -33,15 +35,16 @@ async function SportShell({ children, params }: SportLayoutProps) {
   const { sport } = await params;
   const { config } = requireSport(sport);
   const owner = await isOwner();
-  const active =
-    sport !== "speedway" ||
-    (await readSeasonStatus(CURRENT_SEASON_ID)) === "active";
+  await ensureSeason();
+  const active = sport !== "speedway" || (await readSeasonStatus(CURRENT_SEASON_ID)) === "active";
 
   return (
     <OwnerScope isOwner={owner && active}>
-      <AppShell sport={config.id} sportName={config.name}>
-        {children}
-      </AppShell>
+      <SeasonScope seasonId={CURRENT_SEASON_ID}>
+        <AppShell sport={config.id} sportName={config.name}>
+          {children}
+        </AppShell>
+      </SeasonScope>
     </OwnerScope>
   );
 }

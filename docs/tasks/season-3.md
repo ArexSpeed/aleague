@@ -115,11 +115,11 @@ Efekt: widać, czy sezon 2 jest naprawdę kompletny.
 
 ### Etap 5: sezon ładowany z bazy (największa zmiana)
 
-- [ ] 5.1 Przegląd 53 importów i stałych liczonych przy imporcie (`FIXTURE_BY_ID`, `NATION_BY_CODE`, `CLUB_BY_ID`, ...)
-- [ ] 5.2 `data/season.ts`: budowanie danych funkcją z plików sezonu
-- [ ] 5.3 Ładowanie bieżącego sezonu z bazy, cache w pamięci per `season_id`
-- [ ] 5.4 Zamiana stałej `CURRENT_SEASON_ID` (wyniki, seed, roster, linki, Teams)
-- [ ] 5.5 Kontrola: sezon 2 działa jak przed zmianą
+- [x] 5.1 Przegląd 53 importów i stałych liczonych przy imporcie (`FIXTURE_BY_ID`, `NATION_BY_CODE`, `CLUB_BY_ID`, ...)
+- [x] 5.2 `data/season.ts`: budowanie danych funkcją z plików sezonu
+- [x] 5.3 Ładowanie bieżącego sezonu z bazy, cache w pamięci per `season_id`
+- [x] 5.4 Zamiana stałej `CURRENT_SEASON_ID` (wyniki, seed, roster, linki, Teams)
+- [x] 5.5 Kontrola: sezon 2 działa jak przed zmianą
 
 ### Etap 6: Start new season
 

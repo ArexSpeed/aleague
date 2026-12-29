@@ -14,6 +14,7 @@ import {
   type NationCardData,
   type TeamEntry,
 } from "@/sports/speedway/types/teams";
+import { seasonMap } from "@/sports/speedway/data/current-season";
 
 const LEAGUE_LABELS: Record<ClubLeague, string> = {
   "west-gold": "West Gold",
@@ -22,7 +23,9 @@ const LEAGUE_LABELS: Record<ClubLeague, string> = {
   "east-silver": "East Silver",
 };
 
-const REGION_BY_ID = new Map(CURRENT_FILES.regions.map((region) => [region.id, region.name]));
+const REGION_BY_ID = seasonMap(() =>
+  CURRENT_FILES.regions.map((region) => [region.id, region.name]),
+);
 
 /** Real club cards derived from season clubs. Missing optional data is intentionally not invented. */
 export async function getClubCards(league: ClubLeague | "all" = "all"): Promise<ClubCardData[]> {

@@ -5,6 +5,7 @@ import { PagePlaceholder } from "@/components/layout/page-placeholder";
 import { sportPath } from "@/lib/paths";
 import { requireSport } from "@/sports/registry";
 import type { RawSearchParams } from "@/sports/types";
+import { ensureSeason } from "@/sports/speedway/sim/ensure-season";
 
 type Props = {
   params: Promise<{ sport: string; type: string }>;
@@ -20,6 +21,7 @@ export default function CompetitionPage(props: Props) {
 }
 
 async function CompetitionContent({ params, searchParams }: Props) {
+  await ensureSeason();
   const { sport, type } = await params;
   const { config, competitionViews } = requireSport(sport);
 
@@ -28,7 +30,9 @@ async function CompetitionContent({ params, searchParams }: Props) {
 
   const View = competitionViews[competition.type];
   if (!View) {
-    return <PagePlaceholder title={competition.label} hint="Ten widok jest jeszcze w przygotowaniu" />;
+    return (
+      <PagePlaceholder title={competition.label} hint="Ten widok jest jeszcze w przygotowaniu" />
+    );
   }
 
   return (

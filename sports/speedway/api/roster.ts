@@ -22,8 +22,6 @@ import { getSeasonRiders } from "./history-store";
 
 const FREE_AGENT_COLOR = "#64748b";
 
-export const SEASON_IDS = Object.keys(SEASON_FILES) as SeasonId[];
-
 /** Nations of the season, for the rider form. */
 export function getNationOptions(
   season: SeasonId = CURRENT_SEASON_ID,
@@ -46,14 +44,14 @@ type SeasonData = {
   clubByRef: Map<string, Club>;
 };
 
-const cache = new Map<SeasonId, SeasonData>();
+const cache = new WeakMap<object, SeasonData>();
 
 /** Reads one season's JSON files (not only the current one), validated once. */
 function loadSeason(season: SeasonId): SeasonData {
-  const cached = cache.get(season);
+  const files = SEASON_FILES[season]!;
+  const cached = cache.get(files);
   if (cached) return cached;
 
-  const files = SEASON_FILES[season];
   const clubs = z.array(clubSchema).parse(files.clubs);
   const data: SeasonData = {
     clubs,
@@ -66,7 +64,7 @@ function loadSeason(season: SeasonId): SeasonData {
       ]),
     ),
   };
-  cache.set(season, data);
+  cache.set(files, data);
   return data;
 }
 

@@ -99,3 +99,26 @@ export async function closeSeason(seasonId: string, history: unknown): Promise<v
   if (error) throw new Error(`Database error: ${error.message}`);
   if (!data?.length) throw new Error("The season is not active");
 }
+
+/** Rows of `speedway_seasons` without the big columns. `savedAt` = version of the saved files. */
+export async function readSeasonIndex(): Promise<{ seasonId: string; savedAt: string | null }[]> {
+  const db = supabase();
+  if (!db) return [];
+
+  const { data, error } = await db.from(TABLE).select("season_id, savedAt:files->>savedAt");
+  if (error) throw new Error(`Database error: ${error.message}`);
+  return (data ?? []).map((row) => ({
+    seasonId: String(row.season_id),
+    savedAt: (row.savedAt as string | null) ?? null,
+  }));
+}
+
+/** Season files saved in the database by `Start new season`. */
+export async function readSeasonFilesData(seasonId: string): Promise<unknown> {
+  const db = supabase();
+  if (!db) return null;
+
+  const { data, error } = await db.from(TABLE).select("files").eq("season_id", seasonId).single();
+  if (error) throw new Error(`Database error: ${error.message}`);
+  return data.files;
+}

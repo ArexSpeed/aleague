@@ -11,7 +11,7 @@ import type { GrandPrixTableView } from "@/sports/speedway/api/grand-prix";
 export type IndividualAside = { detail: ReactNode | null; open: boolean; closeHref: string };
 
 /** 5 heats of the regular round and the final. */
-const COUNTRY_MAX_POINTS = INDIVIDUAL_DEFINITION.scoring.heatPoints[0] * 6;
+const countryMaxPoints = () => INDIVIDUAL_DEFINITION.scoring.heatPoints[0] * 6;
 
 /** The riders of a national cycle in table order. */
 function countryRiders(table: IndividualTableView): RiderPanelData[] {
@@ -27,7 +27,7 @@ function countryRiders(table: IndividualTableView): RiderPanelData[] {
       total: row.total,
       wins: row.wins,
       podiums: row.podiums,
-      chartMax: COUNTRY_MAX_POINTS,
+      chartMax: countryMaxPoints(),
       results: row.perTournament.map((points, i) => ({
         label: `T${i + 1}`,
         href: points === null ? null : matchHref(table.tournamentIds[i]!),

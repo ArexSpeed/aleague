@@ -21,7 +21,8 @@ import {
 import { storedTeamEventSchema, type StoredTeamEvent } from "@/sports/speedway/types/team-event";
 import { getHistorySeasons, getStoredHistory } from "./history-store";
 import { matchHref } from "./match-links";
-import { getSeasonRider, SEASON_IDS, seasonLabel } from "./roster";
+import { getSeasonRider, seasonLabel } from "./roster";
+import { SEASON_IDS } from "@/sports/speedway/data/seasons";
 
 const COMPETITION = new Map(RIDER_COMPETITIONS.map((item) => [item.id as string, item]));
 

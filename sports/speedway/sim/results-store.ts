@@ -9,6 +9,7 @@ import { applyStoredRiders } from "@/sports/speedway/data/stored-riders";
 import { storedRiderSchema, type StoredRider } from "@/sports/speedway/types/roster-edit";
 import { summarizeMatch, type MatchSummary } from "./match-summary";
 import { assertSeasonWritable } from "./season-store";
+import { ensureSeason } from "./ensure-season";
 
 /**
  * Match results of the test version, kept in one Supabase table: `sim_matches`,
@@ -43,8 +44,6 @@ export type StoredMatch = {
 export type MatchRow = { attempt: number; data: StoredMatch | null };
 
 const TABLE = "speedway_sim_matches";
-/** Rows of other seasons are never read or changed here. */
-const SEASON = CURRENT_SEASON_ID;
 /** Primary key of the table. */
 const CONFLICT = "season_id,fixture_id";
 const INDIVIDUAL_PREFIX = "individual-";
@@ -89,7 +88,10 @@ const toRow = (r: { attempt: unknown; data: unknown }): MatchRow => ({
 });
 
 /** One fixture: its stored match (if any) and the attempt number. */
-export async function getRow(fixtureId: string, season: string = SEASON): Promise<MatchRow> {
+export async function getRow(
+  fixtureId: string,
+  season: string = CURRENT_SEASON_ID,
+): Promise<MatchRow> {
   await ensureRiders();
   const db = supabase();
   if (!db) return { attempt: 0, data: null };
@@ -115,7 +117,7 @@ export async function getRows(fixtureIds: string[]): Promise<Map<string, MatchRo
     const { data, error } = await db
       .from(TABLE)
       .select("fixture_id, attempt, data")
-      .eq("season_id", SEASON)
+      .eq("season_id", CURRENT_SEASON_ID)
       .in("fixture_id", part);
     if (error) fail(error);
     for (const r of data ?? []) rows.set(r.fixture_id as string, toRow(r));
@@ -125,6 +127,7 @@ export async function getRows(fixtureIds: string[]): Promise<Map<string, MatchRo
 
 /** Saves matches (insert or update). Does not touch `attempt`. */
 export async function saveMatches(matches: StoredMatch[]) {
+  await ensureSeason();
   await assertSeasonWritable();
   if (!matches.length) return;
   const db = supabase();
@@ -133,7 +136,7 @@ export async function saveMatches(matches: StoredMatch[]) {
   for (const part of chunks(matches, 20)) {
     const { error } = await db.from(TABLE).upsert(
       part.map((m) => ({
-        season_id: SEASON,
+        season_id: CURRENT_SEASON_ID,
         fixture_id: m.fixtureId,
         data: m,
         summary: summarizeMatch(m),
@@ -148,12 +151,13 @@ export const saveMatch = (match: StoredMatch) => saveMatches([match]);
 
 /** Empties a match; `reroll` makes the next run of it a different match. */
 export async function removeMatch(fixtureId: string, reroll: boolean) {
+  await ensureSeason();
   await assertSeasonWritable();
   const db = supabase();
   if (!db) return;
 
   const row: Record<string, unknown> = {
-    season_id: SEASON,
+    season_id: CURRENT_SEASON_ID,
     fixture_id: fixtureId,
     data: null,
     summary: null,
@@ -165,6 +169,7 @@ export async function removeMatch(fixtureId: string, reroll: boolean) {
 
 /** Empties every match of the season; each of them is a different match next time. */
 export async function clearMatches() {
+  await ensureSeason();
   await assertSeasonWritable();
   const db = supabase();
   if (!db) return;
@@ -172,7 +177,7 @@ export async function clearMatches() {
   const { error } = await db
     .from(TABLE)
     .update({ data: null, summary: null, attempt: Date.now() })
-    .eq("season_id", SEASON)
+    .eq("season_id", CURRENT_SEASON_ID)
     .not("data", "is", null)
     // A reset removes results; the squads a player picked and the rider edits stay.
     .not("fixture_id", "like", `${SQUAD_PREFIX}%`)
@@ -204,7 +209,7 @@ async function fetchAll<T>(page: (from: number, to: number) => Page<T>): Promise
 async function collectSummaries(
   into: Record<string, MatchSummary>,
   prefix: string | null,
-  season: string = SEASON,
+  season: string = CURRENT_SEASON_ID,
 ) {
   const db = supabase();
 
@@ -253,7 +258,9 @@ async function collectSummaries(
 }
 
 /** For pages: waits for the request first, so results are never frozen into a prerendered page. */
-async function loadSummaries(season: string = SEASON): Promise<Record<string, MatchSummary>> {
+async function loadSummaries(
+  season: string = CURRENT_SEASON_ID,
+): Promise<Record<string, MatchSummary>> {
   await connection();
   const summaries: Record<string, MatchSummary> = {};
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return summaries;
@@ -286,21 +293,23 @@ export async function readSummariesByPrefix(
 
 /** Saves one record that is not a match (individual cycle / tournament). `data` is validated by the caller. */
 export async function saveRecord(id: string, data: unknown) {
+  await ensureSeason();
   await assertSeasonWritable();
   const { error } = await supabase()
     .from(TABLE)
-    .upsert({ season_id: SEASON, fixture_id: id, data }, { onConflict: CONFLICT });
+    .upsert({ season_id: CURRENT_SEASON_ID, fixture_id: id, data }, { onConflict: CONFLICT });
   if (error) fail(error);
 }
 
 /** Several records in one request. */
 export async function saveRecords(records: { id: string; data: unknown }[]) {
+  await ensureSeason();
   await assertSeasonWritable();
   if (!records.length) return;
   const { error } = await supabase()
     .from(TABLE)
     .upsert(
-      records.map((r) => ({ season_id: SEASON, fixture_id: r.id, data: r.data })),
+      records.map((r) => ({ season_id: CURRENT_SEASON_ID, fixture_id: r.id, data: r.data })),
       { onConflict: CONFLICT },
     );
   if (error) fail(error);
@@ -316,7 +325,7 @@ export async function readRecordsByPrefix(prefix: string): Promise<Map<string, u
     const { data, error } = await db
       .from(TABLE)
       .select("fixture_id, data")
-      .eq("season_id", SEASON)
+      .eq("season_id", CURRENT_SEASON_ID)
       .like("fixture_id", `${prefix}%`)
       .not("data", "is", null)
       .order("fixture_id")
@@ -336,14 +345,16 @@ export async function readRecordsByPrefix(prefix: string): Promise<Map<string, u
  * outdated skills would be wrong.
  */
 async function loadStoredRiders(): Promise<void> {
+  // The riders of the right season first, then their edits.
+  await ensureSeason();
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
-  const prefix = `${ROSTER_PREFIX}${SEASON}-`;
+  const prefix = `${ROSTER_PREFIX}${CURRENT_SEASON_ID}-`;
   const db = supabase();
   const rows = await fetchAll<{ fixture_id: string; data: unknown }>((from, to) =>
     db
       .from(TABLE)
       .select("fixture_id, data")
-      .eq("season_id", SEASON)
+      .eq("season_id", CURRENT_SEASON_ID)
       .like("fixture_id", `${prefix}%`)
       .not("data", "is", null)
       .order("fixture_id")
@@ -361,13 +372,14 @@ export const ensureRiders = cache(loadStoredRiders);
 
 /** Every row of the current season, for End season. Throws on errors: partial data must not be saved. */
 export async function readSeasonRows() {
+  await ensureSeason();
   const db = supabase();
   return fetchAll<{ fixture_id: string; data: StoredMatch | null; summary: MatchSummary | null }>(
     (from, to) =>
       db
         .from(TABLE)
         .select("fixture_id, data, summary")
-        .eq("season_id", SEASON)
+        .eq("season_id", CURRENT_SEASON_ID)
         .order("fixture_id")
         .range(from, to),
   );

@@ -27,8 +27,9 @@ import { computeRiderStats, emptyTeamStats } from "@/sports/speedway/sim/stats";
 import type { LeagueRider } from "@/sports/speedway/types/league";
 import type { ClubPanelData, ClubPanelGame, ClubPanelPart } from "./club-panel";
 import { mapRawRiderToLeagueRider } from "./league";
+import { seasonMap } from "@/sports/speedway/data/current-season";
 
-const NATION_BY_CODE = new Map(NATIONS.map((nation) => [nation.code, nation]));
+const NATION_BY_CODE = seasonMap(() => NATIONS.map((nation) => [nation.code, nation]));
 const NATION_FIXTURES = [...SEASON_FIXTURES, ...NATION_GAMES_FIXTURES];
 
 /**
