@@ -137,7 +137,8 @@ function build(FILES: SeasonFiles) {
     ]),
   );
 
-  const unknownClub = RIDERS.find((rider) => !CLUB_BY_REF.has(rider.clubId));
+  // "" = free agent (Teams > Riders).
+  const unknownClub = RIDERS.find((rider) => rider.clubId && !CLUB_BY_REF.has(rider.clubId));
   if (unknownClub) {
     throw new Error(
       `riders.json: rider ${unknownClub.id} has unknown clubId "${unknownClub.clubId}"`,
@@ -249,6 +250,11 @@ function assign(season: Season) {
 }
 
 assign(build(CURRENT_FILES));
+
+/** Throws when the files of a season cannot be read by the app. */
+export function assertSeasonFiles(files: SeasonFiles) {
+  build(files);
+}
 
 /** Makes another registered season the current one. */
 export function switchSeason(id: SeasonId) {

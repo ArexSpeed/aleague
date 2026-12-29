@@ -122,3 +122,43 @@ export async function readSeasonFilesData(seasonId: string): Promise<unknown> {
   if (error) throw new Error(`Database error: ${error.message}`);
   return data.files;
 }
+
+/** Results table: the new season gets the carried squads before it exists in `speedway_seasons`. */
+const ROWS_TABLE = "speedway_sim_matches";
+
+/**
+ * Saves a new season. The insert of the season row is what switches the app to it, so it is last:
+ * a failed start leaves the old season current and can be run again.
+ */
+export async function createSeason(
+  seasonId: string,
+  files: unknown,
+  rows: { fixtureId: string; data: unknown }[],
+): Promise<void> {
+  const db = supabase();
+  if (!db) throw new Error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY");
+
+  if (rows.length) {
+    const { error } = await db.from(ROWS_TABLE).upsert(
+      rows.map((row) => ({ season_id: seasonId, fixture_id: row.fixtureId, data: row.data })),
+      { onConflict: "season_id,fixture_id" },
+    );
+    if (error) throw new Error(`Database error: ${error.message}`);
+  }
+  const { error } = await db.from(TABLE).insert({ season_id: seasonId, status: "active", files });
+  if (error) throw new Error(`Database error: ${error.message}`);
+}
+
+/**
+ * Removes a season and every row of it. The caller verifies ownership and that nothing is played.
+ * The season row goes first, so the app is back on the old season even if the rest fails.
+ */
+export async function deleteSeason(seasonId: string): Promise<void> {
+  const db = supabase();
+  if (!db) throw new Error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY");
+
+  for (const table of [TABLE, ROWS_TABLE]) {
+    const { error } = await db.from(table).delete().eq("season_id", seasonId);
+    if (error) throw new Error(`Database error: ${error.message}`);
+  }
+}

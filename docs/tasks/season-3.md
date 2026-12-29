@@ -123,15 +123,17 @@ Efekt: widać, czy sezon 2 jest naprawdę kompletny.
 
 ### Etap 6: Start new season
 
-- [ ] 6.1 `sim/season-change/build-next.ts`: poprzednie pliki + zawodnicy z edycjami + archiwum + numer sezonu -> nowe pliki. Ustawia pola JSON, nie podmienia tekstów
-- [ ] 6.2 Terminarze ligowe (logika z `build-fixtures.ts`, bez lig regionalnych)
-- [ ] 6.3 Seedy `season-N`, obrońca SuperCup, top 3 GP, grupy Nation Games
-- [ ] 6.4 Nowi juniorzy (16 lat) w klubach, które mają mniej niż 3
-- [ ] 6.5 Podgląd na stronie: awanse i spadki, zmiany skilli, juniorzy. Nic nie zapisuje
-- [ ] 6.6 Przycisk `Start new season`: zapis plików, przeniesienie kadr, przełączenie sezonu
-- [ ] 6.7 Kontrola (`check-season-data`, `check-season-change`) i cofnięcie startu
+- [x] 6.1 `sim/season-change/build-next.ts`: poprzednie pliki + zawodnicy z edycjami + archiwum + numer sezonu -> nowe pliki. Ustawia pola JSON, nie podmienia tekstów
+- [x] 6.2 Terminarze ligowe (logika z `build-fixtures.ts`, bez lig regionalnych)
+- [x] 6.3 Seedy `season-N`, obrońca SuperCup, top 3 GP, grupy Nation Games
+- [x] 6.4 Nowi juniorzy (16 lat) w klubach, które mają mniej niż 3
+- [x] 6.5 Podgląd na stronie: awanse i spadki, zmiany skilli, juniorzy. Nic nie zapisuje
+- [x] 6.6 Przycisk `Start new season`: zapis plików, przeniesienie kadr, przełączenie sezonu
+- [x] 6.7 Kontrola (`check-season-change`, `check-season-build`) i cofnięcie startu
 
 Ten sam numer sezonu i te same dane dają zawsze to samo losowanie, więc podgląd = zapis.
+
+Kontrola budowania sezonu bez bazy: `pnpm dlx tsx scripts/check-season-build.ts`. Cofnięcie (`Undo season start`) działa do pierwszego wyniku nowego sezonu i usuwa też jego edycje zawodników i kadry.
 
 ### Później
 

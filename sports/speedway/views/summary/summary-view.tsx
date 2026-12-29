@@ -7,14 +7,19 @@ import { isOwner } from "@/lib/auth/owner";
 import type { SportViewProps } from "@/sports/types";
 import { CLUB_BY_REF, NATIONS, RIDER_BY_ID } from "@/sports/speedway/data/season";
 import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
+import { seasonNumber } from "@/sports/speedway/data/current-season";
+import { canUndoSeasonStart } from "@/sports/speedway/sim/season-change/undo";
 import { readRecordsByPrefix, readSummaries } from "@/sports/speedway/sim/results-store";
 import {
   buildSeasonStatus,
   type CompetitionStatus,
 } from "@/sports/speedway/sim/season-summary/status";
-import { readSeasonStatus } from "@/sports/speedway/sim/season-store";
+import { readClosedSeasons, readSeasonStatus } from "@/sports/speedway/sim/season-store";
 
 import { EndSeasonButton } from "./end-season-button";
+import { NextSeasonPreview } from "./next-season-preview";
+import { StartSeasonButton } from "./start-season-button";
+import { UndoSeasonButton } from "./undo-season-button";
 import { SummaryTable, type SummaryRow } from "./summary-table";
 
 /** Speedway > Home > Summary (owner only): progress and medalists of the current season. */
@@ -51,6 +56,10 @@ async function SummaryContent({ sport }: SportViewProps) {
   });
   const finished = rows.filter((row) => row.state === "finished").length;
   const closed = (await readSeasonStatus()) === "closed";
+  // A closed season with a saved History can be followed by the next one.
+  const canStart = closed && (await readClosedSeasons()).includes(seasonNumber(CURRENT_SEASON_ID));
+  const canUndo = !closed && finished === 0 && (await canUndoSeasonStart());
+  const nextLabel = `Season ${Number(seasonNumber(CURRENT_SEASON_ID)) + 1}`;
   const label = CURRENT_SEASON_ID.replace("season-", "Season ");
 
   return (
@@ -61,8 +70,17 @@ async function SummaryContent({ sport }: SportViewProps) {
           {label} · {finished}/{rows.length} finished{closed ? " · Season closed" : ""}
         </p>
         {!closed && finished === rows.length ? <EndSeasonButton label={label} /> : null}
+        {canStart ? <StartSeasonButton label={nextLabel} /> : null}
+        {canUndo ? <UndoSeasonButton label={label} /> : null}
       </div>
       <ScrollArea>
+        {canStart ? (
+          <Suspense
+            fallback={<p className="p-2 text-sm font-semibold opacity-60">Building preview…</p>}
+          >
+            <NextSeasonPreview />
+          </Suspense>
+        ) : null}
         <SummaryTable rows={rows} />
       </ScrollArea>
     </div>
