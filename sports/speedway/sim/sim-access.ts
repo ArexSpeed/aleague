@@ -1,5 +1,7 @@
 import { AuthError, isOwner, requireOwner } from "@/lib/auth/owner";
 import { isSimEnabled } from "./sim-config";
+import { readSeasonStatus } from "./season-store";
+import { ensureSeason } from "./ensure-season";
 
 type Failure = { ok: false; error: string };
 
@@ -10,6 +12,8 @@ type Failure = { ok: false; error: string };
 export async function ownerOff(): Promise<Failure | null> {
   try {
     await requireOwner();
+    // Every server action passes here before it reads the season data.
+    await ensureSeason();
     return null;
   } catch (error) {
     // Anything but a clear 401/403 (Supabase unreachable, missing env) also refuses: fail closed.
@@ -22,5 +26,12 @@ export async function ownerOff(): Promise<Failure | null> {
 
 /** For server components: simulation tools are shown to the owner only, and only when SIM_TOOLS is on. */
 export async function canSimulate(): Promise<boolean> {
-  return isSimEnabled() && (await isOwner());
+  await ensureSeason();
+  return isSimEnabled() && (await isOwner()) && (await readSeasonStatus()) === "active";
+}
+
+/** Whether owner edits are available in the active season. */
+export async function canEditSeason(): Promise<boolean> {
+  await ensureSeason();
+  return (await isOwner()) && (await readSeasonStatus()) === "active";
 }

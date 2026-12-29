@@ -21,13 +21,14 @@ import { resolveLeagueIds } from "./league";
 import { getCupFixture } from "./cup";
 import { getNationFixture } from "./nations";
 import { getSuperCupFixture } from "./supercup";
+import { seasonArray, seasonMap } from "@/sports/speedway/data/current-season";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Week 1 starts on Sunday 8 Nov 2026; one calendar week per week number. TODO: game clock. */
 const FIRST_WEEK = Date.UTC(2026, 10, 8);
 
-const CLUB_BY_ID = new Map(CLUBS.map((club) => [club.id, club]));
-const TEAM_REFS = new Map<string, TeamRef>(
+const CLUB_BY_ID = seasonMap(() => CLUBS.map((club) => [club.id, club]));
+const TEAM_REFS = seasonMap<string, TeamRef>(() =>
   CLUBS.map((club) => [
     club.id,
     {
@@ -46,28 +47,30 @@ const TEAM_REFS = new Map<string, TeamRef>(
  * the home club, and the kick-off time from the match's place inside its matchday
  * (stable, so a match has the same time in every filter). Scores are added per request.
  */
-const slots = new Map<string, number>();
-const FIXTURES: Fixture[] = z.array(fixtureSchema).parse(
-  [...SEASON_FIXTURES, ...LEAGUE_FINAL_FIXTURES]
-    .filter((f) => !f.competitionId.startsWith("regional-"))
-    .map((f) => {
-      const key = `${f.competitionId}:${f.matchday}`;
-      const slot = slots.get(key) ?? 0;
-      slots.set(key, slot + 1);
-      return {
-        id: f.id,
-        competitionId: f.competitionId,
-        matchday: f.matchday,
-        date: new Date(FIRST_WEEK + (f.week - 1) * 7 * DAY_MS).toISOString().slice(0, 10),
-        time: KICKOFF_TIMES[slot % KICKOFF_TIMES.length]!,
-        homeId: f.homeId,
-        awayId: f.awayId,
-        stadium: CLUB_BY_ID.get(f.homeId)?.stadium.name ?? "",
-        homeScore: null,
-        awayScore: null,
-      };
-    }),
-);
+const FIXTURES: Fixture[] = seasonArray(() => {
+  const slots = new Map<string, number>();
+  return z.array(fixtureSchema).parse(
+    [...SEASON_FIXTURES, ...LEAGUE_FINAL_FIXTURES]
+      .filter((f) => !f.competitionId.startsWith("regional-"))
+      .map((f) => {
+        const key = `${f.competitionId}:${f.matchday}`;
+        const slot = slots.get(key) ?? 0;
+        slots.set(key, slot + 1);
+        return {
+          id: f.id,
+          competitionId: f.competitionId,
+          matchday: f.matchday,
+          date: new Date(FIRST_WEEK + (f.week - 1) * 7 * DAY_MS).toISOString().slice(0, 10),
+          time: KICKOFF_TIMES[slot % KICKOFF_TIMES.length]!,
+          homeId: f.homeId,
+          awayId: f.awayId,
+          stadium: CLUB_BY_ID.get(f.homeId)?.stadium.name ?? "",
+          homeScore: null,
+          awayScore: null,
+        };
+      }),
+  );
+});
 
 /** `group` is the League sub-filter (all-league, gold-west, ...); unknown values mean all leagues. */
 function inGroup(group?: string): Fixture[] {

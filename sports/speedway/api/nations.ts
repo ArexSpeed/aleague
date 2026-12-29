@@ -13,6 +13,7 @@ import {
   type FixtureWithTeams,
   type TeamRef,
 } from "@/sports/speedway/types/fixtures";
+import { seasonMap } from "@/sports/speedway/data/current-season";
 
 const NATION_IDS = new Set(["ARK", "ARV", "CEL", "COS", "GOT", "MON", "RIV", "ROT"]);
 const KICKOFF_TIMES = ["16:30", "17:00", "18:00", "19:30"];
@@ -50,7 +51,7 @@ export async function getNationJuniorTeams(): Promise<LeagueTeam[]> {
   return nationTeams("nation-junior");
 }
 
-const nationRefs = new Map<string, TeamRef>(
+const nationRefs = seasonMap<string, TeamRef>(() =>
   NATIONS.map((nation) => [
     nation.code,
     {

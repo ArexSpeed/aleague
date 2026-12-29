@@ -32,6 +32,7 @@ import {
 } from "@/sports/speedway/types/match";
 import { getHistoryCupFixture, getHistoryNationFixture } from "./competition-history";
 import { getHistoryFixture } from "./league-history";
+import { getSeasonRiders } from "./history-store";
 
 /**
  * A match of a finished season, opened from the History tab (id `s1-west-gold-regular-01-1`, see
@@ -57,7 +58,7 @@ type SeasonWorld = {
   ridersOfClub: (clubId: string) => RiderRaw[];
 };
 
-const worlds = new Map<SeasonId, SeasonWorld>();
+const worlds = new WeakMap<object, SeasonWorld>();
 
 // Nations without a track of their own ride on this one (same as NATION_DEFAULT_TRACK in sim/participants.ts).
 const NATION_TRACK = { trackLength: 310, surface: "Medium" } as const;
@@ -106,13 +107,14 @@ function participantOf(world: SeasonWorld, competitionId: string, ref: string): 
 }
 
 /** Clubs and riders as the season's files have them (season 1: at the start of the season). */
-function worldOf(seasonId: SeasonId): SeasonWorld {
-  const cached = worlds.get(seasonId);
-  if (cached) return cached;
-
+async function worldOf(seasonId: SeasonId): Promise<SeasonWorld> {
   const files = SEASON_FILES[seasonId];
+  // Keyed by the list of riders: it is new after the season was closed again.
+  const raw = await getSeasonRiders(seasonId, z.array(riderSchema).parse(files.riders));
+  const cached = worlds.get(raw);
+  if (cached) return cached;
   const clubs = z.array(clubSchema).parse(files.clubs);
-  const riders = z.array(riderSchema).parse(files.riders);
+  const riders = raw;
   const nations = z.array(nationSchema).parse(files.nations);
   // Riders reference their club by id or by 3-letter short code.
   const byRef = new Map(
@@ -127,7 +129,7 @@ function worldOf(seasonId: SeasonId): SeasonWorld {
     riderById: new Map(riders.map((rider) => [rider.id, rider])),
     ridersOfClub: (clubId) => riders.filter((rider) => byRef.get(rider.clubId)?.id === clubId),
   };
-  worlds.set(seasonId, world);
+  worlds.set(raw, world);
   return world;
 }
 
@@ -318,14 +320,14 @@ export async function getHistoryMatch(historyId: string): Promise<Match | null> 
   const ref = parseHistoryMatchId(historyId);
   if (!ref) return null;
   const fixture =
-    getHistoryFixture(ref.season, ref.fixtureId) ??
-    getHistoryCupFixture(ref.season, ref.fixtureId) ??
-    getHistoryNationFixture(ref.season, ref.fixtureId);
+    (await getHistoryFixture(ref.season, ref.fixtureId)) ??
+    (await getHistoryCupFixture(ref.season, ref.fixtureId)) ??
+    (await getHistoryNationFixture(ref.season, ref.fixtureId));
   if (!fixture) return null;
 
   const seasonId = seasonIdOf(ref.season) as SeasonId;
   if (!(seasonId in SEASON_FILES)) return null;
-  const world = worldOf(seasonId);
+  const world = await worldOf(seasonId);
   const host = participantOf(world, fixture.competitionId, fixture.homeId);
   const guest = participantOf(world, fixture.competitionId, fixture.awayId);
   if (!host || !guest) return null;

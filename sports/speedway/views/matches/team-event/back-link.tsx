@@ -3,7 +3,6 @@ import { ArrowLeft } from "lucide-react";
 
 import { competitionsHref } from "@/lib/paths";
 import type { EventMatchView } from "@/sports/speedway/api/team-event-match";
-import { LATEST_HISTORY_SEASON } from "@/sports/speedway/data/history/seasons";
 import { parseHistoryMatchId } from "@/sports/speedway/sim/history-match-id";
 import { parseRegioFixtureId } from "@/sports/speedway/sim/regio/fixtures";
 import { parseTournamentFixtureId } from "@/sports/speedway/sim/tournament/ids";
@@ -22,7 +21,7 @@ export function BackLink({
   const regio = parseRegioFixtureId(fixtureId);
   const tournament = parseTournamentFixtureId(fixtureId);
   // A match of a finished season goes back to the History of its tournament and season.
-  const season = history && history.season !== LATEST_HISTORY_SEASON ? history.season : undefined;
+  const season = history?.season;
   const href =
     history && !tournament && !regio
       ? competitionsHref({

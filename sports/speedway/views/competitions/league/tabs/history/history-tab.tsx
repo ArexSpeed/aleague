@@ -11,8 +11,8 @@ import { toHistoryGroups } from "./history-fixtures";
  * Same look as the Table tab, with the fixtures list under it. Rows and cards are not links:
  * the team and match pages show the current season.
  */
-export function HistoryTab({ params }: { params: LeagueParams }) {
-  const { tables, fixtures } = getLeagueHistory(params.season, params.group);
+export async function HistoryTab({ params }: { params: LeagueParams }) {
+  const { tables, fixtures } = await getLeagueHistory(params.season, params.group);
   const teams = tables.flatMap((table) => table.teams);
 
   return (
@@ -32,10 +32,13 @@ export function HistoryTab({ params }: { params: LeagueParams }) {
         relegation={teams.some((team) => team.zone === "relegation")}
       />
 
-      <h3 className="px-2 pt-4 pb-1 text-[11px] font-black tracking-wider text-fg-muted uppercase">
+      <h3 className="text-fg-muted px-2 pt-4 pb-1 text-[11px] font-black tracking-wider uppercase">
         Fixtures
       </h3>
-            <FixtureList groups={toHistoryGroups(fixtures, params.sport, params.season)} empty="Brak meczów" />
+      <FixtureList
+        groups={toHistoryGroups(fixtures, params.sport, params.season)}
+        empty="Brak meczów"
+      />
     </div>
   );
 }

@@ -1,9 +1,5 @@
-import {
-  getRoster,
-  getSeasonRider,
-  SEASON_IDS,
-  withLeagueStats,
-} from "@/sports/speedway/api/roster";
+import { getRoster, getSeasonRider, withLeagueStats } from "@/sports/speedway/api/roster";
+import { SEASON_IDS } from "@/sports/speedway/data/seasons";
 import { buildTeamsHref, type TeamsParams } from "../../teams-params";
 import { sortByPoints, sortBySkills } from "../../riders/sort";
 import type { TeamsAside } from "../team-aside";

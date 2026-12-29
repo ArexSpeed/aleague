@@ -14,6 +14,7 @@ import {
   type NationCardData,
   type TeamEntry,
 } from "@/sports/speedway/types/teams";
+import { seasonMap } from "@/sports/speedway/data/current-season";
 
 const LEAGUE_LABELS: Record<ClubLeague, string> = {
   "west-gold": "West Gold",
@@ -22,32 +23,36 @@ const LEAGUE_LABELS: Record<ClubLeague, string> = {
   "east-silver": "East Silver",
 };
 
-const REGION_BY_ID = new Map(CURRENT_FILES.regions.map((region) => [region.id, region.name]));
+const REGION_BY_ID = seasonMap(() =>
+  CURRENT_FILES.regions.map((region) => [region.id, region.name]),
+);
 
 /** Real club cards derived from season clubs. Missing optional data is intentionally not invented. */
 export async function getClubCards(league: ClubLeague | "all" = "all"): Promise<ClubCardData[]> {
-  const cards = CLUBS.map((club): ClubCardData => {
-    const leagueId = club.leagueId as ClubLeague;
+  const cards = await Promise.all(
+    CLUBS.map(async (club): Promise<ClubCardData> => {
+      const leagueId = club.leagueId as ClubLeague;
 
-    return clubCardDataSchema.parse({
-      id: club.id,
-      name: club.name,
-      subName: club.subName,
-      short: club.short,
-      fullName: club.fullName,
-      color: club.color,
-      icon: club.icon,
-      region: REGION_BY_ID.get(club.regionId) ?? club.regionId,
-      city: club.city,
-      leagueId,
-      leagueLabel: LEAGUE_LABELS[leagueId],
-      stadium: { name: club.stadium.name, capacity: club.stadium.capacity },
-      trackLength: club.stadium.trackLength,
-      surface: club.stadium.surface,
-      trophies: getClubMedals(club.id),
-      href: `/teams/${club.id}`,
-    });
-  });
+      return clubCardDataSchema.parse({
+        id: club.id,
+        name: club.name,
+        subName: club.subName,
+        short: club.short,
+        fullName: club.fullName,
+        color: club.color,
+        icon: club.icon,
+        region: REGION_BY_ID.get(club.regionId) ?? club.regionId,
+        city: club.city,
+        leagueId,
+        leagueLabel: LEAGUE_LABELS[leagueId],
+        stadium: { name: club.stadium.name, capacity: club.stadium.capacity },
+        trackLength: club.stadium.trackLength,
+        surface: club.stadium.surface,
+        trophies: await getClubMedals(club.id),
+        href: `/teams/${club.id}`,
+      });
+    }),
+  );
 
   return getClubsByLeague(cards, league);
 }

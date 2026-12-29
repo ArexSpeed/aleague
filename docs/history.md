@@ -33,7 +33,7 @@ Plik historii powstaje ze skryptu, bo `data/season.ts` ładuje już sezon 2 i is
 ## Jak odtworzyć
 
 1. Eksport sezonu do `backups/season-N/matches.json` (`scripts/export-season.ts --season season-N`).
-2. Archiwum: `pnpm dlx tsx scripts/build-archive.ts --in backups/season-N/matches.json --out backups/season-N/archive.json`. Uwaga: `seasonId` jest w tym skrypcie na sztywno `season-1`, dla innego sezonu popraw go.
+2. Archiwum (tylko bieżący sezon): `pnpm dlx tsx scripts/build-archive.ts` -> `backups/season-N/archive.json`. Logika History jest w `sim/season-end/` (`buildSeasonHistory`), skrypty tylko ją wywołują.
 3. Plik historii ligi: `pnpm dlx tsx scripts/build-league-history.ts --season season-N` -> `sports/speedway/data/history/season-N-league.json`.
 4. Historia klubów (karta klubu, osobny plik `data/history/season-N.json`): `scripts/build-club-history.ts`, rejestr w `data/history.ts`.
 

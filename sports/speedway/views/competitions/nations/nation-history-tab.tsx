@@ -212,8 +212,8 @@ function Classification({
  * Pairs the final classification and the matches of the event. Every match opens as it was ridden in the season
  * (read only); table rows are not links: the nation aside shows the current season.
  */
-export function NationHistoryTab({ params }: { params: LeagueParams }) {
-  const history = getCompetitionHistory(params.season, historyId(params));
+export async function NationHistoryTab({ params }: { params: LeagueParams }) {
+  const history = await getCompetitionHistory(params.season, historyId(params));
   if (!history) {
     return (
       <p className="text-fg-faint p-4 text-center text-sm font-semibold">

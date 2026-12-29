@@ -11,8 +11,9 @@ import { isNationGamesKnockout, NATION_GAMES_TAG, resolveNationGames } from "./n
 import { readSummariesByPrefix } from "./results-store";
 import { parseSuperCupFixtureId } from "./supercup/fixtures";
 import { canRewindSuperCup, resolveSuperCupFixture } from "./supercup/runtime";
+import { seasonSet } from "@/sports/speedway/data/current-season";
 
-const FINAL_IDS = new Set(LEAGUE_FINAL_FIXTURES.map((f) => f.id));
+const FINAL_IDS = seasonSet(() => LEAGUE_FINAL_FIXTURES.map((f) => f.id));
 
 const readNationGames = () => readSummariesByPrefix([`${NATION_GAMES_TAG}-`]);
 

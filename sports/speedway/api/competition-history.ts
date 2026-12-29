@@ -1,8 +1,12 @@
-import { z } from "zod";
-
 import season1Competitions from "@/sports/speedway/data/history/season-1-competitions.json";
 import type { HistorySeasonId } from "@/sports/speedway/data/history/seasons";
-import { leagueTeamSchema } from "@/sports/speedway/types/league";
+import {
+  competitionsHistorySchema,
+  type leagueStatsSchema,
+  type StoredHistory,
+} from "@/sports/speedway/types/history";
+import type { z } from "zod";
+import { getStoredHistory } from "./history-store";
 
 /**
  * History of the non-league competitions of finished seasons (Cup, SuperCup, ...). Read from a file
@@ -10,158 +14,16 @@ import { leagueTeamSchema } from "@/sports/speedway/types/league";
  * runs now. The League history has its own file and API (league-history.ts).
  */
 
-/** League table numbers of a nation (Nation League and Junior): the same as a club league row. */
-const leagueStatsSchema = leagueTeamSchema.pick({
-  games: true,
-  pointsPlus: true,
-  pointsMinus: true,
-  bilans: true,
-  won: true,
-  draw: true,
-  lose: true,
-  bonus: true,
-  points: true,
-  home: true,
-  away: true,
-  matches: true,
-});
-
 export type HistoryLeagueStats = z.infer<typeof leagueStatsSchema>;
 
-const historySchema = z.object({
-  seasonId: z.string(),
-  clubs: z.record(
-    z.string(),
-    z.object({
-      name: z.string(),
-      subName: z.string(),
-      short: z.string(),
-      color: z.string(),
-      icon: z.string(),
-    }),
-  ),
-  /** Riders by id as they were at the end of the season, for the individual competitions. */
-  riders: z
-    .record(
-      z.string(),
-      z.object({
-        name: z.string(),
-        age: z.number(),
-        nation: z.string().nullable(),
-        clubId: z.string(),
-        club: z.string(),
-      }),
-    )
-    .default({}),
-  /** Nations by code, for the nation competitions. */
-  nations: z.record(z.string(), z.object({ name: z.string(), color: z.string() })).default({}),
-  competitions: z.record(
-    z.string(),
-    z.object({
-      name: z.string(),
-      kind: z.string(),
-      /** Who the ids of places, rows and pairs are: club ids or nation codes. */
-      scope: z.enum(["club", "nation", "rider"]),
-      places: z.array(z.object({ place: z.number(), clubId: z.string() })),
-      individualTable: z
-        .array(
-          z.object({
-            pos: z.number(),
-            riderId: z.string(),
-            points: z.number(),
-            wins: z.number(),
-            perRound: z.array(z.number().nullable()),
-            places: z.array(z.number().nullable()),
-          }),
-        )
-        .optional(),
-      stages: z
-        .array(
-          z.object({
-            id: z.string(),
-            rows: z.array(
-              z.object({ clubId: z.string(), position: z.number(), points: z.number() }),
-            ),
-          }),
-        )
-        .optional(),
-      table: z
-        .array(
-          z.object({
-            pos: z.number(),
-            clubId: z.string(),
-            /** Nation Games: group of the row (A / B). */
-            group: z.string().optional(),
-            stats: leagueStatsSchema.optional(),
-            games: z.number(),
-            won: z.number(),
-            draw: z.number(),
-            lose: z.number(),
-            pointsPlus: z.number(),
-            pointsMinus: z.number(),
-            bilans: z.number(),
-          }),
-        )
-        .optional(),
-      /** Nation League, Junior and Games groups: every match with its nations and score. */
-      fixtures: z
-        .array(
-          z.object({
-            id: z.string(),
-            matchday: z.number(),
-            homeId: z.string(),
-            awayId: z.string(),
-            homeScore: z.number(),
-            awayScore: z.number(),
-          }),
-        )
-        .default([]),
-      rounds: z
-        .array(
-          z.object({
-            id: z.string(),
-            label: z.string(),
-            pairs: z.array(
-              z.object({
-                id: z.string(),
-                first: z.string().nullable(),
-                second: z.string().nullable(),
-                score: z.object({ first: z.number(), second: z.number() }).nullable(),
-                winner: z.string().nullable(),
-                /** Cup and SuperCup: the matches of the pair, in the order they were ridden. */
-                legs: z
-                  .array(
-                    z.object({
-                      id: z.string(),
-                      homeId: z.string(),
-                      awayId: z.string(),
-                      homeScore: z.number(),
-                      awayScore: z.number(),
-                    }),
-                  )
-                  .default([]),
-              }),
-            ),
-          }),
-        )
-        .optional(),
-    }),
-  ),
-});
+type SeasonHistory = StoredHistory["competitions"];
 
-type SeasonHistory = z.infer<typeof historySchema>;
+const season1 = competitionsHistorySchema.parse(season1Competitions);
 
-/** One file per finished season. */
-const FILES: Record<HistorySeasonId, unknown> = { "1": season1Competitions };
-
-const parsed = new Map<HistorySeasonId, SeasonHistory>();
-function load(season: HistorySeasonId): SeasonHistory {
-  let history = parsed.get(season);
-  if (!history) {
-    history = historySchema.parse(FILES[season]);
-    parsed.set(season, history);
-  }
-  return history;
+/** Season 1 from the repo, later seasons from the database. null = not finished. */
+async function load(season: HistorySeasonId): Promise<SeasonHistory | null> {
+  if (season === "1") return season1;
+  return (await getStoredHistory(season))?.competitions ?? null;
 }
 
 export type HistoryClub = {
@@ -292,13 +154,13 @@ export type HistoryCompetitionId =
 export type IndividualCountry = "ark" | "mon" | "cel" | "cos" | "arv" | "riv" | "rot" | "got";
 
 /** Final table, rounds and champion of one competition in a finished season. null = not in that season's file. */
-export function getCompetitionHistory(
+export async function getCompetitionHistory(
   season: HistorySeasonId,
   competitionId: HistoryCompetitionId,
-): CompetitionHistory | null {
-  const history = load(season);
-  const competition = history.competitions[competitionId];
-  if (!competition) return null;
+): Promise<CompetitionHistory | null> {
+  const history = await load(season);
+  const competition = history?.competitions[competitionId];
+  if (!history || !competition) return null;
 
   const clubOf = (id: string): HistoryClub => {
     if (competition.scope === "nation") {
@@ -401,10 +263,10 @@ export function getCompetitionHistory(
  * Where a Cup or SuperCup match of a finished season is played: competition, round and clubs.
  * null = no such match in that season. Same shape as getHistoryFixture of the league.
  */
-export function getHistoryCupFixture(season: HistorySeasonId, fixtureId: string) {
-  const history = load(season);
+export async function getHistoryCupFixture(season: HistorySeasonId, fixtureId: string) {
+  const history = await load(season);
   for (const id of ["cup-cup", "cup-supercup"] as const) {
-    for (const round of history.competitions[id]?.rounds ?? []) {
+    for (const round of history?.competitions[id]?.rounds ?? []) {
       for (const pair of round.pairs) {
         const leg = pair.legs.find((item) => item.id === fixtureId);
         if (leg) {
@@ -425,10 +287,10 @@ export function getHistoryCupFixture(season: HistorySeasonId, fixtureId: string)
  * Where a Nation League, Junior or Games match of a finished season is played: competition, round and
  * nations. null = no such match in that season. The Games knockout is the one leg of its pair.
  */
-export function getHistoryNationFixture(season: HistorySeasonId, fixtureId: string) {
-  const history = load(season);
+export async function getHistoryNationFixture(season: HistorySeasonId, fixtureId: string) {
+  const history = await load(season);
   for (const id of ["nation-league", "nation-junior", "nation-games"] as const) {
-    const competition = history.competitions[id];
+    const competition = history?.competitions[id];
     const found = competition?.fixtures.find((f) => f.id === fixtureId);
     if (found) {
       return {

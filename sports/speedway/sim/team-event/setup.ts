@@ -12,13 +12,16 @@ import type { StoredTeamEvent, TeamEventFixture } from "@/sports/speedway/types/
 import { RIDER_BY_ID, toEngineRider } from "../match-setup";
 import { matchSeed } from "../match-seed";
 import { participantOf } from "../participants";
+import { seasonMap } from "@/sports/speedway/data/current-season";
 
 /**
  * Pure rules of a stored multi-nation match: who rides, in which order, with which conditions.
  * No I/O here: saving lives in store.ts. scripts/check-event-setup.ts tests this file.
  */
 
-export const TEAM_EVENT_FIXTURE_BY_ID = new Map(NATION_EVENT_FIXTURES.map((f) => [f.id, f]));
+export const TEAM_EVENT_FIXTURE_BY_ID = seasonMap(() =>
+  NATION_EVENT_FIXTURES.map((f) => [f.id, f]),
+);
 
 /**
  * Id of a match in the results table. The "event-" prefix must match EVENT_PREFIX in results-store.ts,
@@ -27,8 +30,11 @@ export const TEAM_EVENT_FIXTURE_BY_ID = new Map(NATION_EVENT_FIXTURES.map((f) =>
 export const eventRecordId = (fixtureId: string) => `event-${fixtureId}`;
 
 /** Seed of a match; a reset (attempt) gives a different match, like in newStoredMatch. */
-export const eventSeed = (fixtureId: string, attempt: number, seasonId: string = CURRENT_SEASON_ID) =>
-  matchSeed(seasonId, fixtureId, attempt);
+export const eventSeed = (
+  fixtureId: string,
+  attempt: number,
+  seasonId: string = CURRENT_SEASON_ID,
+) => matchSeed(seasonId, fixtureId, attempt);
 
 /** Nations of a match that are already decided (seeded stages); null while a place waits for an earlier match. */
 export function knownNations(fixture: TeamEventFixture): string[] | null {

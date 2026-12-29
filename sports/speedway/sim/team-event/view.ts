@@ -18,13 +18,14 @@ import { eligibleRiders, squadKindOf } from "../national-squad";
 import { participantOf } from "../participants";
 import { eventSetupOf } from "./setup";
 import type { TeamEventTag } from "./ids";
+import { seasonMap } from "@/sports/speedway/data/current-season";
 
 /**
  * What the match page shows, built from a stored match (or from a preview of one that has not started).
  * Pure: no I/O, no React. scripts/check-team-event-match.ts tests this file.
  */
 
-const NATION_BY_CODE = new Map(NATIONS.map((nation) => [nation.code, nation]));
+const NATION_BY_CODE = seasonMap(() => NATIONS.map((nation) => [nation.code, nation]));
 
 const ORDINAL = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"];
 export const ordinal = (n: number) => ORDINAL[n - 1] ?? `${n}th`;

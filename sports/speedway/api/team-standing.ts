@@ -1,6 +1,6 @@
-import { HISTORY_SEASON_IDS } from "@/sports/speedway/data/history/seasons";
 import { SEASON_FILES, type SeasonId } from "@/sports/speedway/data/seasons";
 import { seasonIdOf } from "@/sports/speedway/sim/history-match-id";
+import { getHistorySeasons } from "./history-store";
 import { getLeagueTeam } from "./league";
 import { getLeagueHistory } from "./league-history";
 
@@ -31,9 +31,10 @@ export async function getTeamStanding(
   if (!club) return null;
   const league = LEAGUE_NAMES[club.leagueId] ?? club.leagueId;
 
-  const finished = HISTORY_SEASON_IDS.find((id) => seasonIdOf(id) === season);
+  const finished = (await getHistorySeasons()).find((id) => seasonIdOf(id) === season);
   if (finished) {
-    const rows = getLeagueHistory(finished, club.leagueId).tables.flatMap((table) => table.teams);
+    const history = await getLeagueHistory(finished, club.leagueId);
+    const rows = history.tables.flatMap((table) => table.teams);
     return { league, place: rows.find((team) => team.id === teamId)?.pos ?? null };
   }
 

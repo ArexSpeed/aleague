@@ -1,6 +1,7 @@
 import { LinkSelect } from "@/components/toggle/link-select";
 import { MetricsToggle } from "@/components/toggle/metrics-toggle";
-import { SEASON_IDS, seasonLabel } from "@/sports/speedway/api/roster";
+import { seasonLabel } from "@/sports/speedway/api/roster";
+import { SEASON_IDS } from "@/sports/speedway/data/seasons";
 import type { TeamStanding } from "@/sports/speedway/api/team-standing";
 import { ordinal } from "@/sports/speedway/sim/individual/labels";
 import type { RosterTeamOption } from "@/sports/speedway/types/roster";
@@ -44,7 +45,7 @@ export function RosterToolbar({ params, options, teamId, count, standing }: Rost
           }))}
         />
         {standing ? (
-          <span className="flex h-7 items-center gap-1.5 rounded-lg border border-line bg-surface px-2 text-xs font-bold text-fg">
+          <span className="border-line bg-surface text-fg flex h-7 items-center gap-1.5 rounded-lg border px-2 text-xs font-bold">
             {standing.league}
             <span className="text-fg-faint" aria-hidden>
               ·
@@ -59,7 +60,7 @@ export function RosterToolbar({ params, options, teamId, count, standing }: Rost
           hrefFor={(metrics) => buildTeamsHref(params, { metrics, roster: teamId })}
         />
       </div>
-      <span className="shrink-0 text-sm font-bold text-fg-faint">{count} riders</span>
+      <span className="text-fg-faint shrink-0 text-sm font-bold">{count} riders</span>
     </div>
   );
 }

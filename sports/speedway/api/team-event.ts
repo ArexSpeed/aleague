@@ -10,8 +10,9 @@ import { getStoredTeamEvents } from "@/sports/speedway/sim/team-event/store";
 import { leagueRiderSchema, type LeagueRiderWithSkills } from "@/sports/speedway/types/league";
 import type { TeamEventFixture } from "@/sports/speedway/types/team-event";
 import { mapRawRiderToLeagueRider, skillsOf } from "./league";
+import { seasonMap } from "@/sports/speedway/data/current-season";
 
-const NATION_BY_CODE = new Map(NATIONS.map((nation) => [nation.code, nation]));
+const NATION_BY_CODE = seasonMap(() => NATIONS.map((nation) => [nation.code, nation]));
 
 export type TeamEventSlotView = {
   key: string;
