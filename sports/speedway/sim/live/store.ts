@@ -11,7 +11,6 @@ import { supabase } from "../results-store";
 
 const SCHEDULE = "speedway_schedule";
 const ORDERS = "speedway_match_orders";
-const SEASON = CURRENT_SEASON_ID;
 /** Supabase returns at most 1000 rows per request. */
 const PAGE = 1000;
 
@@ -29,7 +28,7 @@ export async function readSchedule(): Promise<Map<string, ScheduleEntry>> {
     const { data, error } = await supabase()
       .from(SCHEDULE)
       .select("fixture_id, mode, starts_at, next_heat_at, finished_at, coach_home, coach_away")
-      .eq("season_id", SEASON)
+      .eq("season_id", CURRENT_SEASON_ID)
       .order("fixture_id")
       .range(from, from + PAGE - 1);
     if (error) fail(error);
@@ -57,7 +56,7 @@ export async function saveKickoffs(kickoffs: { fixtureId: string; startsAt: stri
     .from(SCHEDULE)
     .upsert(
       kickoffs.map((k) => ({
-        season_id: SEASON,
+        season_id: CURRENT_SEASON_ID,
         fixture_id: k.fixtureId,
         starts_at: k.startsAt,
         next_heat_at: k.startsAt,
@@ -80,7 +79,7 @@ export async function readAutoIds(fixtureIds: string[]): Promise<Set<string>> {
     const { data, error } = await supabase()
       .from(SCHEDULE)
       .select("fixture_id")
-      .eq("season_id", SEASON)
+      .eq("season_id", CURRENT_SEASON_ID)
       .eq("mode", "auto")
       .in("fixture_id", part);
     if (error) fail(error);
@@ -95,7 +94,7 @@ export async function saveManual(fixtureIds: string[]) {
     const { error } = await supabase()
       .from(SCHEDULE)
       .update({ mode: "manual" })
-      .eq("season_id", SEASON)
+      .eq("season_id", CURRENT_SEASON_ID)
       .in("fixture_id", part);
     if (error) fail(error);
   }
@@ -113,7 +112,7 @@ export async function saveAuto(notStarted: string[], started: string[]): Promise
       let query = supabase()
         .from(SCHEDULE)
         .update(values)
-        .eq("season_id", SEASON)
+        .eq("season_id", CURRENT_SEASON_ID)
         .in("fixture_id", part);
       if (onlyFuture) query = query.gt("starts_at", new Date(now).toISOString());
       const { data, error } = await query.select("fixture_id");
@@ -134,7 +133,7 @@ export async function readOrders(fixtureId: string): Promise<MatchOrder[]> {
   const { data, error } = await supabase()
     .from(ORDERS)
     .select("fixture_id, type, side, heat, position, rider_id, sub_kind, status, reason")
-    .eq("season_id", SEASON)
+    .eq("season_id", CURRENT_SEASON_ID)
     .eq("fixture_id", fixtureId)
     .order("heat")
     .order("position");
@@ -161,7 +160,7 @@ export async function saveOrders(orders: MatchOrder[]) {
     .from(ORDERS)
     .upsert(
       orders.map((o) => ({
-        season_id: SEASON,
+        season_id: CURRENT_SEASON_ID,
         fixture_id: o.fixtureId,
         type: o.type,
         side: o.side,

@@ -9,6 +9,7 @@ import { MATCH_HEATS } from "@/sports/speedway/engine/v1";
 import { matchModeSchema, type MatchMode } from "@/sports/speedway/types/schedule";
 import { heatsPlayed } from "../match-summary";
 import { readSummariesByPrefix } from "../results-store";
+import { readSeasonStatus } from "../season-store";
 import { ownerOff } from "../sim-access";
 import { buildLeagueSchedule, DAY_MINUTES, MIN_ROUND_GAP_MINUTES } from "./league-schedule";
 import { saveAuto, saveKickoffs, saveManual } from "./store";
@@ -90,6 +91,13 @@ async function switchMode(ids: string[], mode: MatchMode): Promise<string> {
     : `Auto: ${switched}`;
 }
 
+/** Owner in an active season; otherwise the error to return (not thrown, so the dialog shows it). */
+async function scheduleOff(): Promise<ScheduleResult | null> {
+  const denied = await ownerOff();
+  if (denied) return denied;
+  return (await readSeasonStatus()) === "active" ? null : { ok: false, error: "Season is closed" };
+}
+
 const done = (message: string): ScheduleResult => {
   revalidatePath("/", "layout");
   return { ok: true, message };
@@ -100,7 +108,7 @@ export async function setLeagueStartAction(
   _previous: ScheduleResult | null,
   form: FormData,
 ): Promise<ScheduleResult> {
-  const denied = await ownerOff();
+  const denied = await scheduleOff();
   if (denied) return denied;
   const parsed = startSchema.safeParse({
     ...Object.fromEntries(form),
@@ -140,7 +148,7 @@ export async function setKickoffAction(
   _previous: ScheduleResult | null,
   form: FormData,
 ): Promise<ScheduleResult> {
-  const denied = await ownerOff();
+  const denied = await scheduleOff();
   if (denied) return denied;
   const parsed = kickoffSchema.safeParse({ gap: 0, ...Object.fromEntries(form) });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]!.message };
@@ -166,7 +174,7 @@ export async function setModeAction(
   target: ScheduleTarget,
   mode: MatchMode,
 ): Promise<ScheduleResult> {
-  const denied = await ownerOff();
+  const denied = await scheduleOff();
   if (denied) return denied;
   if (!matchModeSchema.safeParse(mode).success) return { ok: false, error: "Unknown mode" };
   return done(await switchMode(fixtureIdsOf(target), mode));

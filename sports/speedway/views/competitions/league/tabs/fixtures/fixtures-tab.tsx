@@ -8,7 +8,7 @@ import { isPlayed, toGroups, type ScheduleControls } from "../../fixture-cards";
 import type { LeagueParams } from "../../search-params";
 import { FixturesToolbar } from "./fixtures-toolbar";
 import { RoundSimBar } from "./round-sim-bar";
-import { isOwner } from "@/lib/auth/owner";
+import { canEditSeason } from "@/sports/speedway/sim/sim-access";
 import { KickoffDialog, LeagueStartDialog } from "./schedule-dialogs";
 
 export type FixtureFilter = "all" | "upcoming" | "recent";
@@ -32,7 +32,7 @@ export async function FixturesTab({ params }: { params: LeagueParams }) {
   const notice = params.kind === "league" ? await getFinalStageNotice(params.group) : null;
   await connection();
   const today = todayIso();
-  const canSchedule = params.kind === "league" && (await isOwner());
+  const canSchedule = params.kind === "league" && (await canEditSeason());
   const schedule = canSchedule ? await getSchedule() : null;
   const modeOf = (id: string) => (schedule?.get(id)?.mode === "auto" ? "Auto" : "Simulate");
   const controls: ScheduleControls | undefined = schedule
