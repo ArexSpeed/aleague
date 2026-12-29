@@ -1,9 +1,9 @@
-import { z } from "zod";
-
 import season1League from "@/sports/speedway/data/history/season-1-league.json";
 import type { HistorySeasonId } from "@/sports/speedway/data/history/seasons";
 import type { TeamRef } from "@/sports/speedway/types/fixtures";
-import { leagueTeamSchema, type LeagueTeam } from "@/sports/speedway/types/league";
+import type { LeagueTeam } from "@/sports/speedway/types/league";
+import { leagueHistorySchema, type StoredHistory } from "@/sports/speedway/types/history";
+import { getStoredHistory } from "./history-store";
 import { resolveLeagueIds, type LeagueTableGroup } from "./league";
 
 /**
@@ -11,82 +11,20 @@ import { resolveLeagueIds, type LeagueTableGroup } from "./league";
  * scripts/build-league-history.ts, so it does not depend on the season the app runs now.
  */
 
-const statsSchema = leagueTeamSchema.pick({
-  games: true,
-  pointsPlus: true,
-  pointsMinus: true,
-  bilans: true,
-  won: true,
-  draw: true,
-  lose: true,
-  bonus: true,
-  points: true,
-  home: true,
-  away: true,
-  matches: true,
-});
+type SeasonHistory = StoredHistory["league"];
 
-const historySchema = z.object({
-  seasonId: z.string(),
-  clubs: z.record(
-    z.string(),
-    z.object({
-      name: z.string(),
-      subName: z.string(),
-      short: z.string(),
-      color: z.string(),
-      icon: z.string(),
-    }),
-  ),
-  leagues: z.record(
-    z.string(),
-    z.object({
-      tables: z.array(
-        z.object({
-          id: z.string(),
-          title: z.string().nullable(),
-          rows: z.array(
-            z.object({
-              pos: z.number(),
-              clubId: z.string(),
-              zone: z.enum(["promotion", "relegation", "none"]),
-              stats: statsSchema,
-            }),
-          ),
-        }),
-      ),
-      fixtures: z.array(
-        z.object({
-          id: z.string(),
-          matchday: z.number(),
-          homeId: z.string(),
-          awayId: z.string(),
-          homeScore: z.number(),
-          awayScore: z.number(),
-        }),
-      ),
-    }),
-  ),
-});
+const season1 = leagueHistorySchema.parse(season1League);
 
-type SeasonHistory = z.infer<typeof historySchema>;
-
-/** One file per finished season. */
-const FILES: Record<HistorySeasonId, unknown> = { "1": season1League };
-
-const parsed = new Map<HistorySeasonId, SeasonHistory>();
-function load(season: HistorySeasonId): SeasonHistory {
-  let history = parsed.get(season);
-  if (!history) {
-    history = historySchema.parse(FILES[season]);
-    parsed.set(season, history);
-  }
-  return history;
+/** Season 1 from the repo, later seasons from the database. null = not finished. */
+async function load(season: HistorySeasonId): Promise<SeasonHistory | null> {
+  if (season === "1") return season1;
+  return (await getStoredHistory(season))?.league ?? null;
 }
 
 /** Where a history match is played: league, round and clubs. null = no such match in that season. */
-export function getHistoryFixture(season: HistorySeasonId, fixtureId: string) {
-  for (const [competitionId, league] of Object.entries(load(season).leagues)) {
+export async function getHistoryFixture(season: HistorySeasonId, fixtureId: string) {
+  const history = await load(season);
+  for (const [competitionId, league] of Object.entries(history?.leagues ?? {})) {
     if (!fixtureId.startsWith(`${competitionId}-`)) continue;
     const found = league.fixtures.find((f) => f.id === fixtureId);
     if (found) {
@@ -113,8 +51,12 @@ export type HistoryFixture = {
 export type LeagueHistory = { tables: LeagueTableGroup[]; fixtures: HistoryFixture[] };
 
 /** Final tables and all matches of the selected league(s) in a finished season. `group` is the League sub-filter. */
-export function getLeagueHistory(season: HistorySeasonId, group?: string): LeagueHistory {
-  const history = load(season);
+export async function getLeagueHistory(
+  season: HistorySeasonId,
+  group?: string,
+): Promise<LeagueHistory> {
+  const history = await load(season);
+  if (!history) return { tables: [], fixtures: [] };
   const refOf = (id: string): TeamRef => {
     const club = history.clubs[id];
     if (!club) throw new Error(`History ${season}: unknown club "${id}"`);

@@ -10,9 +10,13 @@ import { cupFixtureId, parseCupFixtureId } from "./fixtures";
 import { fixtureParticipants, resolveCup, type CupState } from "./resolve";
 import { buildSeedRank } from "./seed-rank";
 import { resolveSeeded, type SeededResult } from "./seeded";
+import { seasonArray } from "@/sports/speedway/data/current-season";
 
 /** Only the cup and the leagues it needs for seeding: no full-season read. */
-const PREFIXES = ["cup-", ...CUP_DEFINITION.leagues.map((league) => `${league}-`)];
+const PREFIXES = seasonArray(() => [
+  "cup-",
+  ...CUP_DEFINITION.leagues.map((league) => `${league}-`),
+]);
 
 export type CupRuntime = {
   state: CupState;
@@ -48,8 +52,7 @@ export const getCupRuntime = cache(async (): Promise<CupRuntime> => {
 });
 
 export type ResolvedFixture =
-  | { ok: true; homeId: string; awayId: string }
-  | { ok: false; error: string };
+  { ok: true; homeId: string; awayId: string } | { ok: false; error: string };
 
 /**
  * The one place that says who plays a fixture and whether it can be played now.
@@ -58,7 +61,8 @@ export type ResolvedFixture =
 export async function resolveFixture(fixtureId: string): Promise<ResolvedFixture> {
   const fixture = FIXTURE_BY_ID.get(fixtureId);
   if (!fixture) return { ok: false, error: `Unknown fixture ${fixtureId}` };
-  if (fixture.homeId && fixture.awayId) return { ok: true, homeId: fixture.homeId, awayId: fixture.awayId };
+  if (fixture.homeId && fixture.awayId)
+    return { ok: true, homeId: fixture.homeId, awayId: fixture.awayId };
 
   const id = parseCupFixtureId(fixtureId);
   if (!id) return { ok: false, error: `Fixture ${fixtureId} has no participants` };
@@ -84,7 +88,9 @@ export async function resolveFixture(fixtureId: string): Promise<ResolvedFixture
 }
 
 /** A cup match cannot be taken back once something that depends on it has started. */
-export async function canRewind(fixtureId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function canRewind(
+  fixtureId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
   const id = parseCupFixtureId(fixtureId);
   if (!id) return { ok: true };
 

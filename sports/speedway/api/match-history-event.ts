@@ -19,6 +19,7 @@ import {
 import { regioDefinitionSchema } from "@/sports/speedway/types/regio";
 import { nationEventsSchema, storedTeamEventSchema } from "@/sports/speedway/types/team-event";
 import { tournamentDefSchema } from "@/sports/speedway/types/tournaments";
+import { getSeasonRiders } from "./history-store";
 
 /**
  * A multi-club match of a finished season (Pairs, Fours, Regio), opened from the History tab
@@ -35,12 +36,14 @@ type World = {
   nations: Map<string, z.infer<typeof nationSchema>>;
 };
 
-const worlds = new Map<SeasonId, World>();
+const worlds = new WeakMap<object, World>();
 
-function worldOf(seasonId: SeasonId): World {
-  const cached = worlds.get(seasonId);
-  if (cached) return cached;
+async function worldOf(seasonId: SeasonId): Promise<World> {
   const files = SEASON_FILES[seasonId];
+  // Keyed by the list of riders: it is new after the season was closed again.
+  const raw = await getSeasonRiders(seasonId, z.array(riderSchema).parse(files.riders));
+  const cached = worlds.get(raw);
+  if (cached) return cached;
   const clubs = z.array(clubSchema).parse(files.clubs);
   const world: World = {
     // Riders and saved matches refer to a club by id or by short code.
@@ -56,14 +59,9 @@ function worldOf(seasonId: SeasonId): World {
         .parse(files.nations)
         .map((nation) => [nation.code, nation]),
     ),
-    riders: new Map(
-      z
-        .array(riderSchema)
-        .parse(files.riders)
-        .map((rider) => [rider.id, rider]),
-    ),
+    riders: new Map(raw.map((rider) => [rider.id, rider])),
   };
-  worlds.set(seasonId, world);
+  worlds.set(raw, world);
   return world;
 }
 
@@ -96,7 +94,7 @@ export async function getHistoryEventMatch(historyId: string): Promise<EventMatc
   const seasonId = seasonIdOf(ref.season) as SeasonId;
   if (!(seasonId in SEASON_FILES)) return null;
   const files = SEASON_FILES[seasonId];
-  const world = worldOf(seasonId);
+  const world = await worldOf(seasonId);
 
   const row = await getRow(eventRecordId(ref.fixtureId), seasonId);
   const stored = storedTeamEventSchema.safeParse(row.data);

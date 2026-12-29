@@ -17,7 +17,7 @@ import {
   PANEL_TABS,
   type PanelTab,
 } from "@/sports/speedway/views/competitions/shared/aside/panel-tabs";
-import { HISTORY_SEASON_IDS, LATEST_HISTORY_SEASON } from "@/sports/speedway/data/history/seasons";
+import { SEASON_FILTER } from "@/sports/speedway/data/history/seasons";
 
 export const TOURNAMENT_COMPETITIONS = ["pairs", "fours", "regio"] as const;
 export type TournamentCompetition = (typeof TOURNAMENT_COMPETITIONS)[number];
@@ -46,7 +46,7 @@ export const TOURNAMENTS_FILTERS = defineFilters({
   },
   metrics: { values: ["stats", "skills"], default: "stats", tabs: ["stats"] },
   /** Finished season shown in History (the id is its number). */
-  season: { values: HISTORY_SEASON_IDS, default: LATEST_HISTORY_SEASON, tabs: ["history"] },
+  season: SEASON_FILTER,
 });
 
 export type TournamentParams = FilterValues<typeof TOURNAMENTS_FILTERS> & {

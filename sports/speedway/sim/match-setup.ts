@@ -18,6 +18,7 @@ import { autoPickSquad, squadKindOf } from "./national-squad";
 import { participantOf } from "./participants";
 import { formatOfCompetition, squadRulesOf } from "./match-format";
 import { matchSeed } from "./match-seed";
+import { seasonMap } from "@/sports/speedway/data/current-season";
 
 /** Overall rating moved a little by the match seed, so close riders take turns in the default squads. */
 export const rotatedOverall = (seed?: string) => (rider: EngineRider) => {
@@ -29,7 +30,7 @@ export const rotatedOverall = (seed?: string) => (rider: EngineRider) => {
 export type SeasonRider = (typeof RIDERS)[number];
 
 export { RIDER_BY_ID };
-export const FIXTURE_BY_ID = new Map(MATCH_FIXTURES.map((f) => [f.id, f]));
+export const FIXTURE_BY_ID = seasonMap(() => MATCH_FIXTURES.map((f) => [f.id, f]));
 
 export const toEngineRider = (r: SeasonRider): EngineRider => ({
   id: r.id,

@@ -1,5 +1,5 @@
 import { TeamLogo } from "@/components/data/team-logo";
-import { isOwner } from "@/lib/auth/owner";
+import { canEditSeason } from "@/sports/speedway/sim/sim-access";
 import type { EventMatchView } from "@/sports/speedway/api/team-event-match";
 import { changeTeamEventRiderAction } from "@/sports/speedway/sim/team-event/actions";
 import type { EventParams } from "../event-params";
@@ -20,7 +20,7 @@ export async function SquadsTab({ match, params }: { match: EventMatchView; para
   }
 
   const open = match.heatsPlayed === 0;
-  const editable = open && (await isOwner());
+  const editable = open && (await canEditSeason());
   const unit = match.matchFormat.startsWith("pairs") ? "Pair" : "Team";
 
   if (!editable) {

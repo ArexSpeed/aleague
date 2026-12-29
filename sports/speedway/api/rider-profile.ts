@@ -1,6 +1,6 @@
 import { cache } from "react";
 
-import { HISTORY_SEASON_IDS, type HistorySeasonId } from "@/sports/speedway/data/history/seasons";
+import type { HistorySeasonId } from "@/sports/speedway/data/history/seasons";
 import { GRAND_PRIX_DEFINITION, INDIVIDUAL_DEFINITION } from "@/sports/speedway/data/season";
 import type { SeasonId } from "@/sports/speedway/data/seasons";
 import { historyMatchId, seasonIdOf } from "@/sports/speedway/sim/history-match-id";
@@ -19,21 +19,24 @@ import {
   type RiderStatLine,
 } from "@/sports/speedway/types/rider-profile";
 import { storedTeamEventSchema, type StoredTeamEvent } from "@/sports/speedway/types/team-event";
+import { getHistorySeasons, getStoredHistory } from "./history-store";
 import { matchHref } from "./match-links";
-import { getSeasonRider, SEASON_IDS, seasonLabel } from "./roster";
-
-/** One file per finished season (scripts/build-rider-history.ts). Loaded only when it is shown. */
-const FILES: Record<HistorySeasonId, () => Promise<unknown>> = {
-  "1": () => import("@/sports/speedway/data/history/season-1-riders.json").then((m) => m.default),
-};
+import { getSeasonRider, seasonLabel } from "./roster";
+import { SEASON_IDS } from "@/sports/speedway/data/seasons";
 
 const COMPETITION = new Map(RIDER_COMPETITIONS.map((item) => [item.id as string, item]));
 
-const finishedSeason = (season: SeasonId) =>
-  HISTORY_SEASON_IDS.find((id) => seasonIdOf(id) === season);
+async function finishedSeason(season: SeasonId) {
+  return (await getHistorySeasons()).find((id) => seasonIdOf(id) === season);
+}
 
-async function seasonFile(season: HistorySeasonId) {
-  return (await FILES[season]()) as RiderSeasonFile;
+/** Season 1 from the repo (loaded only when it is shown), later seasons from the database. */
+async function seasonFile(season: HistorySeasonId): Promise<RiderSeasonFile | null> {
+  if (season === "1") {
+    const file = await import("@/sports/speedway/data/history/season-1-riders.json");
+    return file.default as unknown as RiderSeasonFile;
+  }
+  return (await getStoredHistory(season))?.riders ?? null;
 }
 
 /** Which records of the live season a tab needs; the others are not read at all. */
@@ -87,8 +90,8 @@ async function numbersOf(
   riderId: string,
   parts: readonly Part[],
 ): Promise<RiderNumbers & { matches: Record<string, RiderMatchRef> }> {
-  const finished = finishedSeason(season);
-  const data = finished ? await seasonFile(finished) : await buildLive(parts);
+  const finished = await finishedSeason(season);
+  const data = (finished && (await seasonFile(finished))) || (await buildLive(parts));
   const riders = data.riders instanceof Map ? data.riders.get(riderId) : data.riders[riderId];
   return { stats: riders?.stats ?? [], games: riders?.games ?? [], matches: data.matches };
 }
@@ -131,7 +134,7 @@ export type RiderGameGroup = {
 /** Two-team matches of the rider, one group per competition, rounds in order. */
 export async function getRiderGames(season: SeasonId, riderId: string): Promise<RiderGameGroup[]> {
   const { games, matches } = await numbersOf(season, riderId, ["matches"]);
-  const finished = finishedSeason(season);
+  const finished = await finishedSeason(season);
   const groups = new Map<RiderCompetitionId, RiderGameGroup>();
 
   for (const [fixtureId, side, heats, points, bonus] of games) {
@@ -195,7 +198,7 @@ export async function getRiderHonours(riderId: string): Promise<RiderSeasonHonou
     SEASON_IDS.map(async (season): Promise<RiderSeasonHonours | null> => {
       const rider = await getSeasonRider(season, riderId);
       if (!rider) return null;
-      const finished = finishedSeason(season);
+      const finished = await finishedSeason(season);
       const file = finished ? await seasonFile(finished) : null;
       const stats = file
         ? (file.riders[riderId]?.stats ?? [])

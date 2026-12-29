@@ -1,4 +1,5 @@
 import { CLUB_BY_REF, NATIONS } from "@/sports/speedway/data/season";
+import { seasonMap } from "@/sports/speedway/data/current-season";
 
 export type ParticipantKind = "club" | "nation";
 
@@ -17,7 +18,7 @@ export type Participant = {
 /** TODO: real stadium/track data. Until nations.json has a track, national matches ride on this one. */
 export const NATION_DEFAULT_TRACK = { trackLength: 310, surface: "Medium" } as const;
 
-const NATION_BY_CODE = new Map(NATIONS.map((nation) => [nation.code, nation]));
+const NATION_BY_CODE = seasonMap(() => NATIONS.map((nation) => [nation.code, nation]));
 
 export const isNationCompetition = (competitionId: string) => competitionId.startsWith("nation-");
 

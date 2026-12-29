@@ -29,6 +29,7 @@ import type {
   TournamentHeatView,
   TournamentPerson,
 } from "./individual";
+import { getSeasonRiders } from "./history-store";
 
 /**
  * An individual tournament of a finished season (a national cycle tournament, a Grand Prix round or
@@ -38,25 +39,22 @@ import type {
  * so the tournament page shows it unchanged. Null = no such finished tournament.
  */
 
-const worlds = new Map<
-  SeasonId,
+const worlds = new WeakMap<
+  object,
   { riders: Map<string, z.infer<typeof riderSchema>>; nations: z.infer<typeof nationSchema>[] }
 >();
 
-function worldOf(seasonId: SeasonId) {
-  const cached = worlds.get(seasonId);
-  if (cached) return cached;
+async function worldOf(seasonId: SeasonId) {
   const files = SEASON_FILES[seasonId];
+  // Keyed by the list of riders: it is new after the season was closed again.
+  const raw = await getSeasonRiders(seasonId, z.array(riderSchema).parse(files.riders));
+  const cached = worlds.get(raw);
+  if (cached) return cached;
   const world = {
-    riders: new Map(
-      z
-        .array(riderSchema)
-        .parse(files.riders)
-        .map((rider) => [rider.id, rider]),
-    ),
+    riders: new Map(raw.map((rider) => [rider.id, rider])),
     nations: z.array(nationSchema).parse(files.nations),
   };
-  worlds.set(seasonId, world);
+  worlds.set(raw, world);
   return world;
 }
 
@@ -68,7 +66,7 @@ export async function getHistoryIndividualTournament(
   const seasonId = seasonIdOf(ref.season) as SeasonId;
   if (!(seasonId in SEASON_FILES)) return null;
   const files = SEASON_FILES[seasonId];
-  const world = worldOf(seasonId);
+  const world = await worldOf(seasonId);
 
   const personOf = (riderId: string): TournamentPerson => {
     const rider = world.riders.get(riderId);

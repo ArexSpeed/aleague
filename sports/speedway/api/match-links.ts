@@ -1,9 +1,6 @@
 import { sportPath } from "@/lib/paths";
-import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
+import { CURRENT_SEASON_NUMBER } from "@/sports/speedway/data/current-season";
 import { publicMatchId, stripSeasonPrefix } from "@/sports/speedway/sim/history-match-id";
-
-/** "season-2" -> "2": the number used in `s<season>-<fixture id>`. */
-const CURRENT_SEASON_NUMBER = CURRENT_SEASON_ID.replace("season-", "");
 
 /**
  * Link to a match page. Every match is opened by `s<season>-<fixture id>`, also in the current season,
@@ -17,4 +14,5 @@ export const matchHref = (fixtureId: string) =>
  * Fixture id of a match page id of the current season (`s2-west-gold-regular-01-1` -> `west-gold-regular-01-1`).
  * A bare id (old link) stays as it is; so does the id of a finished season (History).
  */
-export const currentFixtureId = (pageId: string) => stripSeasonPrefix(CURRENT_SEASON_NUMBER, pageId);
+export const currentFixtureId = (pageId: string) =>
+  stripSeasonPrefix(CURRENT_SEASON_NUMBER, pageId);

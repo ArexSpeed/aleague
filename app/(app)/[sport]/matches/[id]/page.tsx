@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { sportPath } from "@/lib/paths";
 import { requireSport } from "@/sports/registry";
 import type { RawSearchParams } from "@/sports/types";
+import { ensureSeason } from "@/sports/speedway/sim/ensure-season";
 
 type MatchRouteProps = {
   params: Promise<{ sport: string; id: string }>;
@@ -19,6 +20,7 @@ export default function MatchRoute(props: MatchRouteProps) {
 }
 
 async function MatchRouteContent({ params, searchParams }: MatchRouteProps) {
+  await ensureSeason();
   const { sport, id } = await params;
   const { config, MatchView } = requireSport(sport);
 

@@ -10,6 +10,7 @@ import type {
 import { clubsOfMatch, FIXTURE_BY_ID } from "./match-setup";
 import { heatsPlayed, scoreOf, toSummary, type MatchLike } from "./match-summary";
 import { participantOf } from "./participants";
+import { seasonSet } from "../data/current-season";
 
 /** League table and rider statistics, calculated from the stored matches. Pure: no I/O. */
 
@@ -18,7 +19,7 @@ export const isFinished = (match: MatchLike) => heatsPlayed(match) >= MATCH_HEAT
 /** Which fixtures a calculation counts. Default: club leagues only (east-gold, west-gold, ...). */
 export type FixtureFilter = (fixture: Fixture) => boolean;
 
-const LEAGUE_IDS = new Set(CLUBS.map((club) => club.leagueId));
+const LEAGUE_IDS = seasonSet(() => CLUBS.map((club) => club.leagueId));
 export const isLeagueFixture: FixtureFilter = (fixture) => LEAGUE_IDS.has(fixture.competitionId);
 
 /** Tag of a tournament in `Fixture.competitionId`: tournaments-pairs, tournaments-fours, tournaments-regio. */

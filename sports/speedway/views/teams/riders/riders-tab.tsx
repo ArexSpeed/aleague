@@ -7,6 +7,7 @@ import {
 import { getTeamStanding } from "@/sports/speedway/api/team-standing";
 import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import { FREE_AGENTS_ID } from "@/sports/speedway/types/roster";
+import { readSeasonStatus } from "@/sports/speedway/sim/season-store";
 import { buildTeamsHref, type TeamsParams } from "../teams-params";
 import { AddRiderButton } from "../rider-actions";
 import { RosterEditorProvider } from "../roster-editor";
@@ -18,7 +19,9 @@ export async function RidersTab({ params }: { params: TeamsParams }) {
   const options = getRosterOptions(params.season);
   const roster = await getRoster(params.season, params.roster);
   /** Only the current season can be changed: Edit, Transfer and Add rider. */
-  const editable = params.season === CURRENT_SEASON_ID;
+  const editable =
+    params.season === CURRENT_SEASON_ID &&
+    (await readSeasonStatus(CURRENT_SEASON_ID)) === "active";
   /** Stats: league statistics of the selected season; Skills needs no results at all. */
   const statsRiders =
     params.metrics === "stats" ? await withLeagueStats(params.season, roster.riders) : null;

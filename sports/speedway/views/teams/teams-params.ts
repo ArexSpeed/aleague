@@ -1,7 +1,7 @@
 import type { ViewMode } from "@/components/toggle/view-mode-toggle";
 import type { Metrics } from "@/components/toggle/metrics-toggle";
 import { CLUB_STATS_SOURCES, type ClubStatsSource } from "@/sports/speedway/competitions-config";
-import { CURRENT_SEASON_ID, SEASON_FILES, type SeasonId } from "@/sports/speedway/data/seasons";
+import { CURRENT_SEASON_ID, SEASON_IDS, type SeasonId } from "@/sports/speedway/data/seasons";
 import type { Division } from "@/sports/speedway/types/teams";
 import type { SquadKind } from "@/sports/speedway/types/national-squad";
 import type { RawSearchParams, SportId } from "@/sports/types";
@@ -43,7 +43,6 @@ export const DIVISION_LABELS: Record<Division, string> = {
 };
 
 export const CLUB_LEAGUE_ORDER = ["east-gold", "west-gold", "east-silver", "west-silver"] as const;
-const SEASON_IDS = Object.keys(SEASON_FILES) as SeasonId[];
 
 export type TeamsTab = (typeof TEAMS_TABS)[number]["id"];
 export type PanelTab = (typeof PANEL_TABS)[number]["id"];

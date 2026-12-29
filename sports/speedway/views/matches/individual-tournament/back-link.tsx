@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 import { competitionsHref } from "@/lib/paths";
-import { LATEST_HISTORY_SEASON } from "@/sports/speedway/data/history/seasons";
 import type { IndividualTournamentData } from "@/sports/speedway/api/individual";
 import type { SportId } from "@/sports/types";
 
@@ -27,7 +26,7 @@ export function BackLink({
         ...(tournament.season
           ? {
               tab: "history",
-              season: tournament.season === LATEST_HISTORY_SEASON ? undefined : tournament.season,
+              season: tournament.season,
             }
           : { tab: "fixtures" }),
       })}

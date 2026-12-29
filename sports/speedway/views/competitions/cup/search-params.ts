@@ -12,7 +12,7 @@ import {
   getCompetitionKind,
   type ClubStatsSource,
 } from "@/sports/speedway/competitions-config";
-import { HISTORY_SEASON_IDS, LATEST_HISTORY_SEASON } from "@/sports/speedway/data/history/seasons";
+import { SEASON_FILTER } from "@/sports/speedway/data/history/seasons";
 import {
   PANEL_TABS,
   type PanelTab,
@@ -30,7 +30,7 @@ export const CUP_FILTERS = defineFilters({
   venue: { values: ["all", "home", "away"], default: "all", tabs: ["stats"] },
   metrics: { values: ["stats", "skills"], default: "stats", tabs: ["stats"] },
   /** Finished season shown in History (the id is its number). */
-  season: { values: HISTORY_SEASON_IDS, default: LATEST_HISTORY_SEASON, tabs: ["history"] },
+  season: SEASON_FILTER,
 });
 
 export type CupParams = FilterValues<typeof CUP_FILTERS> & {

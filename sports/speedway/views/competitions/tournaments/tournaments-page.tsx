@@ -1,3 +1,4 @@
+import { resolveHistorySeason } from "@/sports/speedway/api/history-store";
 import { Suspense, type ReactNode } from "react";
 
 import { getTournamentData, getTournamentsTableView } from "@/sports/speedway/api/tournaments";
@@ -37,7 +38,11 @@ function EmptyTab({ label }: { label: string }) {
 
 async function TournamentsContent({ basePath, searchParams, sport }: CompetitionViewProps) {
   const raw = await searchParams;
-  const params = parseTournamentParams(raw, basePath, sport);
+  const parsed = parseTournamentParams(raw, basePath, sport);
+  const params =
+    parsed.tab === "history"
+      ? { ...parsed, season: await resolveHistorySeason(parsed.season) }
+      : parsed;
   // History has no aside, like in the cup.
   const aside = params.tab === "history" ? undefined : await getTournamentsAside(params);
 
@@ -62,16 +67,18 @@ async function TournamentsContent({ basePath, searchParams, sport }: Competition
 
   if (params.tab === "history") {
     if (params.competition === "regio") {
-      const groups = Array.from({ length: 8 }, (_, i) => ({
-        group: i + 1,
-        history: getCompetitionHistory(
-          params.season,
-          `tournaments-regio-g${i + 1}` as `tournaments-regio-g${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`,
-        ),
-      }));
+      const groups = await Promise.all(
+        Array.from({ length: 8 }, async (_, i) => ({
+          group: i + 1,
+          history: await getCompetitionHistory(
+            params.season,
+            `tournaments-regio-g${i + 1}` as `tournaments-regio-g${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`,
+          ),
+        })),
+      );
       return page(<RegioHistoryView params={params} groups={groups} />);
     }
-    const history = getCompetitionHistory(params.season, `tournaments-${params.competition}`);
+    const history = await getCompetitionHistory(params.season, `tournaments-${params.competition}`);
     return page(<TournamentsHistoryView history={history} params={params} />);
   }
 

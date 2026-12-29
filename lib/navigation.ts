@@ -10,14 +10,20 @@ export type NavItem = {
   path?: string;
   /** Section prefix used to highlight the item on its subpages. Defaults to `path`. */
   section?: string;
+  /** Other pages of the section that are not under `section`; they highlight the item too. */
+  also?: string[];
 };
 
-export type ResolvedNavItem = NavItem & { href?: string; sectionHref?: string };
+export type ResolvedNavItem = NavItem & {
+  href?: string;
+  sectionHref?: string;
+  alsoHrefs?: string[];
+};
 
 /** Single source of truth for SideNav (desktop) and BottomNav (mobile). */
 export const NAV_ITEMS: NavItem[] = [
   { id: "back", label: "Cofnij", icon: RotateCcw },
-  { id: "home", label: "Home", icon: House, path: "home" },
+  { id: "home", label: "Home", icon: House, path: "home", also: ["season-summary"] },
   // Until there is a competitions submenu, the icon opens the league directly.
   {
     id: "competitions",
@@ -36,11 +42,13 @@ export function getNavItems(sport: string): ResolvedNavItem[] {
     ...item,
     href: item.path ? sportPath(sport, item.path) : undefined,
     sectionHref: item.path ? sportPath(sport, item.section ?? item.path) : undefined,
+    alsoHrefs: item.also?.map((path) => sportPath(sport, path)),
   }));
 }
 
 export function isNavItemActive(pathname: string, item: ResolvedNavItem): boolean {
-  const base = item.sectionHref;
-  if (!base) return false;
-  return pathname === base || pathname.startsWith(`${base}/`);
+  if (!item.sectionHref) return false;
+  return [item.sectionHref, ...(item.alsoHrefs ?? [])].some(
+    (base) => pathname === base || pathname.startsWith(`${base}/`),
+  );
 }

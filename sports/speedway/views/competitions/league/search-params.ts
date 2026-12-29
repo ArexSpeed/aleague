@@ -11,7 +11,7 @@ import {
   PANEL_TABS,
   type PanelTab,
 } from "@/sports/speedway/views/competitions/shared/aside/panel-tabs";
-import { HISTORY_SEASON_IDS, LATEST_HISTORY_SEASON } from "@/sports/speedway/data/history/seasons";
+import { SEASON_FILTER } from "@/sports/speedway/data/history/seasons";
 import {
   CLUB_STATS_SOURCES,
   NATION_COMPETITIONS,
@@ -45,7 +45,7 @@ export const FILTERS = defineFilters({
   schedule: { values: ["all", "upcoming", "recent"], default: "all", tabs: ["fixtures"] },
   metrics: { values: ["stats", "skills"], default: "stats", tabs: ["stats"] },
   /** Finished season shown in History (the id is its number). */
-  season: { values: HISTORY_SEASON_IDS, default: LATEST_HISTORY_SEASON, tabs: ["history"] },
+  season: SEASON_FILTER,
 });
 
 type FilterState = FilterValues<typeof FILTERS>;
@@ -69,7 +69,6 @@ export const hasCategory = (kind: CompetitionKind, competition?: NationCompetiti
 export const VENUES = FILTERS.venue.values;
 export const SCHEDULE_MODES = FILTERS.schedule.values;
 export const VIEW_MODES = FILTERS.view.values;
-export const SEASONS = FILTERS.season.values;
 
 export type SubFilter = { id: string; label: string; dot?: string };
 
