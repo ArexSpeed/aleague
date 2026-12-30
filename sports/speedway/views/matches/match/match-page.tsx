@@ -11,7 +11,9 @@ import { parseGrandPrixId } from "@/sports/speedway/sim/grand-prix/ids";
 import { parseRegioFixtureId } from "@/sports/speedway/sim/regio/fixtures";
 import { parseTournamentFixtureId } from "@/sports/speedway/sim/tournament/ids";
 import { matchCapabilities } from "@/sports/speedway/sim/match-capabilities";
-import { canSimulate } from "@/sports/speedway/sim/sim-access";
+import { canEditSeason, canSimulate } from "@/sports/speedway/sim/sim-access";
+import { getSchedule } from "@/sports/speedway/api/fixtures";
+import { LiveBar } from "@/sports/speedway/views/live/live-bar";
 import type { MatchViewProps } from "@/sports/types";
 import { SimAccessProvider } from "@/sports/speedway/views/sim/sim-access";
 import { IndividualTournamentPage } from "../individual-tournament/tournament-page";
@@ -56,6 +58,19 @@ async function MatchContent({ sport, matchId: pageId, basePath, searchParams }: 
 
   const params = parseMatchParams(await searchParams, basePath, sport, matchId);
   const simAllowed = await canSimulate();
+  const entry = isHistory ? undefined : (await getSchedule()).get(match.id);
+  const auto = entry?.mode === "auto";
+  const played = match.heats.filter((h) => h.homePoints !== null).length;
+  const liveBar =
+    entry && auto && played < match.heats.length ? (
+      <LiveBar
+        matchId={match.id}
+        heats={played}
+        startsAt={entry.startsAt}
+        nextHeatAt={entry.nextHeatAt}
+        coach={(await canEditSeason()) ? { home: entry.coachHome, away: entry.coachAway } : null}
+      />
+    ) : null;
 
   return (
     <SimAccessProvider canSimulate={simAllowed}>
@@ -68,6 +83,7 @@ async function MatchContent({ sport, matchId: pageId, basePath, searchParams }: 
         roster={match.roster}
         rules={match.rules}
         canEditRatings={simAllowed && matchCapabilities(match.id).editLineup}
+        auto={auto}
       >
         <MasterDetail
           scrollMaster={false}
@@ -77,7 +93,7 @@ async function MatchContent({ sport, matchId: pageId, basePath, searchParams }: 
             rider: undefined,
             heat: undefined,
           })}
-          master={<MatchView match={match} params={params} sport={sport} />}
+          master={<MatchView match={match} params={params} sport={sport} liveBar={liveBar} />}
           detail={<MatchAside match={match} params={params} />}
         />
       </LineupProvider>

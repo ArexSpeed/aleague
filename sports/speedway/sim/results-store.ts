@@ -70,7 +70,7 @@ function createSupabase() {
 
 let client: ReturnType<typeof createSupabase> | undefined;
 
-const supabase = () => (client ??= createSupabase());
+export const supabase = () => (client ??= createSupabase());
 
 function chunks<T>(items: T[], size: number): T[][] {
   const parts: T[][] = [];
