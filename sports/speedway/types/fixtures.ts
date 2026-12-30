@@ -31,6 +31,8 @@ export const teamRefSchema = z.object({
 export const fixtureWithTeamsSchema = fixtureSchema.extend({
   home: teamRefSchema,
   away: teamRefSchema,
+  /** Score of an Auto match being ridden. */
+  live: z.object({ home: z.number(), away: z.number() }).optional(),
 });
 
 export type TeamRef = z.infer<typeof teamRefSchema>;

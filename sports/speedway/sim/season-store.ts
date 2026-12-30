@@ -157,7 +157,7 @@ export async function deleteSeason(seasonId: string): Promise<void> {
   const db = supabase();
   if (!db) throw new Error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY");
 
-  for (const table of [TABLE, ROWS_TABLE]) {
+  for (const table of [TABLE, ROWS_TABLE, "speedway_schedule", "speedway_match_orders"]) {
     const { error } = await db.from(table).delete().eq("season_id", seasonId);
     if (error) throw new Error(`Database error: ${error.message}`);
   }

@@ -6,7 +6,7 @@ import { CLUBS, LEAGUE_FINAL_FIXTURES, SEASON_FIXTURES } from "@/sports/speedway
 import { KICKOFF_TIMES } from "@/sports/speedway/sim/live/league-schedule";
 import { readSchedule } from "@/sports/speedway/sim/live/store";
 import { toGameTime } from "@/sports/speedway/sim/live/warsaw-time";
-import { scoreOf, type MatchLike } from "@/sports/speedway/sim/match-summary";
+import { heatsPlayed, scoreOf, type MatchLike } from "@/sports/speedway/sim/match-summary";
 import { resolveLeagueStages } from "@/sports/speedway/sim/league/resolve";
 import { readSummaries } from "@/sports/speedway/sim/results-store";
 import { isFinished } from "@/sports/speedway/sim/stats";
@@ -117,7 +117,12 @@ async function hydrate(
 
     const stored = matches[fixture.id];
     const score = stored && isFinished(stored) ? scoreOf(stored) : null;
-    const startsAt = schedule.get(fixture.id)?.startsAt;
+    const entry = schedule.get(fixture.id);
+    const startsAt = entry?.startsAt;
+    const live =
+      !score && stored && entry?.mode === "auto" && heatsPlayed(stored) > 0
+        ? scoreOf(stored)
+        : undefined;
     return [
       {
         ...fixture,
@@ -126,6 +131,7 @@ async function hydrate(
         awayScore: score?.away ?? null,
         home,
         away,
+        live,
       },
     ];
   });

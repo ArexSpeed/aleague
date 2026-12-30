@@ -50,31 +50,34 @@ Gotowy coach (`sim/match-coach.ts`): `playHeatByCoach(match)` robi zmiany i jedz
 Sezon jest teraz ładowany z `speedway_seasons`, a kod live powstał przed tą zmianą.
 Scalenie z `main` przechodzi bez konfliktów, typecheck, lint i build też, ale:
 
-- [ ] A.1 `sim/live/store.ts` ma `const SEASON = CURRENT_SEASON_ID`. Wartość zamarza przy imporcie,
+- [x] A.1 `sim/live/store.ts` ma `const SEASON = CURRENT_SEASON_ID`. Wartość zamarza przy imporcie,
       więc terminarz trafia do `season-2`. Użyć `CURRENT_SEASON_ID` bezpośrednio w zapytaniach.
-- [ ] A.2 Akcje w `sim/live/actions.ts` nie sprawdzają, czy sezon jest `closed`
+- [x] A.2 Akcje w `sim/live/actions.ts` nie sprawdzają, czy sezon jest `closed`
       (`ownerOff()` tego nie robi). Dodać blokadę jak w `results-store.ts` (`assertSeasonWritable`).
-- [ ] A.3 `fixtures-tab.tsx`: `canSchedule` używa `isOwner()`, powinno `canEditSeason()`.
+- [x] A.3 `fixtures-tab.tsx`: `canSchedule` używa `isOwner()`, powinno `canEditSeason()`.
 - [ ] A.4 Sprawdzić w aplikacji: `League start` w sezonie 3 zapisuje wiersze z `season_id = 'season-3'`.
       Błędne wiersze `season-2` powstałe po starcie sezonu 3 można usunąć.
 
-### B. Endpoint ticka (kod był podany w czacie, ale nie ma go na branchu)
+### B. Endpoint ticka
 
-- [ ] B.1 `sim/open-match.ts`: przenieść `openMatch` z `sim/actions.ts`, żeby użył go też cron.
-- [ ] B.2 `sim/live/store.ts`: `readDue(now, limit)`, `claimHeat(due, next)` (update tylko, gdy
+- [x] B.1 `sim/open-match.ts`: przenieść `openMatch` z `sim/actions.ts`, żeby użył go też cron.
+- [x] B.2 `sim/live/store.ts`: `readDue(now, limit)`, `claimHeat(due, next)` (update tylko, gdy
       `next_heat_at` się nie zmieniło i tryb to `auto`; porównanie z surową wartością z bazy),
       `saveFinished(fixtureId)`.
-- [ ] B.3 `sim/live/tick.ts`: `runTick()`. Do 100 meczów, po 8 równolegle, błąd jednego nie zatrzymuje
+- [x] B.3 `sim/live/tick.ts`: `runTick()`. Do 100 meczów, po 8 równolegle, błąd jednego nie zatrzymuje
       reszty. Następny bieg = planowany + 60 s, a przy opóźnieniu teraz + 60 s.
       Raport: due, ridden, finished, waiting, errors, ms.
-- [ ] B.4 W `runTick` najpierw `await ensureSeason()`, potem wyjście, gdy sezon jest `closed`.
+- [x] B.4 W `runTick` najpierw `await ensureSeason()`, potem wyjście, gdy sezon jest `closed`.
       Bez tego cron działałby na sezonie z repo (`season-2`).
-- [ ] B.5 `app/api/cron/tick/route.ts`: `POST` z `Authorization: Bearer <CRON_SECRET>`
+- [x] B.5 `app/api/cron/tick/route.ts`: `POST` z `Authorization: Bearer <CRON_SECRET>`
       (porównanie `timingSafeEqual`; 401 zły sekret, 503 brak sekretu).
-- [ ] B.6 `proxy.ts`: wykluczyć `api/cron` z matchera. `CRON_SECRET` w `.env.local` i na Vercelu.
+- [x] B.6 `proxy.ts`: wykluczyć `api/cron` z matchera. `CRON_SECRET` w `.env.local` i na Vercelu.
 - [ ] B.7 Test `curl` na mecz z godziną za 1-2 minuty. Dwa wywołania naraz nie jadą dwóch biegów.
 
 ### C. Supabase Cron
+
+SQL: `docs/sql/live-cron.sql` (do uruchomienia po deployu). Lokalnie zamiast crona:
+`node --env-file=.env.local scripts/tick-loop.mjs`.
 
 - [ ] C.1 `pg_cron` + `pg_net`, co ok. 10 s `POST /api/cron/tick`; sekret i URL w Vault.
 - [ ] C.2 SQL woła endpoint tylko, gdy jakiś mecz `auto` ma `next_heat_at <= now()`.
@@ -84,17 +87,17 @@ Scalenie z `main` przechodzi bez konfliktów, typecheck, lint i build też, ale:
 
 ### D. Zmiany w trakcie meczu i Auto coach
 
-- [ ] D.1 Skład przed Heat 1 i rezerwy/taktyczne w trakcie meczu zapisywane jako `orders`
+- [x] D.1 Skład przed Heat 1 i rezerwy/taktyczne w trakcie meczu zapisywane jako `orders`
       (`readOrders` / `saveOrders` są gotowe).
-- [ ] D.2 Tick stosuje zamówienia przed biegiem i oznacza je `applied` / `rejected` z powodem.
-- [ ] D.3 Przełącznik `Auto coach: On/Off` na drużynę (`coach_home`, `coach_away`);
+- [x] D.2 Tick stosuje zamówienia przed biegiem i oznacza je `applied` / `rejected` z powodem.
+- [x] D.3 Przełącznik `Auto coach: On/Off` na drużynę (`coach_home`, `coach_away`);
       `planCoachMoves` przyjmuje listę stron.
 
 ### E. Live
 
-- [ ] E.1 Lekki endpoint tylko z danymi meczu, polling ok. 5 s, także dla gości.
-- [ ] E.2 Strona meczu: wynik i biegi odświeżają się same, `Next heat in 0:42`.
-- [ ] E.3 Fixtures: `LIVE` i aktualny wynik.
+- [x] E.1 Lekki endpoint tylko z danymi meczu, polling ok. 5 s, także dla gości.
+- [x] E.2 Strona meczu: wynik i biegi odświeżają się same, `Next heat in 0:42`.
+- [x] E.3 Fixtures: `LIVE` i aktualny wynik.
 
 ### F. Test obciążenia
 

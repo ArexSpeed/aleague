@@ -41,6 +41,7 @@ export function LineupProvider({
   roster,
   rules,
   canEditRatings = false,
+  auto = false,
   children,
 }: {
   matchId: string;
@@ -49,6 +50,8 @@ export function LineupProvider({
   rules?: Match["rules"];
   /** Test tool: the skills of a rider can be edited. */
   canEditRatings?: boolean;
+  /** Auto mode: a change for a heat is saved on the server at once. */
+  auto?: boolean;
   children: ReactNode;
 }) {
   const [slot, setSlot] = useState<Slot | null>(null);
@@ -67,7 +70,8 @@ export function LineupProvider({
         teams={teams}
         roster={roster}
         rules={rules}
-        canEditRatings={canEditRatings && canEdit}
+        canEditRatings={canEditRatings && canEdit && !auto}
+        auto={auto}
         slot={slot}
         onClose={() => setSlot(null)}
       />

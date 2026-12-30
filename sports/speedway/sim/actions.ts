@@ -30,8 +30,9 @@ import { dropCoachMoves, finishMatchByCoach, playHeatByCoach } from "./match-coa
 import { getCupRuntime } from "./cup/resolve-fixture";
 import { resolveLeagueStages } from "./league/resolve";
 import { NATION_GAMES_TAG, resolveNationGames } from "./nation-games";
-import { canRewind, resolveFixture } from "./resolve-fixture";
+import { canRewind } from "./resolve-fixture";
 import { validateSquad } from "./lineup-draft";
+import { openMatch } from "./open-match";
 import {
   clearMatches,
   getRow,
@@ -43,6 +44,7 @@ import {
   type StoredMatch,
 } from "./results-store";
 import { getSuperCupRuntime } from "./supercup/runtime";
+import { assertSeasonWritable } from "./season-store";
 import { ownerOff } from "./sim-access";
 import { isSimEnabled } from "./sim-config";
 import { isFinished } from "./stats";
@@ -51,7 +53,7 @@ import {
   SIM_UNAVAILABLE_ERROR,
   type MatchCapabilities,
 } from "./match-capabilities";
-import { readAutoIds, saveManual } from "./live/store";
+import { readAutoIds, saveManual, saveOrders } from "./live/store";
 
 /**
  * Null when the owner may use the test tools, otherwise the error to return. Returned, not thrown:
@@ -78,19 +80,6 @@ async function locked(
     return { ok: false, error: "This match is in Auto mode. Switch it to Simulate first." };
   }
   return null;
-}
-
-/** The stored match, or a fresh one that has not been started (and not saved) yet. A cup match takes its clubs from the draw. */
-async function openMatch(
-  fixtureId: string,
-): Promise<{ ok: true; match: StoredMatch } | { ok: false; error: string }> {
-  const row = await getRow(fixtureId);
-  if (row.data) return { ok: true, match: row.data };
-  const clubs = await resolveFixture(fixtureId);
-  if (!clubs.ok) return clubs;
-  const competitionId = FIXTURE_BY_ID.get(fixtureId)?.competitionId ?? "";
-  const nationSquads = await nationSquadsOf(competitionId, [clubs.homeId, clubs.awayId]);
-  return { ok: true, match: newStoredMatch(fixtureId, row.attempt, clubs, nationSquads) };
 }
 
 /** The riders each side of a stored match can field: a club's own, or a nation's. */
@@ -194,7 +183,27 @@ export async function saveLineupAction(
       return { ok: false, error: "The squad can only change before the first heat" };
     }
     applyLineup(match, squads);
-    await saveMatch(match);
+    // In Auto only the cron writes the match: the squad waits in the orders until heat 1.
+    if ((await readAutoIds([fixtureId])).has(fixtureId)) {
+      await assertSeasonWritable();
+      await saveOrders(
+        (["home", "away"] as const).flatMap((side) =>
+          match.squads[side].map((riderId, index) => ({
+            fixtureId,
+            type: "squad" as const,
+            side,
+            heat: 0,
+            position: index + 1,
+            riderId,
+            subKind: null,
+            status: "pending" as const,
+            reason: null,
+          })),
+        ),
+      );
+    } else {
+      await saveMatch(match);
+    }
     refresh();
     return { ok: true };
   } catch (error) {
@@ -218,6 +227,9 @@ export async function saveRiderRatingsAction(
   if (denied) return denied;
   const blocked = await locked(fixtureId, "editLineup");
   if (blocked) return blocked;
+  if ((await readAutoIds([fixtureId])).has(fixtureId)) {
+    return { ok: false, error: "This match is in Auto mode. Switch it to Simulate first." };
+  }
   if (!RIDER_BY_ID.has(riderId)) return { ok: false, error: "Unknown rider" };
   const parsed = riderRatingsSchema.safeParse(ratings);
   if (!parsed.success) return { ok: false, error: "Skills must be whole numbers from 30 to 100" };

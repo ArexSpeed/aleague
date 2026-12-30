@@ -11,6 +11,7 @@ import { supabase } from "../results-store";
 
 const SCHEDULE = "speedway_schedule";
 const ORDERS = "speedway_match_orders";
+const MATCHES = "speedway_sim_matches";
 /** Supabase returns at most 1000 rows per request. */
 const PAGE = 1000;
 
@@ -107,7 +108,11 @@ export async function saveManual(fixtureIds: string[]) {
 export async function saveAuto(notStarted: string[], started: string[]): Promise<number> {
   const now = Date.now();
   let switched = 0;
-  const update = async (ids: string[], values: Record<string, string>, onlyFuture: boolean) => {
+  const update = async (
+    ids: string[],
+    values: Record<string, string | null>,
+    onlyFuture: boolean,
+  ) => {
     for (const part of parts(ids)) {
       let query = supabase()
         .from(SCHEDULE)
@@ -120,10 +125,11 @@ export async function saveAuto(notStarted: string[], started: string[]): Promise
       switched += data?.length ?? 0;
     }
   };
-  await update(notStarted, { mode: "auto" }, true);
+  // `finished_at` is cleared: a match reset after it had finished must be ridden again.
+  await update(notStarted, { mode: "auto", finished_at: null }, true);
   await update(
     started,
-    { mode: "auto", next_heat_at: new Date(now + 60_000).toISOString() },
+    { mode: "auto", finished_at: null, next_heat_at: new Date(now + 60_000).toISOString() },
     false,
   );
   return switched;
@@ -175,4 +181,114 @@ export async function saveOrders(orders: MatchOrder[]) {
       { onConflict: "season_id,fixture_id,type,side,heat,position" },
     );
   if (error) fail(error);
+}
+
+export type DueMatch = {
+  fixtureId: string;
+  /** The raw database value: the claim compares it as it is. */
+  nextHeatAt: string;
+  coachHome: boolean;
+  coachAway: boolean;
+};
+
+/** Auto matches whose next heat is due, the longest waiting first. */
+export async function readDue(now: Date, limit: number): Promise<DueMatch[]> {
+  const { data, error } = await supabase()
+    .from(SCHEDULE)
+    .select("fixture_id, next_heat_at, coach_home, coach_away")
+    .eq("season_id", CURRENT_SEASON_ID)
+    .eq("mode", "auto")
+    .is("finished_at", null)
+    .lte("starts_at", now.toISOString())
+    .lte("next_heat_at", now.toISOString())
+    .order("next_heat_at")
+    .order("fixture_id")
+    .limit(limit);
+  if (error) fail(error);
+  return (data ?? []).map((r) => ({
+    fixtureId: r.fixture_id as string,
+    nextHeatAt: r.next_heat_at as string,
+    coachHome: r.coach_home as boolean,
+    coachAway: r.coach_away as boolean,
+  }));
+}
+
+/** Takes the heat: false when another tick was first or the match left Auto in the meantime. */
+export async function claimHeat(due: DueMatch, next: string): Promise<boolean> {
+  const { data, error } = await supabase()
+    .from(SCHEDULE)
+    .update({ next_heat_at: next })
+    .eq("season_id", CURRENT_SEASON_ID)
+    .eq("fixture_id", due.fixtureId)
+    .eq("mode", "auto")
+    .eq("next_heat_at", due.nextHeatAt)
+    .select("fixture_id");
+  if (error) fail(error);
+  return (data?.length ?? 0) > 0;
+}
+
+export async function saveFinished(fixtureId: string) {
+  const { error } = await supabase()
+    .from(SCHEDULE)
+    .update({ finished_at: new Date().toISOString() })
+    .eq("season_id", CURRENT_SEASON_ID)
+    .eq("fixture_id", fixtureId);
+  if (error) fail(error);
+}
+
+/** One match of the schedule, null when it has no kickoff saved. */
+export async function readScheduleEntry(fixtureId: string): Promise<ScheduleEntry | null> {
+  const { data, error } = await supabase()
+    .from(SCHEDULE)
+    .select("fixture_id, mode, starts_at, next_heat_at, finished_at, coach_home, coach_away")
+    .eq("season_id", CURRENT_SEASON_ID)
+    .eq("fixture_id", fixtureId)
+    .maybeSingle();
+  if (error) fail(error);
+  if (!data) return null;
+  return scheduleEntrySchema.parse({
+    fixtureId: data.fixture_id,
+    mode: data.mode,
+    startsAt: iso(data.starts_at),
+    nextHeatAt: iso(data.next_heat_at),
+    finishedAt: iso(data.finished_at),
+    coachHome: data.coach_home,
+    coachAway: data.coach_away,
+  });
+}
+
+export async function saveCoach(fixtureId: string, side: "home" | "away", on: boolean) {
+  const { error } = await supabase()
+    .from(SCHEDULE)
+    .update(side === "home" ? { coach_home: on } : { coach_away: on })
+    .eq("season_id", CURRENT_SEASON_ID)
+    .eq("fixture_id", fixtureId);
+  if (error) fail(error);
+}
+
+/** Saves what happened to an order, unless the owner has changed it in the meantime. */
+export async function saveOrderStatus(order: MatchOrder) {
+  const { error } = await supabase()
+    .from(ORDERS)
+    .update({ status: order.status, reason: order.reason })
+    .eq("season_id", CURRENT_SEASON_ID)
+    .eq("fixture_id", order.fixtureId)
+    .eq("type", order.type)
+    .eq("side", order.side)
+    .eq("heat", order.heat)
+    .eq("position", order.position)
+    .eq("rider_id", order.riderId);
+  if (error) fail(error);
+}
+
+/** Heats run, without reading the whole match: polled by every viewer. */
+export async function readHeats(fixtureId: string): Promise<number> {
+  const { data, error } = await supabase()
+    .from(MATCHES)
+    .select("heats:summary->heats")
+    .eq("season_id", CURRENT_SEASON_ID)
+    .eq("fixture_id", fixtureId)
+    .maybeSingle();
+  if (error) fail(error);
+  return Number(data?.heats ?? 0);
 }

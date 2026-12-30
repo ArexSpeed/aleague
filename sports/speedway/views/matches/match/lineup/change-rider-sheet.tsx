@@ -2,6 +2,7 @@
 
 import { Check, Pencil } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { SkillBadge } from "@/components/data/skill-badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { saveSubstitutionAction } from "@/sports/speedway/sim/live/match-actions";
 import {
   heatKey,
   squadKey,
@@ -31,7 +33,11 @@ const KINDS: { id: ChangeKind; label: string }[] = [
   { id: "tactic", label: "Tactic (reserve)" },
 ];
 
-const CLASSIC_RULES: Match["rules"] = { juniors: "slots", normalSubstituteSlots: [6, 7, 8], tacticalSlots: null };
+const CLASSIC_RULES: Match["rules"] = {
+  juniors: "slots",
+  normalSubstituteSlots: [6, 7, 8],
+  tacticalSlots: null,
+};
 
 /** Skill value from which a rating is highlighted. */
 const HIGH_SKILL = 85;
@@ -43,6 +49,7 @@ type Props = {
   rules?: Match["rules"];
   /** Test tool: shows the pencil that edits the skills of a rider. */
   canEditRatings?: boolean;
+  auto?: boolean;
   slot: Slot | null;
   onClose: () => void;
 };
@@ -54,6 +61,7 @@ export function ChangeRiderSheet({
   roster,
   rules = CLASSIC_RULES,
   canEditRatings = false,
+  auto = false,
   slot,
   onClose,
 }: Props) {
@@ -69,6 +77,13 @@ export function ChangeRiderSheet({
     if (!slot) return;
     if (slot.type === "squad") {
       setSquad(squadKey(matchId, slot.side, slot.number), rider);
+    } else if (auto) {
+      const { heat, gate } = slot;
+      saveSubstitutionAction(matchId, heat, gate, rider.id, kind).then(
+        (result) =>
+          result.ok ? toast.success(`Saved for heat ${heat}`) : toast.error(result.error),
+        () => toast.error("Could not save the change"),
+      );
     } else {
       setHeat(heatKey(matchId, slot.heat, slot.gate), rider, kind);
     }
@@ -104,7 +119,7 @@ export function ChangeRiderSheet({
           side="bottom"
           className="mx-auto max-h-[85dvh] w-full gap-0 rounded-t-3xl p-0 sm:max-w-lg"
         >
-          <SheetHeader className="border-b border-line p-4 pr-14">
+          <SheetHeader className="border-line border-b p-4 pr-14">
             <SheetTitle className="text-base font-black tracking-wide uppercase">
               {slot?.type === "heat"
                 ? `Change rider · Heat ${slot.heat}`
@@ -122,13 +137,13 @@ export function ChangeRiderSheet({
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
             {slot?.type === "heat" ? (
               <div>
-                <p className="mb-1.5 text-[11px] font-black tracking-wider text-fg-faint uppercase">
+                <p className="text-fg-faint mb-1.5 text-[11px] font-black tracking-wider uppercase">
                   Type of change
                 </p>
                 <div
                   role="group"
                   aria-label="Type of change"
-                  className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-control p-1"
+                  className="border-line bg-control grid grid-cols-2 gap-1 rounded-xl border p-1"
                 >
                   {KINDS.map((item) => (
                     <button
@@ -151,7 +166,7 @@ export function ChangeRiderSheet({
             ) : null}
 
             <div>
-              <p className="mb-1.5 text-[11px] font-black tracking-wider text-fg-faint uppercase">
+              <p className="text-fg-faint mb-1.5 text-[11px] font-black tracking-wider uppercase">
                 Pick a rider from the roster
               </p>
               <ul className="space-y-2">
@@ -167,19 +182,19 @@ export function ChangeRiderSheet({
                         disabled={disabled}
                         onClick={() => pick(rider)}
                         className={cn(
-                          "min-w-0 flex-1 rounded-xl border-2 bg-surface px-3 py-2.5 text-left transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-40",
+                          "bg-surface hover:bg-surface-hover min-w-0 flex-1 rounded-xl border-2 px-3 py-2.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                           current ? "border-brand" : "border-line",
                         )}
                       >
                         <span className="flex items-center gap-3">
-                          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-fg/5 text-xs font-black text-fg-muted">
+                          <span className="bg-fg/5 text-fg-muted grid size-9 shrink-0 place-items-center rounded-lg text-xs font-black">
                             #{rider.number}
                           </span>
                           <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                            <span className="truncate text-sm font-black text-fg uppercase">
+                            <span className="text-fg truncate text-sm font-black uppercase">
                               {rider.firstName} {rider.lastName}
                             </span>
-                            <span className="truncate text-[11px] font-semibold text-fg-faint">
+                            <span className="text-fg-faint truncate text-[11px] font-semibold">
                               {invalidJunior
                                 ? rules.juniors === "only"
                                   ? "Juniors only"
@@ -187,7 +202,7 @@ export function ChangeRiderSheet({
                                 : (blocked ?? rider.role)}
                             </span>
                           </span>
-                          <span className="rounded-md bg-fg/5 px-2 py-1 text-[11px] font-black text-fg-muted">
+                          <span className="bg-fg/5 text-fg-muted rounded-md px-2 py-1 text-[11px] font-black">
                             AVG {rider.avgHeat.toFixed(2)}
                           </span>
                           <span
@@ -233,12 +248,12 @@ function RiderRatings({ rider }: { rider: MatchRider }) {
       <span className="mt-2 grid grid-cols-5 gap-1">
         {SKILL_FIELDS.map(({ key, label, name }) => (
           <span key={key} className="flex flex-col items-center gap-0.5" title={name}>
-            <span className="text-[9px] font-black text-fg-faint">{label}</span>
+            <span className="text-fg-faint text-[9px] font-black">{label}</span>
             <SkillBadge value={rider.skills[key]} highlight={rider.skills[key] >= HIGH_SKILL} />
           </span>
         ))}
       </span>
-      <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-semibold text-fg-faint">
+      <span className="text-fg-faint mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] font-semibold">
         <span>Form {rider.form}%</span>
         {rider.matchHeats ? (
           <span>

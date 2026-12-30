@@ -4,6 +4,8 @@ import { todayIso } from "@/lib/format";
 import { getFinalStageNotice, getFixtures, getSchedule } from "@/sports/speedway/api/fixtures";
 import { getNationJuniorFixtures, getNationLeagueFixtures } from "@/sports/speedway/api/nations";
 import type { FixtureWithTeams } from "@/sports/speedway/types/fixtures";
+import type { ScheduleEntry } from "@/sports/speedway/types/schedule";
+import { AutoRefresh } from "@/sports/speedway/views/live/auto-refresh";
 import { isPlayed, toGroups, type ScheduleControls } from "../../fixture-cards";
 import type { LeagueParams } from "../../search-params";
 import { FixturesToolbar } from "./fixtures-toolbar";
@@ -11,10 +13,26 @@ import { RoundSimBar } from "./round-sim-bar";
 import { canEditSeason } from "@/sports/speedway/sim/sim-access";
 import { KickoffDialog, LeagueStartDialog } from "./schedule-dialogs";
 
+/** A match of the list is being ridden or about to start. */
+function isRunning(fixtures: FixtureWithTeams[], schedule: Map<string, ScheduleEntry>): boolean {
+  const soon = Date.now() + 2 * 60_000;
+  return fixtures.some((f) => {
+    const entry = schedule.get(f.id);
+    return (
+      !isPlayed(f) &&
+      entry?.mode === "auto" &&
+      entry.startsAt !== null &&
+      Date.parse(entry.startsAt) <= soon
+    );
+  });
+}
+
 export type FixtureFilter = "all" | "upcoming" | "recent";
 
 function applyFilter(fixtures: FixtureWithTeams[], filter: FixtureFilter): FixtureWithTeams[] {
-  const sorted = [...fixtures].sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
+  const sorted = [...fixtures].sort((a, b) =>
+    `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`),
+  );
   if (filter === "upcoming") return sorted.filter((f) => !isPlayed(f));
   if (filter === "recent") return sorted.filter(isPlayed).reverse(); // newest first
   return sorted;
@@ -22,7 +40,8 @@ function applyFilter(fixtures: FixtureWithTeams[], filter: FixtureFilter): Fixtu
 
 /** Fixtures tab: toolbar, then rounds with match cards. `filter` comes from your All / Upcoming / Recent toggle. */
 export async function FixturesTab({ params }: { params: LeagueParams }) {
-  const isNationCompetition = params.kind === "nation" && ["league", "junior"].includes(params.competition ?? "");
+  const isNationCompetition =
+    params.kind === "nation" && ["league", "junior"].includes(params.competition ?? "");
   const fixtures =
     params.kind === "nation" && params.competition === "league"
       ? await getNationLeagueFixtures()
@@ -33,7 +52,9 @@ export async function FixturesTab({ params }: { params: LeagueParams }) {
   await connection();
   const today = todayIso();
   const canSchedule = params.kind === "league" && (await canEditSeason());
-  const schedule = canSchedule ? await getSchedule() : null;
+  // Guests need the schedule too: the list refreshes itself while matches are running.
+  const allSchedule = params.kind === "league" ? await getSchedule() : new Map();
+  const schedule = canSchedule ? allSchedule : null;
   const modeOf = (id: string) => (schedule?.get(id)?.mode === "auto" ? "Auto" : "Simulate");
   const controls: ScheduleControls | undefined = schedule
     ? {
@@ -89,8 +110,9 @@ export async function FixturesTab({ params }: { params: LeagueParams }) {
           <LeagueStartDialog />
         </div>
       ) : null}
+      {isRunning(fixtures, allSchedule) ? <AutoRefresh seconds={30} /> : null}
       <FixtureList groups={groups} empty="Brak meczów" />
-      {notice ? <p className="py-1 text-xs font-semibold text-fg-faint">{notice}</p> : null}
+      {notice ? <p className="text-fg-faint py-1 text-xs font-semibold">{notice}</p> : null}
     </div>
   );
 }

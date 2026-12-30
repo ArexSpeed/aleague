@@ -31,9 +31,15 @@ export function toCard(f: FixtureWithTeams, params: LeagueParams, today: string)
       icon: f.away.badgeIcon,
       href: buildLeagueHref(params, { team: f.away.id, panel: "stats" }),
     },
-    score,
+    score: score ?? f.live ?? null,
+    live: Boolean(f.live),
     status: getFixtureStatus(
-      { date: f.date, time: f.time, played: score !== null, draw: score !== null && score.home === score.away },
+      {
+        date: f.date,
+        time: f.time,
+        played: score !== null,
+        draw: score !== null && score.home === score.away,
+      },
       today,
     ),
     matchHref: matchHref(f.id),
@@ -64,7 +70,7 @@ export function toGroups(
     actions: items.every(isPlayed) ? undefined : controls?.round(round, items),
     fixtures: items.map((f) => ({
       ...toCard(f, params, today),
-      label: isPlayed(f) ? undefined : kickoffLabel(f),
+      label: isPlayed(f) ? undefined : f.live ? "Live" : kickoffLabel(f),
       actions: isPlayed(f) ? undefined : controls?.match(f),
     })),
   }));

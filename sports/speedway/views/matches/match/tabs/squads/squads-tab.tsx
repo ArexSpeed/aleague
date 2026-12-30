@@ -76,7 +76,12 @@ export function SquadsTab({
 
       {!finished && editLineup ? (
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {/* ...Reset i Save lineup bez zmian... */}
+          <Button type="button" variant="secondary" onClick={reset} disabled={!dirty || pending}>
+            Reset
+          </Button>
+          <Button type="button" onClick={save} disabled={!dirty || pending}>
+            {pending ? "Saving…" : "Save lineup"}
+          </Button>
         </div>
       ) : null}
 

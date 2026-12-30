@@ -25,11 +25,7 @@ import {
   type SeasonRider,
 } from "@/sports/speedway/sim/match-setup";
 import { nationSquadsOf } from "@/sports/speedway/sim/national-squad-store";
-import {
-  getRow,
-  readSummaries,
-  type StoredMatch,
-} from "@/sports/speedway/sim/results-store";
+import { getRow, readSummaries, type StoredMatch } from "@/sports/speedway/sim/results-store";
 import { computeRiderStats, isFinished, type RiderStats } from "@/sports/speedway/sim/stats";
 import {
   matchSchema,
@@ -39,7 +35,9 @@ import {
   type MatchRider,
   type Side,
 } from "@/sports/speedway/types/match";
-import { getFixture } from "./fixtures";
+import { applyOrders } from "@/sports/speedway/sim/live/orders";
+import { readOrders } from "@/sports/speedway/sim/live/store";
+import { getFixture, getSchedule } from "./fixtures";
 
 const WEATHER: Record<Weather, Match["stadium"]["weather"]> = {
   sun: { condition: "Sunny", temp: 21 },
@@ -206,6 +204,14 @@ export async function getMatch(id: string): Promise<Match | null> {
       { homeId: fixture.homeId, awayId: fixture.awayId },
       nationSquads,
     );
+  // In Auto the owner's pending orders are shown as if already made (not saved here).
+  if ((await getSchedule()).get(id)?.mode === "auto") {
+    try {
+      applyOrders(stored, await readOrders(id), true);
+    } catch (error) {
+      console.error("readOrders failed", error);
+    }
+  }
   const format = formatOfCompetition(fixture.competitionId);
   // A nation's riders are counted by the competition's tag (nation-league and nation-junior never mix, as in Cup).
   const stats = computeRiderStats(
