@@ -91,8 +91,8 @@ export async function getLeagueTeam(id: string): Promise<LeagueTeam | null> {
 }
 
 export function mapRawRiderToLeagueRider(raw: RawRider, stats?: RiderStats): LeagueRider {
-  // season.ts guarantees the club exists.
-  const club = CLUB_BY_REF.get(raw.clubId)!;
+  // A free agent (possible in a national squad) has no club.
+  const club = CLUB_BY_REF.get(raw.clubId);
   const total = stats ?? { ...emptyTelemetry(), home: emptyTelemetry(), away: emptyTelemetry() };
 
   return {
@@ -102,11 +102,11 @@ export function mapRawRiderToLeagueRider(raw: RawRider, stats?: RiderStats): Lea
     firstName: raw.firstName,
     lastName: raw.lastName,
     role: "Rider",
-    teamId: club.id,
-    teamName: club.name,
-    teamSubName: club.subName,
-    teamColor: club.color,
-    teamIcon: club.icon,
+    teamId: club?.id ?? "",
+    teamName: club?.name ?? "",
+    teamSubName: club?.subName ?? "",
+    teamColor: club?.color ?? "#64748b",
+    teamIcon: club?.icon ?? "",
     ...total,
   };
 }
