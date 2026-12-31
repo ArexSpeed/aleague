@@ -16,6 +16,9 @@ export async function EventsStatsView({
   return (
     <div className="mt-1 flex min-h-0 min-w-0 flex-1 flex-col">
       <StatsToolbar
+        query={params.stats}
+        riders={riders}
+        clubLabel="Nations"
         venue="all"
         showVenue={false}
         metrics={params.metrics}
@@ -28,6 +31,8 @@ export async function EventsStatsView({
         </div>
       ) : (
         <RidersTable
+          query={params.stats}
+          sortHrefFor={(stats) => buildLeagueHref(params, { stats })}
           riders={riders}
           metrics={params.metrics}
           venue="all"

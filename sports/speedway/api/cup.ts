@@ -1,7 +1,7 @@
 import { matchHref } from "./match-links";
 import { z } from "zod";
 
-import { mapRawRiderToLeagueRider, skillsOf } from "@/sports/speedway/api/league";
+import { mapRawRiderToLeagueRider, withSkills } from "@/sports/speedway/api/league";
 import { CLUB_BY_REF, CLUBS, CUP_DEFINITION, CUP_PLAN, RIDERS } from "@/sports/speedway/data/season";
 import { scoreOf as scoreOfMatch } from "@/sports/speedway/sim/match-summary";
 import { cupFixtureId, parseCupFixtureId } from "@/sports/speedway/sim/cup/fixtures";
@@ -197,7 +197,7 @@ export async function getCupStatsView(): Promise<LeagueRiderWithSkills[]> {
   const riders = z
     .array(leagueRiderSchema)
     .parse(raws.map((raw) => mapRawRiderToLeagueRider(raw, stats.get(raw.id))));
-  return riders.map((rider, index) => ({ ...rider, skills: skillsOf(raws[index]!) }));
+  return withSkills(riders, raws);
 }
 
 /** Season numbers of one club from the cup matches only (zeros before the first one). */

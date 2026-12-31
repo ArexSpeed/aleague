@@ -121,6 +121,15 @@ export function skillsOf(raw: RawRider): RiderSkills {
   };
 }
 
+/** Adds what the Stats tabs need on top of a parsed league rider. `raws` must be in the same order. */
+export function withSkills(riders: LeagueRider[], raws: readonly RawRider[]): LeagueRiderWithSkills[] {
+  return riders.map((rider, index) => ({
+    ...rider,
+    age: raws[index]!.age,
+    skills: skillsOf(raws[index]!),
+  }));
+}
+
 export async function getTeamRiders(teamId: string): Promise<LeagueRider[]> {
   const clubId = CLUB_BY_REF.get(teamId)?.id;
   const stats = computeRiderStats(await readSummaries());
@@ -139,5 +148,5 @@ export async function getLeagueRiders(group?: string): Promise<LeagueRiderWithSk
     return leagueId !== undefined && leagueIds.includes(leagueId);
   });
   const riders = z.array(leagueRiderSchema).parse(raws.map((rider) => mapRawRiderToLeagueRider(rider, stats.get(rider.id))));
-  return riders.map((rider, index) => ({ ...rider, skills: skillsOf(raws[index]!) }));
+  return withSkills(riders, raws);
 }

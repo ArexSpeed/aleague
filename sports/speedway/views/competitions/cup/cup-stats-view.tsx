@@ -10,12 +10,16 @@ export async function CupStatsView({ params }: { params: CupParams }) {
   return (
     <div className="mt-1 flex min-h-0 min-w-0 flex-1 flex-col">
       <StatsToolbar
+        query={params.stats}
+        riders={riders}
         venue={params.venue}
         metrics={params.metrics}
         view={params.view}
         hrefFor={(patch) => buildCupHref(params, patch)}
       />
       <RidersTable
+        query={params.stats}
+        sortHrefFor={(stats) => buildCupHref(params, { stats })}
         riders={riders}
         metrics={params.metrics}
         venue={params.venue}

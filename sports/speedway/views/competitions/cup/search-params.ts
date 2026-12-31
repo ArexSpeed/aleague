@@ -14,6 +14,10 @@ import {
 } from "@/sports/speedway/competitions-config";
 import { SEASON_FILTER } from "@/sports/speedway/data/history/seasons";
 import {
+  parseStatsQuery,
+  type StatsQuery,
+} from "@/sports/speedway/views/competitions/shared/stats/stats-query";
+import {
   PANEL_TABS,
   type PanelTab,
 } from "@/sports/speedway/views/competitions/shared/aside/panel-tabs";
@@ -40,6 +44,8 @@ export type CupParams = FilterValues<typeof CUP_FILTERS> & {
   /** Tab of the club aside, like in the league. */
   panel: PanelTab;
   source: ClubStatsSource;
+  /** Stats tab: filters and sorting. */
+  stats: StatsQuery;
 };
 
 export function parseCupParams(raw: RawSearchParams): CupParams {
@@ -48,6 +54,7 @@ export function parseCupParams(raw: RawSearchParams): CupParams {
 
   return {
     ...parseFilters(CUP_FILTERS, raw),
+    stats: parseStatsQuery(raw),
     competition: firstParam(raw.competition) === "supercup" ? "supercup" : "cup",
     tab: kind.tabs.some((item) => item.id === tab) ? tab! : kind.defaultParams.tab!,
     team: firstParam(raw.team),
@@ -73,5 +80,6 @@ export function buildCupHref(params: CupParams, patch: Partial<CupParams> = {}):
     venue: filters.get("venue"),
     metrics: filters.get("metrics"),
     season: filters.get("season"),
+    extra: next.tab === "stats" ? next.stats : undefined,
   });
 }

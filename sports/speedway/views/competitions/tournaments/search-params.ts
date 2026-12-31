@@ -14,6 +14,10 @@ import {
   type ClubStatsSource,
 } from "@/sports/speedway/competitions-config";
 import {
+  parseStatsQuery,
+  type StatsQuery,
+} from "@/sports/speedway/views/competitions/shared/stats/stats-query";
+import {
   PANEL_TABS,
   type PanelTab,
 } from "@/sports/speedway/views/competitions/shared/aside/panel-tabs";
@@ -61,6 +65,8 @@ export type TournamentParams = FilterValues<typeof TOURNAMENTS_FILTERS> & {
   panel: PanelTab;
   source: ClubStatsSource;
   preview?: boolean;
+  /** Stats tab: filters and sorting. */
+  stats: StatsQuery;
   base: string;
 };
 
@@ -80,6 +86,7 @@ export function parseTournamentParams(
 
   return {
     ...parseFilters(TOURNAMENTS_FILTERS, raw),
+    stats: parseStatsQuery(raw),
     sport,
     kind: "tournaments",
     base,
@@ -117,5 +124,6 @@ export function buildTournamentHref(params: TournamentParams, patch: TournamentP
     view: filters.get("view"),
     metrics: filters.get("metrics"),
     season: filters.get("season"),
+    extra: next.tab === "stats" ? next.stats : undefined,
   });
 }

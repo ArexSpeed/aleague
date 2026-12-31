@@ -20,7 +20,7 @@ export function RiderStats({ lines }: { lines: RiderStatView[] }) {
                 <StatTile label="B" title="Bonus" value={line.bonus} />
                 <StatTile label="Pts" title="Points" value={line.points} />
                 <StatTile label="AM" title="Average per match" value={line.avgMatch.toFixed(2)} />
-                <StatTile label="AH" title="Average per heat" value={line.avgHeat.toFixed(3)} />
+                <StatTile label="AVH" title="Average per heat" value={line.avgHeat.toFixed(3)} />
               </div>
               <div className="mt-1.5 grid grid-cols-4 gap-1.5">
                 {(["1st", "2nd", "3rd", "4th"] as const).map((label, i) => (

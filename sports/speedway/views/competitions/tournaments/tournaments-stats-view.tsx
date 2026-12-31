@@ -17,6 +17,8 @@ export async function TournamentsStatsView({ params }: { params: TournamentParam
     <div className="mt-1 flex min-h-0 min-w-0 flex-1 flex-col">
       {groupOptions ? <RegioGroupFilter params={params} options={groupOptions} /> : null}
       <StatsToolbar
+        query={params.stats}
+        riders={riders}
         venue="all"
         showVenue={false}
         metrics={params.metrics}
@@ -29,6 +31,8 @@ export async function TournamentsStatsView({ params }: { params: TournamentParam
         </div>
       ) : (
         <RidersTable
+          query={params.stats}
+          sortHrefFor={(stats) => buildTournamentHref(params, { stats })}
           riders={riders}
           metrics={params.metrics}
           venue="all"

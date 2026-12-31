@@ -6,7 +6,7 @@ import {
   tournamentsTag,
 } from "../sim/stats";
 import { leagueRiderSchema, type LeagueRiderWithSkills } from "../types/league";
-import { mapRawRiderToLeagueRider, skillsOf } from "./league";
+import { mapRawRiderToLeagueRider, withSkills } from "./league";
 import type { MatchLike } from "../sim/match-summary";
 import { readSummaries } from "../sim/results-store";
 import { getDeterministicDefaultClubOrder, getTemporaryClubRanking } from "../sim/club-ranking";
@@ -243,7 +243,7 @@ export function toRiders(
   const riders = z
     .array(leagueRiderSchema)
     .parse(raws.map((raw) => mapRawRiderToLeagueRider(raw, stats.get(raw.id))));
-  return riders.map((rider, index) => ({ ...rider, skills: skillsOf(raws[index]!) }));
+  return withSkills(riders, raws);
 }
 
 /**
