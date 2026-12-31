@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import Link from "next/link";
+
 import { cn } from "@/lib/utils";
 import { DEFAULT_COLUMN_WIDTH, POINTS_COLUMN_WIDTH, type Column } from "./columns";
 
@@ -25,7 +27,27 @@ export function TableHeader<T>({ columns, lead }: TableHeaderProps<T>) {
               c.headerClassName,
             )}
           >
-            {c.header}
+            {c.sortHref ? (
+              <Link
+                href={c.sortHref}
+                replace
+                scroll={false}
+                aria-label={`Sort by ${c.title ?? c.id}`}
+                className={cn(
+                  "relative block py-1 uppercase hover:text-brand",
+                  c.sorted && "text-brand underline underline-offset-4",
+                )}
+              >
+                {c.header}
+                {c.sorted ? (
+                  <span aria-hidden className="absolute -top-1.5 inset-x-0 text-[9px] leading-none">
+                    {c.sorted === "asc" ? "▲" : "▼"}
+                  </span>
+                ) : null}
+              </Link>
+            ) : (
+              c.header
+            )}
           </span>
         ))}
       </div>

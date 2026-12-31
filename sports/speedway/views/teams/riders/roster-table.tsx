@@ -9,7 +9,7 @@ import {
   getRiderStatsColumns,
   getRiderSkillsColumns,
 } from "@/sports/speedway/views/competitions/shared/stats/riders-columns";
-import { sortByPoints, sortBySkills } from "./sort";
+import { sortByAverage, sortBySkills } from "./sort";
 
 const AGE_COLUMN: Column<RosterRider> = {
   id: "age",
@@ -83,14 +83,14 @@ export function RosterTable({ riders, ...rowProps }: RowProps & { riders: Roster
   );
 }
 
-/** Stats: age, then the same M H AM AH B PTS columns as League > Stats > Stats. Most points first. */
+/** Stats: age, then the same M H AM PTS B AVH columns as League > Stats > Stats. Best AVH first. */
 export function RosterStatsTable({
   riders,
   ...rowProps
 }: RowProps & { riders: RosterRiderWithStats[] }) {
   return (
     <RosterRows
-      riders={sortByPoints(riders)}
+      riders={sortByAverage(riders)}
       columns={[AGE_COLUMN, ...getRiderStatsColumns<RosterRiderWithStats>("all")]}
       {...rowProps}
     />

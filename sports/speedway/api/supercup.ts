@@ -10,7 +10,7 @@ import type { FixtureWithTeams } from "@/sports/speedway/types/fixtures";
 import { leagueRiderSchema, type LeagueRiderWithSkills } from "@/sports/speedway/types/league";
 import type { SuperCupPlace } from "@/sports/speedway/sim/supercup/field";
 import type { CupFixturesView, CupPairView, CupRoundBlock, CupTeamView } from "./cup";
-import { mapRawRiderToLeagueRider, skillsOf } from "./league";
+import { mapRawRiderToLeagueRider, withSkills } from "./league";
 
 export type SuperCupFieldRow = SuperCupPlace & {
   number: number;
@@ -148,5 +148,5 @@ export async function getSuperCupStatsView(): Promise<LeagueRiderWithSkills[]> {
   const riders = z
     .array(leagueRiderSchema)
     .parse(raws.map((raw) => mapRawRiderToLeagueRider(raw, stats.get(raw.id))));
-  return riders.map((rider, i) => ({ ...rider, skills: skillsOf(raws[i]!) }));
+  return withSkills(riders, raws);
 }

@@ -17,4 +17,8 @@ export type Column<T> = {
   emphasis?: boolean;
   /** Extra classes for the header cell only (e.g. highlight a column in brand colour). */
   headerClassName?: string;
+  /** With a href the header label is a link that sorts by this column. */
+  sortHref?: string;
+  /** Set on the column the list is sorted by. */
+  sorted?: "asc" | "desc";
 };

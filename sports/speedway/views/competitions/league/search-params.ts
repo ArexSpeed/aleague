@@ -8,6 +8,10 @@ import {
   type RawSearchParams,
 } from "@/lib/url-state";
 import {
+  parseStatsQuery,
+  type StatsQuery,
+} from "@/sports/speedway/views/competitions/shared/stats/stats-query";
+import {
   PANEL_TABS,
   type PanelTab,
 } from "@/sports/speedway/views/competitions/shared/aside/panel-tabs";
@@ -117,6 +121,8 @@ export type LeagueParams = FilterState & {
   matchday?: number;
   panel: PanelTab;
   source: AsideSource;
+  /** Stats tab: filters and sorting. */
+  stats: StatsQuery;
   base: string;
   sport: string;
 };
@@ -151,6 +157,7 @@ export function parseLeagueParams(raw: RawSearchParams, base: string, sport: str
 
   return {
     ...filters,
+    stats: parseStatsQuery(raw),
     kind,
     competition,
     category,
@@ -196,6 +203,9 @@ export function buildLeagueHref(params: LeagueParams, patch: LeaguePatch = {}): 
   if (next.panel !== "stats") qs.set("panel", next.panel);
   if (next.source !== defaultSource(next.kind, next.competition, next.category)) {
     qs.set("source", next.source);
+  }
+  if (next.tab === "stats") {
+    for (const [key, value] of Object.entries(next.stats)) if (value) qs.set(key, value);
   }
   if (next.team) qs.set("team", next.team);
   if (next.match) qs.set("match", next.match);

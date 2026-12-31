@@ -1,7 +1,7 @@
 import { getRoster, getSeasonRider, withLeagueStats } from "@/sports/speedway/api/roster";
 import { SEASON_IDS } from "@/sports/speedway/data/seasons";
 import { buildTeamsHref, type TeamsParams } from "../../teams-params";
-import { sortByPoints, sortBySkills } from "../../riders/sort";
+import { sortByAverage, sortBySkills } from "../../riders/sort";
 import type { TeamsAside } from "../team-aside";
 import { RiderPanel } from "./rider-panel";
 
@@ -9,7 +9,7 @@ import { RiderPanel } from "./rider-panel";
 async function firstRiderId(params: TeamsParams): Promise<string | undefined> {
   const { riders } = await getRoster(params.season, params.roster);
   return params.metrics === "stats"
-    ? sortByPoints(await withLeagueStats(params.season, riders))[0]?.id
+    ? sortByAverage(await withLeagueStats(params.season, riders))[0]?.id
     : sortBySkills(riders)[0]?.id;
 }
 

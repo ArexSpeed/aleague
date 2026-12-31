@@ -91,8 +91,8 @@ export async function getLeagueTeam(id: string): Promise<LeagueTeam | null> {
 }
 
 export function mapRawRiderToLeagueRider(raw: RawRider, stats?: RiderStats): LeagueRider {
-  // season.ts guarantees the club exists.
-  const club = CLUB_BY_REF.get(raw.clubId)!;
+  // A free agent (possible in a national squad) has no club.
+  const club = CLUB_BY_REF.get(raw.clubId);
   const total = stats ?? { ...emptyTelemetry(), home: emptyTelemetry(), away: emptyTelemetry() };
 
   return {
@@ -102,11 +102,11 @@ export function mapRawRiderToLeagueRider(raw: RawRider, stats?: RiderStats): Lea
     firstName: raw.firstName,
     lastName: raw.lastName,
     role: "Rider",
-    teamId: club.id,
-    teamName: club.name,
-    teamSubName: club.subName,
-    teamColor: club.color,
-    teamIcon: club.icon,
+    teamId: club?.id ?? "",
+    teamName: club?.name ?? "",
+    teamSubName: club?.subName ?? "",
+    teamColor: club?.color ?? "#64748b",
+    teamIcon: club?.icon ?? "",
     ...total,
   };
 }
@@ -119,6 +119,15 @@ export function skillsOf(raw: RawRider): RiderSkills {
     reflex: raw.reflex,
     condition: raw.condition,
   };
+}
+
+/** Adds what the Stats tabs need on top of a parsed league rider. `raws` must be in the same order. */
+export function withSkills(riders: LeagueRider[], raws: readonly RawRider[]): LeagueRiderWithSkills[] {
+  return riders.map((rider, index) => ({
+    ...rider,
+    age: raws[index]!.age,
+    skills: skillsOf(raws[index]!),
+  }));
 }
 
 export async function getTeamRiders(teamId: string): Promise<LeagueRider[]> {
@@ -139,5 +148,5 @@ export async function getLeagueRiders(group?: string): Promise<LeagueRiderWithSk
     return leagueId !== undefined && leagueIds.includes(leagueId);
   });
   const riders = z.array(leagueRiderSchema).parse(raws.map((rider) => mapRawRiderToLeagueRider(rider, stats.get(rider.id))));
-  return riders.map((rider, index) => ({ ...rider, skills: skillsOf(raws[index]!) }));
+  return withSkills(riders, raws);
 }

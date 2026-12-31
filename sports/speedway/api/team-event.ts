@@ -9,7 +9,7 @@ import { computeEventRiderStats } from "@/sports/speedway/sim/team-event/stats";
 import { getStoredTeamEvents } from "@/sports/speedway/sim/team-event/store";
 import { leagueRiderSchema, type LeagueRiderWithSkills } from "@/sports/speedway/types/league";
 import type { TeamEventFixture } from "@/sports/speedway/types/team-event";
-import { mapRawRiderToLeagueRider, skillsOf } from "./league";
+import { mapRawRiderToLeagueRider, withSkills } from "./league";
 import { seasonMap } from "@/sports/speedway/data/current-season";
 
 const NATION_BY_CODE = seasonMap(() => NATIONS.map((nation) => [nation.code, nation]));
@@ -158,5 +158,5 @@ export async function getTeamEventStatsView(tag: TeamEventTag): Promise<LeagueRi
       };
     }),
   );
-  return riders.map((rider, index) => ({ ...rider, skills: skillsOf(raws[index]!) }));
+  return withSkills(riders, raws);
 }

@@ -1,13 +1,31 @@
 import { z } from "zod";
 
-import { NATION_GAMES_FIXTURES, NATIONS, SEASON_FIXTURES } from "@/sports/speedway/data/season";
+import {
+  NATION_GAMES_FIXTURES,
+  NATIONS,
+  RIDERS,
+  SEASON_FIXTURES,
+} from "@/sports/speedway/data/season";
+import { squadKindOf } from "@/sports/speedway/sim/national-squad";
+import { getSquad } from "@/sports/speedway/sim/national-squad-store";
 import { scoreOf } from "@/sports/speedway/sim/match-summary";
 import { resolveNationGames, type NationGroupRow } from "@/sports/speedway/sim/nation-games";
 import { participantOf } from "@/sports/speedway/sim/participants";
 import { readSummaries } from "@/sports/speedway/sim/results-store";
 import { compareTable } from "@/sports/speedway/sim/standings";
-import { computeTeamStats, emptyTeamStats, isFinished } from "@/sports/speedway/sim/stats";
-import { leagueTeamSchema, type LeagueTeam } from "@/sports/speedway/types/league";
+import {
+  computeRiderStats,
+  computeTeamStats,
+  emptyTeamStats,
+  isFinished,
+} from "@/sports/speedway/sim/stats";
+import {
+  leagueRiderSchema,
+  leagueTeamSchema,
+  type LeagueRiderWithSkills,
+  type LeagueTeam,
+} from "@/sports/speedway/types/league";
+import { mapRawRiderToLeagueRider, withSkills } from "./league";
 import {
   fixtureWithTeamsSchema,
   type FixtureWithTeams,
@@ -41,6 +59,35 @@ async function nationTeams(tag: NationTag): Promise<LeagueTeam[]> {
       ...s,
     })),
   );
+}
+
+/**
+ * Stats tab of Nation League / Junior: numbers from the matches of that competition only.
+ * Listed are the national squads (zeros before the first match) and anyone who has already ridden.
+ * The "team" of a rider is his nation.
+ */
+export async function getNationStatsView(tag: NationTag): Promise<LeagueRiderWithSkills[]> {
+  const stats = computeRiderStats(await readSummaries(), (f) => f.competitionId === tag);
+  const nations = NATIONS.filter((nation) => NATION_IDS.has(nation.code));
+  const squads = await Promise.all(nations.map((n) => getSquad(n.code, squadKindOf(tag))));
+  const listed = new Set([...squads.flatMap((squad) => squad.riderIds), ...stats.keys()]);
+  const raws = RIDERS.filter((rider) => listed.has(rider.id));
+
+  const riders = z.array(leagueRiderSchema).parse(
+    raws.map((raw) => {
+      const code = raw.nation ?? "";
+      const nation = nations.find((n) => n.code === code);
+      return {
+        ...mapRawRiderToLeagueRider(raw, stats.get(raw.id)),
+        teamId: code,
+        teamName: nation?.name ?? code,
+        teamSubName: "",
+        teamColor: nation?.color ?? "#64748b",
+        teamIcon: code,
+      };
+    }),
+  );
+  return withSkills(riders, raws);
 }
 
 export async function getNationLeagueTeams(): Promise<LeagueTeam[]> {

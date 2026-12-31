@@ -30,6 +30,8 @@ export type CompetitionsHrefParams = {
   preview?: string;
   /** Finished season shown in the History tab (its number). */
   season?: string;
+  /** Page-specific params without their own field, e.g. Stats filters. */
+  extra?: Record<string, string | undefined>;
 };
 
 export function competitionsHref(params: CompetitionsHrefParams): string {
@@ -59,6 +61,7 @@ export function competitionsHref(params: CompetitionsHrefParams): string {
     if (value) qs.set(key, String(value));
   }
   if (params.matchday !== undefined) qs.set("matchday", String(params.matchday));
+  for (const [key, value] of Object.entries(params.extra ?? {})) if (value) qs.set(key, value);
   const query = qs.toString();
   const base = sportPath(params.sport, "competitions");
   return query ? `${base}?${query}` : base;

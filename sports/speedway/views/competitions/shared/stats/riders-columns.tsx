@@ -3,16 +3,14 @@ import type { Column } from "@/components/table/columns";
 import type { Venue } from "@/components/toggle/venue-toggle";
 import type { LeagueRiderWithSkills, RiderSkills } from "@/sports/speedway/types/league";
 import { getRiderStats, type RiderStatsLike } from "./rider-stats";
+import { getSkillAverage } from "./skill-average";
+
+export { getSkillAverage };
 
 /** Skill value from which a rating is highlighted. */
 const HIGH_SKILL = 92;
 
-export function getSkillAverage(skills: RiderSkills): number {
-  const { strength, technique, fighting, reflex, condition } = skills;
-  return (strength + technique + fighting + reflex + condition) / 5;
-}
-
-/** M, H, AM, AH, B, PTS (for the selected venue). */
+/** M, H, AM, PTS, B, AVH (for the selected venue). AVH is the main statistic. */
 export function getRiderStatsColumns<T extends RiderStatsLike = LeagueRiderWithSkills>(
   venue: Venue,
 ): Column<T>[] {
@@ -29,22 +27,21 @@ export function getRiderStatsColumns<T extends RiderStatsLike = LeagueRiderWithS
       cell: (r) => stats(r).avgMatch.toFixed(2),
     },
     {
-      id: "avgHeat",
-      header: "AH",
-      title: "Average per heat",
-      width: "w-11 text-center sm:w-14",
-      className: "font-bold text-brand",
-      headerClassName: "text-brand",
-      cell: (r) => stats(r).avgHeat.toFixed(3),
-    },
-    { id: "bonus", header: "B", title: "Bonus", cell: (r) => stats(r).bonus },
-    {
       id: "points",
       header: "PTS",
       title: "Points",
       width: "w-7 text-center sm:w-9",
-      emphasis: true,
       cell: (r) => stats(r).points,
+    },
+    { id: "bonus", header: "B", title: "Bonus", cell: (r) => stats(r).bonus },
+    {
+      id: "avgHeat",
+      header: "AVH",
+      title: "Average per heat",
+      width: "w-11 text-center sm:w-14",
+      emphasis: true,
+      headerClassName: "text-brand",
+      cell: (r) => stats(r).avgHeat.toFixed(3),
     },
   ];
 }
@@ -56,6 +53,16 @@ const SKILLS = [
   { key: "reflex", header: "R", title: "Reflex" },
   { key: "condition", header: "C", title: "Condition" },
 ] as const;
+
+/** Age of the rider, used by the Stats tabs. */
+export const RIDER_AGE_COLUMN: Column<{ age: number }> = {
+  id: "age",
+  header: "Age",
+  title: "Age",
+  width: "w-8 text-center sm:w-10",
+  className: "font-semibold text-fg-muted",
+  cell: (r) => r.age,
+};
 
 /** S, T, F, R, C, AVG. Works for every row type that carries `skills` (league riders, roster riders). */
 export function getRiderSkillsColumns<
@@ -83,18 +90,18 @@ export function getRiderSkillsColumns<
   ];
 }
 
-/** Detailed view: only the AH badge on the first line, everything else is in RiderDetail. */
+/** Detailed view: only the AVH badge on the first line, everything else is in RiderDetail. */
 export function getRiderDetailedColumns(venue: Venue): Column<LeagueRiderWithSkills>[] {
   return [
     {
       id: "avgHeat",
-      header: "AH",
+      header: "AVH",
       title: "Average per heat",
       width: "w-20 text-center sm:w-24",
       emphasis: true,
       cell: (r) => (
         <>
-          <span className="mr-1 text-[10px] font-bold opacity-80">AH</span>
+          <span className="mr-1 text-[10px] font-bold opacity-80">AVH</span>
           {getRiderStats(r, venue).avgHeat.toFixed(3)}
         </>
       ),

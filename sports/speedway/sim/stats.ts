@@ -193,6 +193,7 @@ export const newAcc = (): Acc => ({
   places: [0, 0, 0, 0],
 });
 const round2 = (n: number) => Math.round(n * 100) / 100;
+const round3 = (n: number) => Math.round(n * 1000) / 1000;
 
 export function telemetry(acc: Acc): RiderTelemetry {
   const total = acc.points + acc.bonus;
@@ -200,7 +201,7 @@ export function telemetry(acc: Acc): RiderTelemetry {
     matches: acc.matches.size,
     heats: acc.heats,
     avgMatch: acc.matches.size ? round2(total / acc.matches.size) : 0,
-    avgHeat: acc.heats ? round2(total / acc.heats) : 0,
+    avgHeat: acc.heats ? round3(total / acc.heats) : 0,
     bonus: acc.bonus,
     points: acc.points,
     firsts: acc.places[0],

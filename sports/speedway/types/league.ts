@@ -94,4 +94,4 @@ export const riderSkillsSchema = z.object({
 });
 
 export type RiderSkills = z.infer<typeof riderSkillsSchema>;
-export type LeagueRiderWithSkills = LeagueRider & { skills: RiderSkills };
+export type LeagueRiderWithSkills = LeagueRider & { skills: RiderSkills; age: number };

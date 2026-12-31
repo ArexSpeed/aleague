@@ -8,7 +8,7 @@ export const sortBySkills = <T extends RosterRider>(riders: readonly T[]): T[] =
       getSkillAverage(b.skills) - getSkillAverage(a.skills) || a.lastName.localeCompare(b.lastName),
   );
 
-export const sortByPoints = <T extends RosterRiderWithStats>(riders: readonly T[]): T[] =>
+export const sortByAverage = <T extends RosterRiderWithStats>(riders: readonly T[]): T[] =>
   [...riders].sort(
-    (a, b) => b.points - a.points || b.avgHeat - a.avgHeat || a.lastName.localeCompare(b.lastName),
+    (a, b) => b.avgHeat - a.avgHeat || b.points - a.points || a.lastName.localeCompare(b.lastName),
   );
