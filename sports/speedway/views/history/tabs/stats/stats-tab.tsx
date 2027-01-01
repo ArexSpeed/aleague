@@ -19,6 +19,8 @@ export async function StatsTab({ params }: { params: HistoryParams }) {
   const riderHref = (rider: { id: string; teamId: string }) => {
     const query = new URLSearchParams({
       tab: "riders",
+      // The list beside the rider shows his team.
+      roster: rider.teamId,
       season: seasonIdOf(season),
       metrics: "stats",
       rider: rider.id,

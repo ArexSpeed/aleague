@@ -1,15 +1,13 @@
 import { loadCompetitionsHistory } from "@/sports/speedway/api/competition-history";
-import { getSeasonRiders } from "@/sports/speedway/api/history-store";
 import { loadRiderSeasonFile } from "@/sports/speedway/api/rider-profile";
 import type { HistorySeasonId } from "@/sports/speedway/data/history/seasons";
-import { SEASON_FILES, type SeasonId } from "@/sports/speedway/data/seasons";
-import { seasonIdOf } from "@/sports/speedway/sim/history-match-id";
 import type { LeagueRiderWithSkills, RiderTelemetry } from "@/sports/speedway/types/league";
 import type {
   RiderCompetitionId,
   RiderIndividualLine,
   RiderTeamLine,
 } from "@/sports/speedway/types/rider-profile";
+import { getPastRiders, type PastClub } from "./riders";
 
 /** Riders' numbers of one competition of a finished season, joined with who they were then. */
 
@@ -30,8 +28,6 @@ export type HistoryStats = {
   /** Individual competitions, from the 1st place. */
   individual: HistoryIndividualStats[];
 };
-
-type Team = { id: string; name: string; subName: string; color: string; icon: string };
 
 const telemetry = (line?: RiderTeamLine): RiderTelemetry => ({
   matches: line?.matches ?? 0,
@@ -54,41 +50,30 @@ export async function getHistoryStats(
   competition: RiderCompetitionId,
   nation?: string,
 ): Promise<HistoryStats> {
-  const seasonId = seasonIdOf(season) as SeasonId;
-  const [file, competitions, roster] = await Promise.all([
+  const [file, competitions, riders] = await Promise.all([
     loadRiderSeasonFile(season),
     loadCompetitionsHistory(season),
-    getSeasonRiders(seasonId, SEASON_FILES[seasonId]?.riders ?? []),
+    getPastRiders(season),
   ]);
   const result: HistoryStats = { riders: [], individual: [] };
   if (!file || !competitions) return result;
-
-  // riders.json names a club by its id or by its short code.
-  const clubs = new Map<string, Team>();
-  for (const [id, club] of Object.entries(competitions.clubs)) {
-    clubs.set(id, { id, ...club });
-    clubs.set(club.short, { id, ...club });
-  }
   const byNation = competition.startsWith("nation-");
 
-  for (const rider of roster) {
+  for (const rider of riders) {
     const line = file.riders[rider.id]?.stats.find((item) => item.competition === competition);
-    const club = clubs.get(rider.clubId);
-    if (!line || !club) continue;
-    const riderNation = rider.nation ?? competitions.riders[rider.id]?.nation ?? undefined;
-    if (nation && riderNation !== nation) continue;
+    if (!line || (nation && rider.nation !== nation)) continue;
 
     // In the nation competitions the team of a rider is his nation, not his club.
-    const country = byNation && riderNation ? competitions.nations[riderNation] : undefined;
-    const team: Team = country
+    const country = byNation && rider.nation ? competitions.nations[rider.nation] : undefined;
+    const team: PastClub = country
       ? {
-          id: riderNation!,
+          id: rider.nation!,
           name: country.name,
           subName: "",
           color: country.color,
-          icon: riderNation!,
+          icon: rider.nation!,
         }
-      : club;
+      : rider.team;
 
     const who = {
       id: rider.id,

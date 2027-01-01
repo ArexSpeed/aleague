@@ -80,40 +80,40 @@ Po każdym kroku: `pnpm typecheck && pnpm lint && pnpm build`.
 - [x] 2. Odczyt `history` po częściach i cache `use cache: remote` (opis w `docs/history.md`).
 - [x] 3. Tab Results na widokach ze starego taba History; Back w meczu prowadzi na nową stronę.
 
-### Krok 4. Stats
+### Krok 4. Stats (zrobione)
 
 Dane już są w `history -> riders` (mecze, biegi, punkty, bonusy, średnie, miejsca 1-4).
 
-- [ ] Wycinek (sezon, rozgrywki) po stronie serwera, do przeglądarki tylko wiersze tabeli.
-- [ ] Reużyć tabelę, sortowanie i dialog filtrów ze Stats w Competitions. Domyślnie AVH.
-- [ ] Individual i GP: miejsce, punkty, wygrane, podia. Country wybierane po narodowości zawodnika.
+- [x] Wycinek (sezon, rozgrywki) po stronie serwera, do przeglądarki tylko wiersze tabeli.
+- [x] Reużyć tabelę, sortowanie i dialog filtrów ze Stats w Competitions. Domyślnie AVH.
+- [x] Individual i GP: miejsce, punkty, wygrane, podia. Country wybierane po narodowości zawodnika.
 
 Ograniczenia: brak podziału Home/Away (nie zapisujemy go), brak GPE.
 
-### Krok 5. Medals
+### Krok 5. Medals (zrobione)
 
-- [ ] Źródło: miejsca 1-3 z tabel lig i z `competitions[*].places` (kluby, nacje, zawodnicy). `season-1.json` nie wystarczy, bo nie ma Nation ani Individual.
-- [ ] Czysta funkcja `buildMedalTable` + skrypt `scripts/check-medal-table.ts`.
-- [ ] Tabela: Pos, Team/Rider, Gold, Silver, Bronze, Total. Sortowanie: złoto, srebro, brąz.
-- [ ] Regio: suma z 8 grup.
+- [x] Źródło: miejsca 1-3 z tabel lig i z `competitions[*].places` (kluby, nacje, zawodnicy). `season-1.json` nie wystarczy, bo nie ma Nation ani Individual.
+- [x] Czysta funkcja `buildMedalTable` + skrypt `scripts/check-medal-table.ts`.
+- [x] Tabela: Pos, Team/Rider, Gold, Silver, Bronze, Total. Sortowanie: złoto, srebro, brąz.
+- [x] Regio: suma z 8 grup.
 
-### Krok 6. Records
+### Krok 6. Records (zrobione)
 
 Każdy rekord to jedna czysta funkcja w rejestrze (`id`, `label`, dla jakich rozgrywek), więc kolejne dodaje się bez ruszania UI.
 
 Pierwsza paczka:
 
-- [ ] Rozgrywki drużynowe: najwyższe zwycięstwo, najwięcej punktów drużyny w meczu.
-- [ ] Zawodnicy: najwięcej punktów w meczu i w sezonie, najlepsza średnia (z minimum biegów).
-- [ ] Individual i GP: najwięcej tytułów, wygranych rund, podiów i punktów (sezon i łącznie).
+- [x] Rozgrywki drużynowe: najwyższe zwycięstwo, najwięcej punktów drużyny w meczu.
+- [x] Zawodnicy: najwięcej punktów w meczu i w sezonie, najlepsza średnia (z minimum biegów).
+- [x] Individual i GP: najwięcej tytułów, wygranych rund, podiów i punktów (sezon i łącznie).
 
 Nie da się teraz: rekordy torów i czasów (historia nie ma biegów), rekordy z datami (brak dat), GPE.
 
-### Krok 7. Versus: drużyny
+### Krok 7. Versus: drużyny (zrobione)
 
-- [ ] Wybór dwóch klubów albo nacji.
-- [ ] Mecze bezpośrednie: liga, Cup, SuperCup, Nation (bilans, małe punkty, lista z linkami do meczów).
-- [ ] Osobno turnieje, w których obie startowały (miejsca), bez wliczania do bilansu.
+- [x] Wybór dwóch klubów albo nacji.
+- [x] Mecze bezpośrednie: liga, Cup, SuperCup, Nation (bilans, małe punkty, lista z linkami do meczów).
+- [x] Osobno turnieje, w których obie startowały (miejsca), bez wliczania do bilansu.
 
 ### Osobne zadanie po zakończeniu
 

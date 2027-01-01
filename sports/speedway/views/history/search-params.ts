@@ -37,6 +37,7 @@ const CATEGORIES = ["senior", "junior"] as const;
 const VENUE_IDS = ["all", "home", "away"] as const;
 const VIEW_IDS = ["detailed", "compact"] as const;
 const METRIC_IDS = ["stats", "skills"] as const;
+const TEAM_KINDS = ["clubs", "nations"] as const;
 
 export type HistoryParams = {
   sport: string;
@@ -57,6 +58,10 @@ export type HistoryParams = {
   /** Stats only: numbers or skills, and the filters and sorting of the table. */
   metrics: (typeof METRIC_IDS)[number];
   stats: StatsQuery;
+  /** Versus only: what is compared and the two picked team ids, "" = not picked. */
+  teams: (typeof TEAM_KINDS)[number];
+  a: string;
+  b: string;
   /** "" = not chosen: the latest finished season. */
   season: string;
 };
@@ -89,6 +94,9 @@ export function parseHistoryParams(raw: RawSearchParams, sport: string): History
     view: pickOne(VIEW_IDS, get("view"), "detailed"),
     metrics: pickOne(METRIC_IDS, get("metrics"), "stats"),
     stats: parseStatsQuery(raw),
+    teams: pickOne(TEAM_KINDS, get("teams"), "clubs"),
+    a: get("a") ?? "",
+    b: get("b") ?? "",
     season: get("season") ?? "",
   };
 }
@@ -102,6 +110,13 @@ export function historyHref(sport: string, params: Partial<Omit<HistoryParams, "
   };
 
   add("tab", params.tab, "results");
+  // Versus has its own selectors instead of the competition filters.
+  if (params.tab === "versus") {
+    add("teams", params.teams, "clubs");
+    add("a", params.a);
+    add("b", params.b);
+    return `${sportPath(sport, "history")}?${qs}`;
+  }
   add("kind", kind, "league");
   if (kind === "league") add("group", params.group, "gold-west");
   if (kind === "cup") add("competition", params.cup, "cup");
