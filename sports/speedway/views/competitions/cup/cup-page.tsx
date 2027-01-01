@@ -67,7 +67,14 @@ async function CupContent({ searchParams, sport }: CompetitionViewProps) {
       params.season,
       params.competition === "supercup" ? "cup-supercup" : "cup-cup",
     );
-    return page(<CupHistoryView history={history} params={params} />);
+    return page(
+      <CupHistoryView
+        history={history}
+        competition={params.competition}
+        season={params.season}
+        sport={sport}
+      />,
+    );
   }
 
   if (params.competition === "supercup") {

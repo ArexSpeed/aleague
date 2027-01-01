@@ -1,6 +1,9 @@
 import { getLeagueTables, type LeagueTableGroup } from "@/sports/speedway/api/league";
 import { getNationJuniorTeams, getNationLeagueTeams } from "@/sports/speedway/api/nations";
-import type { LeagueParams } from "@/sports/speedway/views/competitions/league/search-params";
+import {
+  buildLeagueHref,
+  type LeagueParams,
+} from "@/sports/speedway/views/competitions/league/search-params";
 import { StandingsLegend } from "./standings-legend";
 import { StandingsTable } from "./standings-table";
 import { StandingsToolbar } from "./standings-toolbar";
@@ -19,9 +22,22 @@ export async function StandingsTab({ params }: { params: LeagueParams }) {
 
   return (
     <div className="mt-1 min-w-0">
-      <StandingsToolbar params={params} />
+      <StandingsToolbar
+        venue={params.venue}
+        view={params.view}
+        venueHref={(venue) => buildLeagueHref(params, { venue })}
+        viewHref={(view) => buildLeagueHref(params, { view })}
+      />
       {tables.map((table) => (
-        <StandingsTable key={table.id} title={table.title} teams={table.teams} params={params} />
+        <StandingsTable
+          key={table.id}
+          title={table.title}
+          teams={table.teams}
+          venue={params.venue}
+          view={params.view}
+          selected={params.team}
+          hrefFor={(team) => buildLeagueHref(params, { team })}
+        />
       ))}
       <StandingsLegend
         promotion={teams.some((team) => team.zone === "promotion")}

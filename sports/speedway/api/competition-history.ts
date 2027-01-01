@@ -6,7 +6,7 @@ import {
   type StoredHistory,
 } from "@/sports/speedway/types/history";
 import type { z } from "zod";
-import { getStoredHistory } from "./history-store";
+import { getHistoryPart } from "./history-store";
 
 /**
  * History of the non-league competitions of finished seasons (Cup, SuperCup, ...). Read from a file
@@ -21,9 +21,11 @@ type SeasonHistory = StoredHistory["competitions"];
 const season1 = competitionsHistorySchema.parse(season1Competitions);
 
 /** Season 1 from the repo, later seasons from the database. null = not finished. */
-async function load(season: HistorySeasonId): Promise<SeasonHistory | null> {
+export async function loadCompetitionsHistory(
+  season: HistorySeasonId,
+): Promise<SeasonHistory | null> {
   if (season === "1") return season1;
-  return (await getStoredHistory(season))?.competitions ?? null;
+  return getHistoryPart(season, "competitions");
 }
 
 export type HistoryClub = {
@@ -158,7 +160,7 @@ export async function getCompetitionHistory(
   season: HistorySeasonId,
   competitionId: HistoryCompetitionId,
 ): Promise<CompetitionHistory | null> {
-  const history = await load(season);
+  const history = await loadCompetitionsHistory(season);
   const competition = history?.competitions[competitionId];
   if (!history || !competition) return null;
 
@@ -264,7 +266,7 @@ export async function getCompetitionHistory(
  * null = no such match in that season. Same shape as getHistoryFixture of the league.
  */
 export async function getHistoryCupFixture(season: HistorySeasonId, fixtureId: string) {
-  const history = await load(season);
+  const history = await loadCompetitionsHistory(season);
   for (const id of ["cup-cup", "cup-supercup"] as const) {
     for (const round of history?.competitions[id]?.rounds ?? []) {
       for (const pair of round.pairs) {
@@ -288,7 +290,7 @@ export async function getHistoryCupFixture(season: HistorySeasonId, fixtureId: s
  * nations. null = no such match in that season. The Games knockout is the one leg of its pair.
  */
 export async function getHistoryNationFixture(season: HistorySeasonId, fixtureId: string) {
-  const history = await load(season);
+  const history = await loadCompetitionsHistory(season);
   for (const id of ["nation-league", "nation-junior", "nation-games"] as const) {
     const competition = history?.competitions[id];
     const found = competition?.fixtures.find((f) => f.id === fixtureId);

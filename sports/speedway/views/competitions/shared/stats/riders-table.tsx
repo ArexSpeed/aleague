@@ -1,11 +1,6 @@
 import { TeamLogo } from "@/components/data/team-logo";
 import { DataTable } from "@/components/table/data-table";
-import {
-  PersonName,
-  PositionBadge,
-  RowName,
-  podiumBadgeClass,
-} from "@/components/table/row-lead";
+import { PersonName, PositionBadge, RowName, podiumBadgeClass } from "@/components/table/row-lead";
 import type { Metrics } from "@/components/toggle/metrics-toggle";
 import type { Venue } from "@/components/toggle/venue-toggle";
 import type { ViewMode } from "@/components/toggle/view-mode-toggle";
@@ -31,6 +26,8 @@ type RidersTableProps = {
   sortHrefFor: (query: StatsQuery) => string;
   /** Where a click on a row goes (league: the rider's team in the aside). */
   hrefFor: (rider: LeagueRiderWithSkills) => string;
+  /** History does not save tapes, exclusions and falls: the detailed rows leave them out. */
+  showFaults?: boolean;
 };
 
 /**
@@ -46,6 +43,7 @@ export function RidersTable({
   query,
   sortHrefFor,
   hrefFor,
+  showFaults = true,
 }: RidersTableProps) {
   const skills = metrics === "skills";
   const detailed = !skills && view === "detailed";
@@ -79,12 +77,12 @@ export function RidersTable({
   return (
     <>
       {filtered.length < riders.length ? (
-        <p className="shrink-0 px-2.5 py-1 text-xs font-semibold text-fg-muted">
+        <p className="text-fg-muted shrink-0 px-2.5 py-1 text-xs font-semibold">
           {filtered.length} / {riders.length} riders
         </p>
       ) : null}
       {riders.length > 0 && filtered.length === 0 ? (
-        <div className="flex flex-1 items-center justify-center py-12 text-sm font-semibold text-fg-faint">
+        <div className="text-fg-faint flex flex-1 items-center justify-center py-12 text-sm font-semibold">
           No riders match filters
         </div>
       ) : (
@@ -119,7 +117,11 @@ export function RidersTable({
               )}
             </>
           )}
-          renderDetail={detailed ? (rider) => <RiderDetail rider={rider} venue={venue} /> : undefined}
+          renderDetail={
+            detailed
+              ? (rider) => <RiderDetail rider={rider} venue={venue} showFaults={showFaults} />
+              : undefined
+          }
         />
       )}
     </>

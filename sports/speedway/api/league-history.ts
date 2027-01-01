@@ -3,7 +3,7 @@ import type { HistorySeasonId } from "@/sports/speedway/data/history/seasons";
 import type { TeamRef } from "@/sports/speedway/types/fixtures";
 import type { LeagueTeam } from "@/sports/speedway/types/league";
 import { leagueHistorySchema, type StoredHistory } from "@/sports/speedway/types/history";
-import { getStoredHistory } from "./history-store";
+import { getHistoryPart } from "./history-store";
 import { resolveLeagueIds, type LeagueTableGroup } from "./league";
 
 /**
@@ -16,14 +16,14 @@ type SeasonHistory = StoredHistory["league"];
 const season1 = leagueHistorySchema.parse(season1League);
 
 /** Season 1 from the repo, later seasons from the database. null = not finished. */
-async function load(season: HistorySeasonId): Promise<SeasonHistory | null> {
+export async function loadLeagueHistory(season: HistorySeasonId): Promise<SeasonHistory | null> {
   if (season === "1") return season1;
-  return (await getStoredHistory(season))?.league ?? null;
+  return getHistoryPart(season, "league");
 }
 
 /** Where a history match is played: league, round and clubs. null = no such match in that season. */
 export async function getHistoryFixture(season: HistorySeasonId, fixtureId: string) {
-  const history = await load(season);
+  const history = await loadLeagueHistory(season);
   for (const [competitionId, league] of Object.entries(history?.leagues ?? {})) {
     if (!fixtureId.startsWith(`${competitionId}-`)) continue;
     const found = league.fixtures.find((f) => f.id === fixtureId);
@@ -55,7 +55,7 @@ export async function getLeagueHistory(
   season: HistorySeasonId,
   group?: string,
 ): Promise<LeagueHistory> {
-  const history = await load(season);
+  const history = await loadLeagueHistory(season);
   if (!history) return { tables: [], fixtures: [] };
   const refOf = (id: string): TeamRef => {
     const club = history.clubs[id];

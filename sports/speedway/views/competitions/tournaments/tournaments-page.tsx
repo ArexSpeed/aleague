@@ -18,7 +18,12 @@ import {
 import { RegioTableView } from "./regio/regio-table-view";
 import { getCompetitionHistory } from "@/sports/speedway/api/competition-history";
 import { SeasonFilter } from "../shared/history/season-filter";
-import { RegioHistoryView, TournamentsHistoryView } from "./tournaments-history-view";
+import {
+  REGIO_GROUP_OPTIONS,
+  RegioHistoryView,
+  TournamentsHistoryView,
+} from "./tournaments-history-view";
+import { RegioGroupFilter } from "./regio/regio-group-filter";
 
 export function TournamentsPage(props: CompetitionViewProps) {
   return (
@@ -76,10 +81,25 @@ async function TournamentsContent({ basePath, searchParams, sport }: Competition
           ),
         })),
       );
-      return page(<RegioHistoryView params={params} groups={groups} />);
+      return page(
+        <RegioHistoryView
+          group={params.group}
+          season={params.season}
+          sport={sport}
+          filter={<RegioGroupFilter params={params} options={REGIO_GROUP_OPTIONS} />}
+          groups={groups}
+        />,
+      );
     }
     const history = await getCompetitionHistory(params.season, `tournaments-${params.competition}`);
-    return page(<TournamentsHistoryView history={history} params={params} />);
+    return page(
+      <TournamentsHistoryView
+        history={history}
+        competition={params.competition}
+        season={params.season}
+        sport={sport}
+      />,
+    );
   }
 
   if (params.tab === "fixtures") {

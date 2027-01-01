@@ -37,6 +37,8 @@ export type TeamsViewProps = {
   searchParams: Promise<RawSearchParams>;
 };
 
+export type HistoryViewProps = TeamsViewProps;
+
 export type MatchViewProps = {
   sport: SportId;
   matchId: string;
@@ -55,6 +57,8 @@ export type SportModule = {
   /** Season summary (owner only): /<sport>/season-summary. */
   SummaryView: ComponentType<SportViewProps>;
   TeamsView: ComponentType<TeamsViewProps>;
+  /** Finished seasons: /<sport>/history. */
+  HistoryView: ComponentType<HistoryViewProps>;
   MatchView: ComponentType<MatchViewProps>;
   competitionViews: Partial<Record<CompetitionType, ComponentType<CompetitionViewProps>>>;
 };

@@ -19,7 +19,7 @@ import {
   type RiderStatLine,
 } from "@/sports/speedway/types/rider-profile";
 import { storedTeamEventSchema, type StoredTeamEvent } from "@/sports/speedway/types/team-event";
-import { getHistorySeasons, getStoredHistory } from "./history-store";
+import { getHistoryPart, getHistorySeasons } from "./history-store";
 import { matchHref } from "./match-links";
 import { getSeasonRider, seasonLabel } from "./roster";
 import { SEASON_IDS } from "@/sports/speedway/data/seasons";
@@ -31,12 +31,14 @@ async function finishedSeason(season: SeasonId) {
 }
 
 /** Season 1 from the repo (loaded only when it is shown), later seasons from the database. */
-async function seasonFile(season: HistorySeasonId): Promise<RiderSeasonFile | null> {
+export async function loadRiderSeasonFile(
+  season: HistorySeasonId,
+): Promise<RiderSeasonFile | null> {
   if (season === "1") {
     const file = await import("@/sports/speedway/data/history/season-1-riders.json");
     return file.default as unknown as RiderSeasonFile;
   }
-  return (await getStoredHistory(season))?.riders ?? null;
+  return getHistoryPart(season, "riders");
 }
 
 /** Which records of the live season a tab needs; the others are not read at all. */
@@ -91,7 +93,7 @@ async function numbersOf(
   parts: readonly Part[],
 ): Promise<RiderNumbers & { matches: Record<string, RiderMatchRef> }> {
   const finished = await finishedSeason(season);
-  const data = (finished && (await seasonFile(finished))) || (await buildLive(parts));
+  const data = (finished && (await loadRiderSeasonFile(finished))) || (await buildLive(parts));
   const riders = data.riders instanceof Map ? data.riders.get(riderId) : data.riders[riderId];
   return { stats: riders?.stats ?? [], games: riders?.games ?? [], matches: data.matches };
 }
@@ -199,7 +201,7 @@ export async function getRiderHonours(riderId: string): Promise<RiderSeasonHonou
       const rider = await getSeasonRider(season, riderId);
       if (!rider) return null;
       const finished = await finishedSeason(season);
-      const file = finished ? await seasonFile(finished) : null;
+      const file = finished ? await loadRiderSeasonFile(finished) : null;
       const stats = file
         ? (file.riders[riderId]?.stats ?? [])
         : (await numbersOf(season, riderId, ["tournaments"])).stats;

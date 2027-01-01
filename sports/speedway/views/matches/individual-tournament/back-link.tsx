@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 
 import { competitionsHref } from "@/lib/paths";
 import type { IndividualTournamentData } from "@/sports/speedway/api/individual";
+import { historyHref, type HistoryParams } from "@/sports/speedway/views/history/search-params";
 import type { SportId } from "@/sports/types";
 
 /**
@@ -18,18 +19,22 @@ export function BackLink({
 }) {
   return (
     <Link
-      href={competitionsHref({
-        sport,
-        kind: "individual",
-        country: tournament.country,
-        division: tournament.division,
-        ...(tournament.season
-          ? {
-              tab: "history",
+      href={
+        tournament.season
+          ? historyHref(sport, {
+              kind: "individual",
+              field: tournament.country as HistoryParams["field"],
+              division: tournament.division,
               season: tournament.season,
-            }
-          : { tab: "fixtures" }),
-      })}
+            })
+          : competitionsHref({
+              sport,
+              kind: "individual",
+              country: tournament.country,
+              division: tournament.division,
+              tab: "fixtures",
+            })
+      }
       className="border-line bg-surface text-fg hover:bg-surface-hover flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-bold shadow-xs transition-colors"
     >
       <ArrowLeft className="size-4" aria-hidden />

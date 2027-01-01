@@ -2,7 +2,7 @@ import { SEASON_HISTORY } from "@/sports/speedway/data/history";
 import type { SeasonId } from "@/sports/speedway/data/seasons";
 import type { HistoryKind } from "@/sports/speedway/types/club-history";
 import type { Trophies } from "@/sports/speedway/types/teams";
-import { getHistorySeasons, getStoredHistory } from "./history-store";
+import { getHistoryPart, getHistorySeasons } from "./history-store";
 import { seasonLabel } from "./roster";
 
 /** Trophy columns of the club card; Regio has none, it only shows in the season history. */
@@ -39,8 +39,10 @@ export type ClubSeasonHistory = {
 
 /** Every finished season of the club, newest first. A club that took part in nothing gets an empty list. */
 export async function getClubHistory(clubId: string): Promise<ClubSeasonHistory[]> {
-  const stored = await Promise.all((await getHistorySeasons()).map(getStoredHistory));
-  const finished = [...SEASON_HISTORY, ...stored.flatMap((item) => (item ? [item.club] : []))];
+  const stored = await Promise.all(
+    (await getHistorySeasons()).map((season) => getHistoryPart(season, "club")),
+  );
+  const finished = [...SEASON_HISTORY, ...stored.flatMap((item) => (item ? [item] : []))];
   return finished
     .map((season): ClubSeasonHistory => {
       const rows: ClubHistoryRow[] = [];

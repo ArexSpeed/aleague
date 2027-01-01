@@ -14,7 +14,18 @@ Zakładka `History` w `/speedway/competitions?kind=league&tab=history`: tabela i
 - Sezon: `season=1`. Pomijany, gdy to najnowszy zakończony sezon (`LATEST_HISTORY_SEASON`).
 - Id meczu historycznego: `s<sezon>-<id meczu>`, np. `s1-west-gold-regular-01-1`, URL `/speedway/matches/s1-west-gold-regular-01-1`. Te same id meczów istnieją w każdym sezonie, numer sezonu mówi, o który chodzi. W URL-u prefiks mają też mecze bieżącego sezonu (`/speedway/matches/s2-west-gold-regular-01-1`), dzięki czemu zapisany link zawsze wskazuje ten sam mecz. Wewnątrz aplikacji (baza, seed, `FIXTURE_BY_ID`, silnik, server actions) mecz bieżącego sezonu ma goły id: strona meczu zdejmuje prefiks bieżącego sezonu (`currentFixtureId`), a linki buduje `matchHref` z `api/match-links.ts`. Stary link bez prefiksu nadal działa i oznacza sezon bieżący.
 - Helpery: `sim/history-match-id.ts` (`historyMatchId`, `parseHistoryMatchId`, `seasonIdOf`). Czysty kod, bez importów danych sezonu.
-- Przycisk Back w meczu wraca do History właściwej ligi i sezonu.
+- Przycisk Back w meczu wraca na stronę `/<sport>/history` do właściwych rozgrywek i sezonu.
+
+## Strona History
+
+`/<sport>/history`: taby Results, Stats, Medals, Records, Versus (plan w `docs/tasks/history-page.md`). Results używa tych samych widoków co tab History w Competitions; linki i toolbary budują strony. Parametry URL: `views/history/search-params.ts` (`historyHref`). GPE nie ma w wyborze kraju.
+
+## Cache zamkniętych sezonów
+
+- `api/history-store.ts` > `getHistoryPart(season, part)`: czyta tylko `history->part` (`club`, `league`, `competitions`, `riders`, `roster`).
+- Wynik jest w `use cache: remote` z `cacheLife("max")`, tag `history-season-N`. `End season` woła `updateTag`.
+- Błąd i brak danych nie trafiają do cache (funkcja rzuca wyjątek).
+- Po ręcznej zmianie `speedway_seasons.history` w SQL trzeba wyczyścić cache (Vercel) albo zmienić kod funkcji.
 
 ## Skąd dane
 
@@ -59,3 +70,13 @@ Skrypt wypisuje mistrza i liczbę meczów każdej ligi (240 / 192 / 80 / 120 w s
 - Nation League, Junior i Games: `season-N-competitions.json` ma listę `fixtures` (mecze z nacjami i wynikiem; nacje z `fixtures.json` / `nation-games.json` sezonu), knockout Games to jedna noga pary (`legs`, id `nation-games-<para>`). Mecz składany z wiersza sezonu; nacje i zawodnicy (`rider.nation`) z plików sezonu, tor domyślny gdy nacja nie ma własnego. Średnia w heacie liczona tylko z własnych rozgrywek (League i Junior się nie mieszają). Skład krajowy zapisany w bazie bieżącego sezonu nie jest używany: pierwsi w rosterze są zawodnicy z zapisanego składu meczu.
 - Nation 4Teams i Pairs: pod klasyfikacją lista meczów (`nation-<fours|pairs>-semi-1/semi-2/final`, junior: `nation-junior-...`) otwierająca stronę wielodrużynową tylko do odczytu. Gospodarz i tor z definicji sezonu (`nation-events.json`), nacje i skład z zapisanego meczu (`event-<id>`).
 - Zakładka Stats meczu jest "coming soon", tak samo jak w bieżących meczach.
+
+### Taby Stats, Medals, Records, Versus
+
+- Zapytania: `sports/speedway/api/history/`. Czyste funkcje: `sports/speedway/sim/history/`.
+- Wszystko czyta te same części `history` co reszta (z cache), bez nowych kolumn i zapytań do bazy.
+- Stats: jeden sezon. Bez Home/Away i bez upadków, wykluczeń i taśm, bo History ich nie zapisuje.
+- Medals i Records: wszystkie zamknięte sezony. Finały lig pochodzą z części `club`, reszta z `competitions`.
+- Records: nowy rekord to nowy wpis w `sim/history/records.ts`.
+- Versus: mecze bezpośrednie liczą się do bilansu, wspólne turnieje są pokazane osobno.
+- Testy: `pnpm dlx tsx scripts/check-medal-table.ts`, `check-history-records.ts`, `check-head-to-head.ts`.

@@ -67,19 +67,22 @@ export async function readClosedSeasons(): Promise<string[]> {
   return (data ?? []).map((row) => String(row.season_id).replace("season-", ""));
 }
 
-/** Saved History of a closed season; null = not closed or nothing saved. */
-export async function readHistoryData(seasonId: string): Promise<unknown> {
+/**
+ * One part of the saved History of a closed season (`history->part`), so a page does not download
+ * the whole column. null = not closed or nothing saved.
+ */
+export async function readHistoryPart(seasonId: string, part: string): Promise<unknown> {
   const db = supabase();
   if (!db) return null;
 
   const { data, error } = await db
     .from(TABLE)
-    .select("history")
+    .select(`part:history->${part}`)
     .eq("season_id", seasonId)
     .eq("status", "closed")
     .maybeSingle();
   if (error) throw new Error(`Database error: ${error.message}`);
-  return data?.history ?? null;
+  return (data as { part?: unknown } | null)?.part ?? null;
 }
 
 /**
