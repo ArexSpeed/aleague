@@ -19,7 +19,7 @@ import {
   type RiderStatLine,
 } from "@/sports/speedway/types/rider-profile";
 import { storedTeamEventSchema, type StoredTeamEvent } from "@/sports/speedway/types/team-event";
-import { getHistorySeasons, getStoredHistory } from "./history-store";
+import { getHistoryPart, getHistorySeasons } from "./history-store";
 import { matchHref } from "./match-links";
 import { getSeasonRider, seasonLabel } from "./roster";
 import { SEASON_IDS } from "@/sports/speedway/data/seasons";
@@ -36,7 +36,7 @@ async function seasonFile(season: HistorySeasonId): Promise<RiderSeasonFile | nu
     const file = await import("@/sports/speedway/data/history/season-1-riders.json");
     return file.default as unknown as RiderSeasonFile;
   }
-  return (await getStoredHistory(season))?.riders ?? null;
+  return getHistoryPart(season, "riders");
 }
 
 /** Which records of the live season a tab needs; the others are not read at all. */

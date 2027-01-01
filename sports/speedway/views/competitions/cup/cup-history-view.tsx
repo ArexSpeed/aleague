@@ -10,7 +10,7 @@ import type {
 } from "@/sports/speedway/api/competition-history";
 import { formatBilans } from "@/sports/speedway/views/competitions/shared/stats/format";
 import { HistoryRounds } from "../shared/history/history-rounds";
-import type { CupParams } from "./search-params";
+import type { HistorySeasonId } from "@/sports/speedway/data/history/seasons";
 
 /** Three-digit point sums fit here; the league's default width is for two digits. */
 const POINTS_WIDTH = "w-7 text-center sm:w-9";
@@ -59,21 +59,25 @@ function SectionTitle({ children }: { children: string }) {
 }
 
 /**
- * History tab of the Cup and the SuperCup: the final places and the rounds of a finished season.
+ * History of the Cup and the SuperCup: the final places and the rounds of a finished season.
  * The SuperCup has no table, only the bracket. A leg opens its match of that season (read only);
  * table rows are not links: the team page shows the current season.
  */
 export function CupHistoryView({
   history,
-  params,
+  competition,
+  season,
+  sport,
 }: {
   history: CompetitionHistory | null;
-  params: CupParams;
+  competition: "cup" | "supercup";
+  season: HistorySeasonId;
+  sport: string;
 }) {
   if (!history) {
     return (
       <p className="text-fg-faint p-4 text-center text-sm font-semibold">
-        No {params.competition === "supercup" ? "SuperCup" : "Cup"} in this season
+        No {competition === "supercup" ? "SuperCup" : "Cup"} in this season
       </p>
     );
   }
@@ -119,7 +123,7 @@ export function CupHistoryView({
       <SectionTitle>Rounds</SectionTitle>
       <HistoryRounds
         rounds={history.rounds}
-        matchHref={(fixtureId) => matchPath("speedway", historyMatchId(params.season, fixtureId))}
+        matchHref={(fixtureId) => matchPath(sport, historyMatchId(season, fixtureId))}
       />
     </div>
   );

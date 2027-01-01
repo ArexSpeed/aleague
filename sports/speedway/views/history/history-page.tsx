@@ -3,8 +3,11 @@ import { Suspense } from "react";
 import { MasterDetail } from "@/components/layout/master-detail";
 import { ScrollArea } from "@/components/layout/scroll-area";
 import { TabNav } from "@/components/tabs/tab-nav";
+import { resolveHistorySeason } from "@/sports/speedway/api/history-store";
 import type { HistoryViewProps } from "@/sports/types";
+import { HistoryFilters } from "./history-filters";
 import { HISTORY_TABS, historyHref, parseHistoryParams } from "./search-params";
+import { ResultsTab } from "./tabs/results/results-tab";
 
 /** Speedway > History: finished seasons (results, statistics, medals, records, versus). */
 export function HistoryPage(props: HistoryViewProps) {
@@ -16,7 +19,11 @@ export function HistoryPage(props: HistoryViewProps) {
 }
 
 async function HistoryContent({ searchParams, sport, basePath }: HistoryViewProps) {
-  const params = parseHistoryParams(await searchParams, sport);
+  const parsed = parseHistoryParams(await searchParams, sport);
+  const params =
+    parsed.tab === "results" || parsed.tab === "stats"
+      ? { ...parsed, season: await resolveHistorySeason(parsed.season) }
+      : parsed;
 
   const master = (
     <>
@@ -29,7 +36,12 @@ async function HistoryContent({ searchParams, sport, basePath }: HistoryViewProp
         }))}
       />
       <ScrollArea key={params.tab}>
-        <p className="text-fg-faint py-12 text-center text-sm font-semibold">Coming soon</p>
+        {params.tab === "versus" ? null : <HistoryFilters params={params} />}
+        {params.tab === "results" ? (
+          <ResultsTab params={params} />
+        ) : (
+          <p className="text-fg-faint py-12 text-center text-sm font-semibold">Coming soon</p>
+        )}
       </ScrollArea>
     </>
   );

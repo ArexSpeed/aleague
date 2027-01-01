@@ -14,7 +14,18 @@ Zakładka `History` w `/speedway/competitions?kind=league&tab=history`: tabela i
 - Sezon: `season=1`. Pomijany, gdy to najnowszy zakończony sezon (`LATEST_HISTORY_SEASON`).
 - Id meczu historycznego: `s<sezon>-<id meczu>`, np. `s1-west-gold-regular-01-1`, URL `/speedway/matches/s1-west-gold-regular-01-1`. Te same id meczów istnieją w każdym sezonie, numer sezonu mówi, o który chodzi. W URL-u prefiks mają też mecze bieżącego sezonu (`/speedway/matches/s2-west-gold-regular-01-1`), dzięki czemu zapisany link zawsze wskazuje ten sam mecz. Wewnątrz aplikacji (baza, seed, `FIXTURE_BY_ID`, silnik, server actions) mecz bieżącego sezonu ma goły id: strona meczu zdejmuje prefiks bieżącego sezonu (`currentFixtureId`), a linki buduje `matchHref` z `api/match-links.ts`. Stary link bez prefiksu nadal działa i oznacza sezon bieżący.
 - Helpery: `sim/history-match-id.ts` (`historyMatchId`, `parseHistoryMatchId`, `seasonIdOf`). Czysty kod, bez importów danych sezonu.
-- Przycisk Back w meczu wraca do History właściwej ligi i sezonu.
+- Przycisk Back w meczu wraca na stronę `/<sport>/history` do właściwych rozgrywek i sezonu.
+
+## Strona History
+
+`/<sport>/history`: taby Results, Stats, Medals, Records, Versus (plan w `docs/tasks/history-page.md`). Results używa tych samych widoków co tab History w Competitions; linki i toolbary budują strony. Parametry URL: `views/history/search-params.ts` (`historyHref`). GPE nie ma w wyborze kraju.
+
+## Cache zamkniętych sezonów
+
+- `api/history-store.ts` > `getHistoryPart(season, part)`: czyta tylko `history->part` (`club`, `league`, `competitions`, `riders`, `roster`).
+- Wynik jest w `use cache: remote` z `cacheLife("max")`, tag `history-season-N`. `End season` woła `updateTag`.
+- Błąd i brak danych nie trafiają do cache (funkcja rzuca wyjątek).
+- Po ręcznej zmianie `speedway_seasons.history` w SQL trzeba wyczyścić cache (Vercel) albo zmienić kod funkcji.
 
 ## Skąd dane
 

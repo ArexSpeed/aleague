@@ -1,7 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 
+import { historyCacheTag } from "@/sports/speedway/api/history-store";
+import { seasonNumber } from "@/sports/speedway/data/current-season";
 import { CURRENT_FILES, CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
 import { readSeasonRows } from "../results-store";
 import { closeSeason, readSeasonStatus } from "../season-store";
@@ -36,6 +38,7 @@ export async function endSeason(): Promise<ActionResult> {
       error: error instanceof Error ? error.message : "Could not end the season",
     };
   }
+  updateTag(historyCacheTag(seasonNumber(CURRENT_SEASON_ID)));
   revalidatePath("/", "layout");
   return { ok: true };
 }

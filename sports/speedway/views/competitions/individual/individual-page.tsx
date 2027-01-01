@@ -75,7 +75,11 @@ async function IndividualContent({ searchParams, sport }: CompetitionViewProps) 
     return page(
       <IndividualHistoryView
         history={history}
-        params={params}
+        season={params.season}
+        field={params.country}
+        division={params.division}
+        view={params.view}
+        toolbar={<IndividualToolbar params={params} withSchedule={false} />}
         prefix={params.country === "gp" ? "R" : "T"}
         sport={sport}
       />,

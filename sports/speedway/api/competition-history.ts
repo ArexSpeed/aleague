@@ -6,7 +6,7 @@ import {
   type StoredHistory,
 } from "@/sports/speedway/types/history";
 import type { z } from "zod";
-import { getStoredHistory } from "./history-store";
+import { getHistoryPart } from "./history-store";
 
 /**
  * History of the non-league competitions of finished seasons (Cup, SuperCup, ...). Read from a file
@@ -23,7 +23,7 @@ const season1 = competitionsHistorySchema.parse(season1Competitions);
 /** Season 1 from the repo, later seasons from the database. null = not finished. */
 async function load(season: HistorySeasonId): Promise<SeasonHistory | null> {
   if (season === "1") return season1;
-  return (await getStoredHistory(season))?.competitions ?? null;
+  return getHistoryPart(season, "competitions");
 }
 
 export type HistoryClub = {

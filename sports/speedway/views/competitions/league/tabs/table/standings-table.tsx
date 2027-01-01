@@ -1,6 +1,7 @@
 import { TableHeader } from "@/components/table/table-header";
 import type { LeagueTeam } from "@/sports/speedway/types/league";
-import { buildLeagueHref, type LeagueParams } from "@/sports/speedway/views/competitions/league/search-params";
+import type { TableDensity } from "@/components/table/table-row";
+import type { Venue } from "@/components/toggle/venue-toggle";
 import { getStandingsColumns } from "./standings-columns";
 import { StandingsRow } from "./standings-row";
 
@@ -8,23 +9,27 @@ import { StandingsRow } from "./standings-row";
 export function StandingsTable({
   title,
   teams,
-  params,
-  linkRows = true,
+  venue,
+  view,
+  selected,
+  hrefFor,
 }: {
   title: string | null;
   teams: LeagueTeam[];
-  params: LeagueParams;
-  /** False in History: a click would open the team of the current season. */
-  linkRows?: boolean;
+  venue: Venue;
+  view: TableDensity;
+  selected?: string | undefined;
+  /** Without it the rows are not links (History: a click would open the team of the current season). */
+  hrefFor?: (teamId: string) => string;
 }) {
   const sorted = [...teams].sort((a, b) => a.pos - b.pos);
-  const columns = getStandingsColumns(params.venue);
+  const columns = getStandingsColumns(venue);
 
   return (
     <div>
-      <div className="sticky top-0 z-10 bg-main">
+      <div className="bg-main sticky top-0 z-10">
         {title ? (
-          <h3 className="px-2 pt-2 pb-1 text-[11px] font-black tracking-wider text-fg-muted uppercase">
+          <h3 className="text-fg-muted px-2 pt-2 pb-1 text-[11px] font-black tracking-wider uppercase">
             {title}
           </h3>
         ) : null}
@@ -46,9 +51,9 @@ export function StandingsTable({
             team={team}
             totalTeams={sorted.length}
             columns={columns}
-            selected={linkRows && params.team === team.id}
-            href={linkRows ? buildLeagueHref(params, { team: team.id }) : undefined}
-            density={params.view}
+            selected={selected === team.id}
+            {...(hrefFor ? { href: hrefFor(team.id) } : {})}
+            density={view}
           />
         ))}
       </ol>

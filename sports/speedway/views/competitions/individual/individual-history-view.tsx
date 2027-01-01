@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { POINTS_COLUMN_WIDTH, type Column } from "@/components/table/columns";
 import { PositionBadge, podiumBadgeClass, RowName } from "@/components/table/row-lead";
@@ -11,8 +12,8 @@ import type {
   CompetitionHistory,
   HistoryIndividualRow,
 } from "@/sports/speedway/api/competition-history";
-import { IndividualToolbar } from "./individual-toolbar";
-import type { IndividualParams } from "./search-params";
+import type { HistorySeasonId } from "@/sports/speedway/data/history/seasons";
+import type { TableDensity } from "@/components/table/table-row";
 
 const POINTS_WIDTH = "w-7 text-center sm:w-9";
 
@@ -38,21 +39,25 @@ function columnsFor(rounds: number, prefix: "T" | "R"): Column<HistoryIndividual
 }
 
 /** Id of tournament `number` of a cycle (T1..) or of a Grand Prix round (R1..), as every season saves it. */
-function tournamentId(params: IndividualParams, number: number) {
-  return params.country === "gp"
-    ? `individual-gp-${params.division}-r${number}`
-    : `individual-country-${params.country}-${params.division}-t${number}`;
+function tournamentId(field: string, division: string, number: number) {
+  return field === "gp"
+    ? `individual-gp-${division}-r${number}`
+    : `individual-country-${field}-${division}-t${number}`;
 }
 
 /** One card per tournament with its podium (from the places in the table); it opens that tournament. */
 function TournamentList({
   rows,
-  params,
+  season,
+  field,
+  division,
   sport,
   prefix,
 }: {
   rows: HistoryIndividualRow[];
-  params: IndividualParams;
+  season: HistorySeasonId;
+  field: string;
+  division: string;
   sport: SportId;
   prefix: "T" | "R";
 }) {
@@ -73,7 +78,7 @@ function TournamentList({
               <Link
                 href={matchPath(
                   sport,
-                  historyMatchId(params.season, tournamentId(params, index + 1)),
+                  historyMatchId(season, tournamentId(field, division, index + 1)),
                 )}
                 className="border-line bg-surface hover:bg-surface-hover block rounded-2xl border px-3 py-2 transition-colors"
               >
@@ -93,19 +98,28 @@ function TournamentList({
 }
 
 /**
- * History tab of Individual: the final table of a national cycle or of the Grand Prix of a finished
+ * History of Individual: the final table of a national cycle or of the Grand Prix of a finished
  * season, and its tournaments (each opens that tournament of the season, read only). Riders are
  * shown as they were at the end of that season. Table rows are not links: the rider panel shows the
  * current season. The Grand Prix qualifier (GPE) is not in the archive.
  */
 export function IndividualHistoryView({
   history,
-  params,
+  season,
+  field,
+  division,
+  view,
+  toolbar,
   prefix,
   sport,
 }: {
   history: CompetitionHistory | null;
-  params: IndividualParams;
+  season: HistorySeasonId;
+  /** Nation code or "gp". */
+  field: string;
+  division: string;
+  view: TableDensity;
+  toolbar: ReactNode;
   prefix: "T" | "R";
   sport: SportId;
 }) {
@@ -121,7 +135,7 @@ export function IndividualHistoryView({
 
   return (
     <div className="mt-1 min-w-0">
-      <IndividualToolbar params={params} withSchedule={false} />
+      {toolbar}
 
       <div className="bg-main sticky top-0 z-10">
         <TableHeader
@@ -141,7 +155,7 @@ export function IndividualHistoryView({
             key={row.rider.id}
             item={row}
             columns={columns}
-            density={params.view}
+            density={view}
             detail={
               <>
                 Places: {row.places.map((place) => place ?? "–").join(" · ")}
@@ -161,7 +175,14 @@ export function IndividualHistoryView({
         ))}
       </ol>
 
-      <TournamentList rows={history.individual} params={params} sport={sport} prefix={prefix} />
+      <TournamentList
+        rows={history.individual}
+        season={season}
+        field={field}
+        division={division}
+        sport={sport}
+        prefix={prefix}
+      />
     </div>
   );
 }

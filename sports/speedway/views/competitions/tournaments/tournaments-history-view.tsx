@@ -8,8 +8,7 @@ import { ColorDot, PositionBadge, podiumBadgeClass, RowName } from "@/components
 import { TableHeader } from "@/components/table/table-header";
 import { TableRow } from "@/components/table/table-row";
 import type { CompetitionHistory, HistoryStage } from "@/sports/speedway/api/competition-history";
-import { RegioGroupFilter } from "./regio/regio-group-filter";
-import type { TournamentParams } from "./search-params";
+import type { HistorySeasonId } from "@/sports/speedway/data/history/seasons";
 
 type StageRow = HistoryStage["rows"][number];
 
@@ -122,10 +121,14 @@ const EMPTY = (
  */
 export function TournamentsHistoryView({
   history,
-  params,
+  competition,
+  season,
+  sport,
 }: {
   history: CompetitionHistory | null;
-  params: TournamentParams;
+  competition: "pairs" | "fours" | "regio";
+  season: HistorySeasonId;
+  sport: string;
 }) {
   if (!history) return EMPTY;
 
@@ -168,8 +171,8 @@ export function TournamentsHistoryView({
                 title={stageTitle(stage.id)}
                 stage={stage}
                 matchHref={matchPath(
-                  params.sport,
-                  historyMatchId(params.season, `tournaments-${params.competition}-${stage.id}`),
+                  sport,
+                  historyMatchId(season, `tournaments-${competition}-${stage.id}`),
                 )}
               />
             ))}
@@ -180,22 +183,28 @@ export function TournamentsHistoryView({
   );
 }
 
-const REGIO_GROUP_OPTIONS = [
+export const REGIO_GROUP_OPTIONS = [
   { value: "all", label: "All" },
   ...Array.from({ length: 8 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
 ];
 
 /** Regio: the final of every group (or one group, from the Group filter); a card opens that final. `groups` is in group order, 1-8. */
 export function RegioHistoryView({
-  params,
+  group,
+  season,
+  sport,
+  filter,
   groups,
 }: {
-  params: TournamentParams;
+  /** "all" or a group number. */
+  group: string;
+  season: HistorySeasonId;
+  sport: string;
+  /** Group selector; each page builds its own links. */
+  filter: ReactNode;
   groups: { group: number; history: CompetitionHistory | null }[];
 }) {
-  const shown = groups.filter(
-    (entry) => params.group === "all" || String(entry.group) === params.group,
-  );
+  const shown = groups.filter((entry) => group === "all" || String(entry.group) === group);
   const cards = shown.flatMap((entry) => {
     const stage = entry.history?.stages.at(-1);
     return stage ? [{ group: entry.group, stage }] : [];
@@ -203,7 +212,7 @@ export function RegioHistoryView({
 
   return (
     <div className="mt-1 min-w-0">
-      <RegioGroupFilter params={params} options={REGIO_GROUP_OPTIONS} />
+      {filter}
       {cards.length === 0 ? (
         EMPTY
       ) : (
@@ -221,8 +230,8 @@ export function RegioHistoryView({
               stage={card.stage}
               hint="Final"
               matchHref={matchPath(
-                params.sport,
-                historyMatchId(params.season, `tournaments-regio-${card.group}-final`),
+                sport,
+                historyMatchId(season, `tournaments-regio-${card.group}-final`),
               )}
             />
           ))}

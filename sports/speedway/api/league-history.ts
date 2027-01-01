@@ -3,7 +3,7 @@ import type { HistorySeasonId } from "@/sports/speedway/data/history/seasons";
 import type { TeamRef } from "@/sports/speedway/types/fixtures";
 import type { LeagueTeam } from "@/sports/speedway/types/league";
 import { leagueHistorySchema, type StoredHistory } from "@/sports/speedway/types/history";
-import { getStoredHistory } from "./history-store";
+import { getHistoryPart } from "./history-store";
 import { resolveLeagueIds, type LeagueTableGroup } from "./league";
 
 /**
@@ -18,7 +18,7 @@ const season1 = leagueHistorySchema.parse(season1League);
 /** Season 1 from the repo, later seasons from the database. null = not finished. */
 async function load(season: HistorySeasonId): Promise<SeasonHistory | null> {
   if (season === "1") return season1;
-  return (await getStoredHistory(season))?.league ?? null;
+  return getHistoryPart(season, "league");
 }
 
 /** Where a history match is played: league, round and clubs. null = no such match in that season. */

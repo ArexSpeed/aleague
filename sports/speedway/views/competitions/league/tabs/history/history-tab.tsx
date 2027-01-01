@@ -1,30 +1,46 @@
+import type { ReactNode } from "react";
+
 import { FixtureList } from "@/components/fixtures/fixture-list";
+import type { TableDensity } from "@/components/table/table-row";
+import type { Venue } from "@/components/toggle/venue-toggle";
 import { getLeagueHistory } from "@/sports/speedway/api/league-history";
-import type { LeagueParams } from "../../search-params";
+import type { HistorySeasonId } from "@/sports/speedway/data/history/seasons";
 import { StandingsLegend } from "../table/standings-legend";
 import { StandingsTable } from "../table/standings-table";
-import { StandingsToolbar } from "../table/standings-toolbar";
 import { toHistoryGroups } from "./history-fixtures";
 
 /**
- * History tab: the Table and the Fixtures of a finished season (selected in the Season filter).
- * Same look as the Table tab, with the fixtures list under it. Rows and cards are not links:
- * the team and match pages show the current season.
+ * League tables and fixtures of a finished season, used by the History tab of Competitions and by
+ * the History page. The caller builds the toolbar, so each page keeps its own links.
  */
-export async function HistoryTab({ params }: { params: LeagueParams }) {
-  const { tables, fixtures } = await getLeagueHistory(params.season, params.group);
+export async function HistoryTab({
+  sport,
+  season,
+  group,
+  venue,
+  view,
+  toolbar,
+}: {
+  sport: string;
+  season: HistorySeasonId;
+  group: string;
+  venue: Venue;
+  view: TableDensity;
+  toolbar: ReactNode;
+}) {
+  const { tables, fixtures } = await getLeagueHistory(season, group);
   const teams = tables.flatMap((table) => table.teams);
 
   return (
     <div className="mt-1 min-w-0">
-      <StandingsToolbar params={params} />
+      {toolbar}
       {tables.map((table) => (
         <StandingsTable
           key={table.id}
           title={table.title}
           teams={table.teams}
-          params={params}
-          linkRows={false}
+          venue={venue}
+          view={view}
         />
       ))}
       <StandingsLegend
@@ -35,10 +51,7 @@ export async function HistoryTab({ params }: { params: LeagueParams }) {
       <h3 className="text-fg-muted px-2 pt-4 pb-1 text-[11px] font-black tracking-wider uppercase">
         Fixtures
       </h3>
-      <FixtureList
-        groups={toHistoryGroups(fixtures, params.sport, params.season)}
-        empty="Brak meczów"
-      />
+      <FixtureList groups={toHistoryGroups(fixtures, sport, season)} empty="Brak meczów" />
     </div>
   );
 }

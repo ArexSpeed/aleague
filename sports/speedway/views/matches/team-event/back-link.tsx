@@ -6,6 +6,7 @@ import type { EventMatchView } from "@/sports/speedway/api/team-event-match";
 import { parseHistoryMatchId } from "@/sports/speedway/sim/history-match-id";
 import { parseRegioFixtureId } from "@/sports/speedway/sim/regio/fixtures";
 import { parseTournamentFixtureId } from "@/sports/speedway/sim/tournament/ids";
+import { historyHref, type HistoryParams } from "@/sports/speedway/views/history/search-params";
 import type { SportId } from "@/sports/types";
 
 /** Back to the Fixtures of the competition (4Teams, Pairs or Regio) this match belongs to. */
@@ -24,21 +25,17 @@ export function BackLink({
   const season = history?.season;
   const href =
     history && !tournament && !regio
-      ? competitionsHref({
-          sport,
+      ? historyHref(sport, {
           kind: "nation",
-          competition: match.competition,
-          category: match.category === "junior" ? "junior" : undefined,
-          tab: "history",
+          nation: match.competition as HistoryParams["nation"],
+          category: match.category === "junior" ? "junior" : "senior",
           season,
         })
       : history && (tournament || regio)
-        ? competitionsHref({
-            sport,
+        ? historyHref(sport, {
             kind: "tournaments",
-            competition: tournament ? tournament.competition : "regio",
-            group: regio ? String(regio.group) : undefined,
-            tab: "history",
+            tournament: tournament ? tournament.competition : "regio",
+            ...(regio ? { regioGroup: String(regio.group) as HistoryParams["regioGroup"] } : {}),
             season,
           })
         : tournament

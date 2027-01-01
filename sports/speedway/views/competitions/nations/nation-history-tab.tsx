@@ -1,8 +1,10 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { FixtureList } from "@/components/fixtures/fixture-list";
 import { matchPath } from "@/lib/paths";
-import { TableRow } from "@/components/table/table-row";
+import { TableRow, type TableDensity } from "@/components/table/table-row";
+import type { Venue } from "@/components/toggle/venue-toggle";
 import { ColorDot, PositionBadge, podiumBadgeClass, RowName } from "@/components/table/row-lead";
 import {
   getCompetitionHistory,
@@ -16,17 +18,24 @@ import { historyMatchId } from "@/sports/speedway/sim/history-match-id";
 import type { TeamRef } from "@/sports/speedway/types/fixtures";
 import { toHistoryGroups } from "../league/tabs/history/history-fixtures";
 import type { LeagueTeam } from "@/sports/speedway/types/league";
-import type { LeagueParams } from "../league/search-params";
+import type { NationCompetition } from "@/sports/speedway/competitions-config";
+import type { HistorySeasonId } from "@/sports/speedway/data/history/seasons";
 import { StandingsLegend } from "../league/tabs/table/standings-legend";
 import { StandingsTable } from "../league/tabs/table/standings-table";
-import { StandingsToolbar } from "../league/tabs/table/standings-toolbar";
 import { HistoryRounds } from "../shared/history/history-rounds";
 import { NationGroupTable } from "./nation-group-table";
 
+type NationHistoryProps = {
+  sport: string;
+  season: HistorySeasonId;
+  competition: NationCompetition;
+  category: "senior" | "junior";
+};
+
 /** Archive id of the selected Nation competition (4Teams and Pairs depend on Seniors / Juniors). */
-function historyId(params: LeagueParams): HistoryCompetitionId {
-  const junior = params.category === "junior";
-  switch (params.competition) {
+function historyId({ competition, category }: NationHistoryProps): HistoryCompetitionId {
+  const junior = category === "junior";
+  switch (competition) {
     case "junior":
       return "nation-junior";
     case "games":
@@ -83,17 +92,19 @@ const toRef = (club: HistoryClub): TeamRef => ({
 /** Every match of the season, one group per round; a score opens that match of the season. */
 function Fixtures({
   fixtures,
-  params,
+  sport,
+  season,
   title,
 }: {
   fixtures: HistoryNationFixture[];
-  params: LeagueParams;
+  sport: string;
+  season: HistorySeasonId;
   title: string;
 }) {
   const groups = toHistoryGroups(
     fixtures.map((f) => ({ ...f, home: toRef(f.home), away: toRef(f.away) })),
-    params.sport,
-    params.season,
+    sport,
+    season,
   );
   return (
     <>
@@ -103,19 +114,41 @@ function Fixtures({
   );
 }
 
-function LeagueTable({ history, params }: { history: CompetitionHistory; params: LeagueParams }) {
+function LeagueTable({
+  history,
+  sport,
+  season,
+  venue,
+  view,
+  toolbar,
+}: {
+  history: CompetitionHistory;
+  sport: string;
+  season: HistorySeasonId;
+  venue: Venue;
+  view: TableDensity;
+  toolbar: ReactNode;
+}) {
   const teams = history.table.flatMap((row) => toLeagueTeam(row) ?? []);
   return (
     <>
-      <StandingsToolbar params={params} />
-      <StandingsTable title={null} teams={teams} params={params} linkRows={false} />
+      {toolbar}
+      <StandingsTable title={null} teams={teams} venue={venue} view={view} />
       <StandingsLegend promotion={false} relegation />
-      <Fixtures fixtures={history.fixtures} params={params} title="Fixtures" />
+      <Fixtures fixtures={history.fixtures} sport={sport} season={season} title="Fixtures" />
     </>
   );
 }
 
-function GamesHistory({ history, params }: { history: CompetitionHistory; params: LeagueParams }) {
+function GamesHistory({
+  history,
+  sport,
+  season,
+}: {
+  history: CompetitionHistory;
+  sport: string;
+  season: HistorySeasonId;
+}) {
   return (
     <>
       <div className="grid gap-4 2xl:grid-cols-2">
@@ -143,12 +176,12 @@ function GamesHistory({ history, params }: { history: CompetitionHistory; params
           );
         })}
       </div>
-      <Fixtures fixtures={history.fixtures} params={params} title="Group matches" />
+      <Fixtures fixtures={history.fixtures} sport={sport} season={season} title="Group matches" />
       <SectionTitle>Knockout</SectionTitle>
       <HistoryRounds
         rounds={history.rounds}
         pairLabel={(id) => PAIR_LABELS[id]}
-        matchHref={(id) => matchPath(params.sport, historyMatchId(params.season, id))}
+        matchHref={(id) => matchPath(sport, historyMatchId(season, id))}
       />
     </>
   );
@@ -163,13 +196,11 @@ const FOURS_STAGES = [
 /** 4Teams and Pairs: the final classification, and every match of the event (opens that match of the season). */
 function Classification({
   history,
-  params,
-}: {
-  history: CompetitionHistory;
-  params: LeagueParams;
-}) {
-  const tag = historyId(params);
-  const stages = params.competition === "fours" ? FOURS_STAGES : [{ id: "final", label: "Final" }];
+  ...props
+}: { history: CompetitionHistory } & NationHistoryProps) {
+  const { sport, season, competition } = props;
+  const tag = historyId(props);
+  const stages = competition === "fours" ? FOURS_STAGES : [{ id: "final", label: "Final" }];
   return (
     <>
       <SectionTitle>Final classification</SectionTitle>
@@ -194,7 +225,7 @@ function Classification({
         {stages.map((stage) => (
           <li key={stage.id}>
             <Link
-              href={matchPath(params.sport, historyMatchId(params.season, `${tag}-${stage.id}`))}
+              href={matchPath(sport, historyMatchId(season, `${tag}-${stage.id}`))}
               className="border-line bg-surface hover:bg-surface-hover text-fg block rounded-2xl border px-3 py-2 text-sm font-black transition-colors"
             >
               {stage.label}
@@ -207,13 +238,20 @@ function Classification({
 }
 
 /**
- * History tab of the Nation page: the result of a finished season in the selected competition.
+ * Result of a finished season in the selected Nation competition, used by the History tab of
+ * Competitions and by the History page.
  * League and Junior look like the Table tab, Games shows the groups and the knockout, 4Teams and
  * Pairs the final classification and the matches of the event. Every match opens as it was ridden in the season
  * (read only); table rows are not links: the nation aside shows the current season.
  */
-export async function NationHistoryTab({ params }: { params: LeagueParams }) {
-  const history = await getCompetitionHistory(params.season, historyId(params));
+export async function NationHistoryTab({
+  venue,
+  view,
+  toolbar,
+  ...props
+}: NationHistoryProps & { venue: Venue; view: TableDensity; toolbar: ReactNode }) {
+  const { sport, season, competition } = props;
+  const history = await getCompetitionHistory(season, historyId(props));
   if (!history) {
     return (
       <p className="text-fg-faint p-4 text-center text-sm font-semibold">
@@ -224,12 +262,19 @@ export async function NationHistoryTab({ params }: { params: LeagueParams }) {
 
   return (
     <div className="mt-1 min-w-0">
-      {params.competition === "games" ? (
-        <GamesHistory history={history} params={params} />
-      ) : params.competition === "fours" || params.competition === "pairs" ? (
-        <Classification history={history} params={params} />
+      {competition === "games" ? (
+        <GamesHistory history={history} sport={sport} season={season} />
+      ) : competition === "fours" || competition === "pairs" ? (
+        <Classification history={history} {...props} />
       ) : (
-        <LeagueTable history={history} params={params} />
+        <LeagueTable
+          history={history}
+          sport={sport}
+          season={season}
+          venue={venue}
+          view={view}
+          toolbar={toolbar}
+        />
       )}
     </div>
   );
