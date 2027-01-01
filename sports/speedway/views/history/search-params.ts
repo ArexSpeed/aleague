@@ -6,6 +6,11 @@ import {
   type CompetitionKind,
 } from "@/sports/speedway/competitions-config";
 import { INDIVIDUAL_DIVISIONS } from "@/sports/speedway/types/individual";
+import {
+  parseStatsQuery,
+  STATS_QUERY_KEYS,
+  type StatsQuery,
+} from "@/sports/speedway/views/competitions/shared/stats/stats-query";
 
 /**
  * URL state of the History page. The names of the params are the same as in Competitions,
@@ -31,6 +36,7 @@ const TOURNAMENTS = ["pairs", "fours", "regio"] as const;
 const CATEGORIES = ["senior", "junior"] as const;
 const VENUE_IDS = ["all", "home", "away"] as const;
 const VIEW_IDS = ["detailed", "compact"] as const;
+const METRIC_IDS = ["stats", "skills"] as const;
 
 export type HistoryParams = {
   sport: string;
@@ -48,6 +54,9 @@ export type HistoryParams = {
   division: (typeof INDIVIDUAL_DIVISIONS)[number];
   venue: (typeof VENUE_IDS)[number];
   view: (typeof VIEW_IDS)[number];
+  /** Stats only: numbers or skills, and the filters and sorting of the table. */
+  metrics: (typeof METRIC_IDS)[number];
+  stats: StatsQuery;
   /** "" = not chosen: the latest finished season. */
   season: string;
 };
@@ -78,6 +87,8 @@ export function parseHistoryParams(raw: RawSearchParams, sport: string): History
     division: pickOne(INDIVIDUAL_DIVISIONS, get("division"), "open"),
     venue: pickOne(VENUE_IDS, get("venue"), "all"),
     view: pickOne(VIEW_IDS, get("view"), "detailed"),
+    metrics: pickOne(METRIC_IDS, get("metrics"), "stats"),
+    stats: parseStatsQuery(raw),
     season: get("season") ?? "",
   };
 }
@@ -109,6 +120,10 @@ export function historyHref(sport: string, params: Partial<Omit<HistoryParams, "
   add("venue", params.venue, "all");
   add("view", params.view, "detailed");
   add("season", params.season);
+  if (params.tab === "stats") {
+    add("metrics", params.metrics, "stats");
+    for (const key of STATS_QUERY_KEYS) add(key, params.stats?.[key]);
+  }
 
   const query = qs.toString();
   const base = sportPath(sport, "history");

@@ -7,7 +7,9 @@ import { resolveHistorySeason } from "@/sports/speedway/api/history-store";
 import type { HistoryViewProps } from "@/sports/types";
 import { HistoryFilters } from "./history-filters";
 import { HISTORY_TABS, historyHref, parseHistoryParams } from "./search-params";
+import { MedalsTab } from "./tabs/medals/medals-tab";
 import { ResultsTab } from "./tabs/results/results-tab";
+import { StatsTab } from "./tabs/stats/stats-tab";
 
 /** Speedway > History: finished seasons (results, statistics, medals, records, versus). */
 export function HistoryPage(props: HistoryViewProps) {
@@ -39,6 +41,10 @@ async function HistoryContent({ searchParams, sport, basePath }: HistoryViewProp
         {params.tab === "versus" ? null : <HistoryFilters params={params} />}
         {params.tab === "results" ? (
           <ResultsTab params={params} />
+        ) : params.tab === "stats" ? (
+          <StatsTab params={params} />
+        ) : params.tab === "medals" ? (
+          <MedalsTab params={params} />
         ) : (
           <p className="text-fg-faint py-12 text-center text-sm font-semibold">Coming soon</p>
         )}
