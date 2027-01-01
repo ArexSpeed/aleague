@@ -1,0 +1,46 @@
+import { Suspense } from "react";
+
+import { MasterDetail } from "@/components/layout/master-detail";
+import { ScrollArea } from "@/components/layout/scroll-area";
+import { TabNav } from "@/components/tabs/tab-nav";
+import type { HistoryViewProps } from "@/sports/types";
+import { HISTORY_TABS, historyHref, parseHistoryParams } from "./search-params";
+
+/** Speedway > History: finished seasons (results, statistics, medals, records, versus). */
+export function HistoryPage(props: HistoryViewProps) {
+  return (
+    <Suspense fallback={<div className="p-4 text-sm font-semibold opacity-60">Loading…</div>}>
+      <HistoryContent {...props} />
+    </Suspense>
+  );
+}
+
+async function HistoryContent({ searchParams, sport, basePath }: HistoryViewProps) {
+  const params = parseHistoryParams(await searchParams, sport);
+
+  const master = (
+    <>
+      <TabNav
+        label="History sections"
+        active={params.tab}
+        tabs={HISTORY_TABS.map((tab) => ({
+          ...tab,
+          href: historyHref(sport, { ...params, tab: tab.id }),
+        }))}
+      />
+      <ScrollArea key={params.tab}>
+        <p className="text-fg-faint py-12 text-center text-sm font-semibold">Coming soon</p>
+      </ScrollArea>
+    </>
+  );
+
+  return (
+    <MasterDetail
+      scrollMaster={false}
+      master={master}
+      detail={null}
+      detailOpen={false}
+      closeHref={basePath}
+    />
+  );
+}
