@@ -45,7 +45,7 @@ export function AddRiderButton() {
   return (
     <button
       type="button"
-      onClick={openAdd}
+      onClick={() => openAdd()}
       className="border-line text-fg-muted hover:bg-surface-hover hover:text-fg focus-visible:ring-brand mt-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed text-sm font-bold transition-colors outline-none focus-visible:ring-2"
     >
       <Plus className="size-4" aria-hidden />

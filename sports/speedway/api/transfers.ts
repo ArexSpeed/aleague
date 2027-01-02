@@ -49,7 +49,8 @@ export async function getTransferBoard(season: SeasonId) {
       riders: squad
         .map((rider) => {
           const transfer = byRider.get(rider.id);
-          return toTransferRider(rider, transfer?.to === club.id ? transfer : undefined, shortOf);
+          const arrival = transfer?.to === club.id ? transfer : undefined;
+          return { ...toTransferRider(rider, arrival, shortOf), roster: rider };
         })
         .sort((a, b) => b.average - a.average),
       outgoing: ofSeason

@@ -8,11 +8,12 @@ import { RiderDrawer } from "./rider-drawer";
 export type ClubOption = { id: string; label: string };
 export type NationOption = { code: string; name: string };
 
-export type EditorTarget = { mode: "edit"; rider: RosterRider } | { mode: "add" };
+export type EditorTarget = { mode: "edit"; rider: RosterRider } | { mode: "add"; clubId?: string };
 
 type RosterEditorContextValue = {
   openEdit: (rider: RosterRider) => void;
-  openAdd: () => void;
+  /** `clubId` preselects a club other than the default one of the list. */
+  openAdd: (clubId?: string) => void;
 };
 
 const RosterEditorContext = createContext<RosterEditorContextValue | null>(null);
@@ -39,7 +40,7 @@ export function RosterEditorProvider({ clubs, nations, defaultClubId, children }
   const value = useMemo<RosterEditorContextValue>(
     () => ({
       openEdit: (rider) => setTarget({ mode: "edit", rider }),
-      openAdd: () => setTarget({ mode: "add" }),
+      openAdd: (clubId) => setTarget({ mode: "add", clubId }),
     }),
     [],
   );
@@ -50,7 +51,7 @@ export function RosterEditorProvider({ clubs, nations, defaultClubId, children }
       {target ? (
         <RiderDrawer
           // A fresh form for every opened rider.
-          key={target.mode === "edit" ? target.rider.id : "add"}
+          key={target.mode === "edit" ? target.rider.id : `add-${target.clubId ?? ""}`}
           target={target}
           clubs={clubs}
           nations={nations}

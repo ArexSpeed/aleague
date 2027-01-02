@@ -92,7 +92,9 @@ export function RiderDrawer({ target, clubs, nations, defaultClubId, onClose }: 
   const [skills, setSkills] = useState<Record<string, string>>(
     Object.fromEntries(SKILL_FIELDS.map((field) => [field.key, rider ? String(rider.skills[field.key]) : ""])),
   );
-  const [club, setClub] = useState(defaultClubId || FREE_AGENTS_ID);
+  const [club, setClub] = useState(
+    (target.mode === "add" ? target.clubId : undefined) || defaultClubId || FREE_AGENTS_ID,
+  );
   const [transferOn, setTransferOn] = useState(false);
   const [transferTo, setTransferTo] = useState("");
   const [error, setError] = useState<string | null>(null);

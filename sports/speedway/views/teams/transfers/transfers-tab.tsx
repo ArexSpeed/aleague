@@ -1,5 +1,9 @@
+import { getNationOptions, getRosterOptions } from "@/sports/speedway/api/roster";
 import { getClubTransfers, getTransferBoard } from "@/sports/speedway/api/transfers";
+import { CURRENT_SEASON_ID } from "@/sports/speedway/data/seasons";
+import { readSeasonStatus } from "@/sports/speedway/sim/season-store";
 import { FREE_AGENTS_ID } from "@/sports/speedway/types/roster";
+import { RosterEditorProvider } from "../roster-editor";
 import type { TeamsParams } from "../teams-params";
 import { TeamTransfers } from "./team-transfers";
 import { TransferBoard } from "./transfer-board";
@@ -29,11 +33,27 @@ export async function TransfersTab({ params }: { params: TeamsParams }) {
   }
 
   const { tiles, failed } = await getTransferBoard(params.season);
-  return (
+  /** As on Riders: only the current, active season can be changed. */
+  const editable =
+    params.season === CURRENT_SEASON_ID && (await readSeasonStatus(CURRENT_SEASON_ID)) === "active";
+  const content = (
     <div className="pb-3">
       <TransfersToolbar params={params} />
       <LoadError failed={failed} />
-      <TransferBoard tiles={tiles} />
+      <TransferBoard tiles={tiles} editable={editable} />
     </div>
+  );
+
+  if (!editable) return content;
+  return (
+    <RosterEditorProvider
+      clubs={getRosterOptions(params.season)
+        .filter((option) => option.kind === "club")
+        .map(({ id, label }) => ({ id, label }))}
+      nations={getNationOptions(params.season)}
+      defaultClubId=""
+    >
+      {content}
+    </RosterEditorProvider>
   );
 }

@@ -1,4 +1,5 @@
 import type { SeasonId } from "@/sports/speedway/data/current-season";
+import type { RosterRider } from "./roster";
 
 export type TransferRider = {
   id: string;
@@ -17,7 +18,8 @@ export type TransferTile = {
   name: string;
   color: string;
   icon?: string;
-  riders: TransferRider[];
+  /** `roster` = the full rider, for the Edit drawer. */
+  riders: (TransferRider & { roster: RosterRider })[];
   /** Names of the riders who left in this season. */
   outgoing: string[];
   juniors: number;
