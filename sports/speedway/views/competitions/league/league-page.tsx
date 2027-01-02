@@ -1,4 +1,3 @@
-import { resolveHistorySeason } from "@/sports/speedway/api/history-store";
 import { Suspense } from "react";
 
 import { MasterDetail } from "@/components/layout/master-detail";
@@ -20,11 +19,7 @@ export function LeaguePage(props: CompetitionViewProps) {
 }
 
 async function LeagueContent({ basePath, searchParams, sport }: CompetitionViewProps) {
-  const parsed = parseLeagueParams(await searchParams, basePath, sport);
-  const params =
-    parsed.tab === "history"
-      ? { ...parsed, season: await resolveHistorySeason(parsed.season) }
-      : parsed;
+  const params = parseLeagueParams(await searchParams, basePath, sport);
   const aside = await getLeagueAside(params);
 
   return (

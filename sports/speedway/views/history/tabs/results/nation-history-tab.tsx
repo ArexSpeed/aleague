@@ -16,14 +16,14 @@ import {
 } from "@/sports/speedway/api/competition-history";
 import { historyMatchId } from "@/sports/speedway/sim/history-match-id";
 import type { TeamRef } from "@/sports/speedway/types/fixtures";
-import { toHistoryGroups } from "../league/tabs/history/history-fixtures";
+import { toHistoryGroups } from "./history-fixtures";
 import type { LeagueTeam } from "@/sports/speedway/types/league";
 import type { NationCompetition } from "@/sports/speedway/competitions-config";
 import type { HistorySeasonId } from "@/sports/speedway/data/history/seasons";
-import { StandingsLegend } from "../league/tabs/table/standings-legend";
-import { StandingsTable } from "../league/tabs/table/standings-table";
-import { HistoryRounds } from "../shared/history/history-rounds";
-import { NationGroupTable } from "./nation-group-table";
+import { StandingsLegend } from "@/sports/speedway/views/competitions/league/tabs/table/standings-legend";
+import { StandingsTable } from "@/sports/speedway/views/competitions/league/tabs/table/standings-table";
+import { HistoryRounds } from "@/sports/speedway/views/competitions/shared/history/history-rounds";
+import { NationGroupTable } from "@/sports/speedway/views/competitions/nations/nation-group-table";
 
 type NationHistoryProps = {
   sport: string;

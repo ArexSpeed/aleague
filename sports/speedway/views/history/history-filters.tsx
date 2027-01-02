@@ -2,7 +2,7 @@ import { SegmentedControl } from "@/components/toggle/segmented-control";
 import { cn } from "@/lib/utils";
 import { COMPETITION_KINDS } from "@/sports/speedway/competitions-config";
 import { SUB_FILTERS } from "@/sports/speedway/views/competitions/league/search-params";
-import { SeasonFilter } from "@/sports/speedway/views/competitions/shared/history/season-filter";
+import { SeasonFilter } from "./season-filter";
 import { HISTORY_FIELDS, historyHref, type HistoryParams } from "./search-params";
 
 type Option = { id: string; label: string; dot?: string | undefined };

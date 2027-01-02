@@ -1,10 +1,10 @@
 # History: zakończone sezony
 
-Zakładka `History` w `/speedway/competitions?kind=league&tab=history`: tabela i terminarz zakończonego sezonu oraz podgląd jego meczów. Bieżący sezon (`CURRENT_SEASON_ID`) nigdy nie jest na liście.
+Strona `/speedway/history`, tab Results: tabele i terminarz zakończonego sezonu oraz podgląd jego meczów. Bieżący sezon (`CURRENT_SEASON_ID`) nigdy nie jest na liście.
 
 ## Co pokazuje
 
-- Selektor `Season` (trzeci wiersz filtrów, tylko w History przy `kind=league`). Pierwszy wiersz to rodzaj rozgrywek, drugi to liga (`group`).
+- Filtry: rodzaj rozgrywek, jego podfiltry i sezon (`views/history/history-filters.tsx`).
 - Tabela ligi jak w Table (z filtrem All / Home / Away i Detailed / Compact). Liga z fazą finałową ma dwie tabele (Championship / Promotion / Relegation), miejsca są ciągłe.
 - Pod tabelą Fixtures jak w zakładce Fixtures: kolejki od 1, w West Gold 1-22 i 23-32.
 - Wynik na karcie otwiera mecz tego sezonu (Info, Squads, Heats, aside z biegiem i zawodnikiem), tylko do odczytu.
@@ -18,7 +18,7 @@ Zakładka `History` w `/speedway/competitions?kind=league&tab=history`: tabela i
 
 ## Strona History
 
-`/<sport>/history`: taby Results, Stats, Medals, Records, Versus (plan w `docs/tasks/history-page.md`). Results używa tych samych widoków co tab History w Competitions; linki i toolbary budują strony. Parametry URL: `views/history/search-params.ts` (`historyHref`). GPE nie ma w wyborze kraju.
+`/<sport>/history`: taby Results, Stats, Medals, Records, Versus (plan w `docs/tasks/history-page.md`). Widoki Results są w `views/history/tabs/results/`. Parametry URL: `views/history/search-params.ts` (`historyHref`). GPE nie ma w wyborze kraju.
 
 ## Cache zamkniętych sezonów
 
@@ -37,7 +37,7 @@ Zakładka `History` w `/speedway/competitions?kind=league&tab=history`: tabela i
 | Średnia z biegu zawodnika (AVG)            | skróty meczów tego sezonu (`readSummaries(seasonId)`)                                                    |
 | Format meczu, zasady składu                | `match-formats.json` bieżącego sezonu (bez zmian między sezonami)                                        |
 
-Kod: `api/league-history.ts` (tabele, terminarz, `getHistoryFixture`), `api/match-history.ts` (`getHistoryMatch`, ten sam kształt `Match` co `getMatch`), widok `views/competitions/league/tabs/history/`, strona meczu `views/matches/match/match-page.tsx` wybiera `getHistoryMatch`, gdy id ma prefiks sezonu.
+Kod: `api/league-history.ts` (tabele, terminarz, `getHistoryFixture`), `api/match-history.ts` (`getHistoryMatch`, ten sam kształt `Match` co `getMatch`), widok `views/history/tabs/results/`, strona meczu `views/matches/match/match-page.tsx` wybiera `getHistoryMatch`, gdy id ma prefiks sezonu.
 
 Plik historii powstaje ze skryptu, bo `data/season.ts` ładuje już sezon 2 i istniejący kod nie policzy tabel sezonu 1. Tabele bierze z `backups/season-N/archive.json`, wyniki meczów z `backups/season-N/matches.json`. Skrypt przerywa pracę, gdy któraś liga albo mecz jest niedokończony.
 

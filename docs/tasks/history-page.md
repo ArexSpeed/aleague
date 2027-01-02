@@ -1,7 +1,7 @@
 # Zadanie: osobna strona History
 
 Cel: nowa podstrona `/<sport>/history` obok Competitions i Teams, z tabami `Results`, `Stats`, `Medals`, `Records`, `Versus`.
-Tab `History` w Competitions **zostaje** do końca zadania. Usunięcie go to osobne zadanie.
+Tab `History` w Competitions jest usunięty, jego widoki są w `views/history/tabs/results/`.
 Etykiety i widoki po angielsku. Bieżący sezon nie wchodzi do History (tylko sezony zamknięte).
 
 ## 1. Stan obecny (z kodu)
@@ -117,7 +117,7 @@ Nie da się teraz: rekordy torów i czasów (historia nie ma biegów), rekordy z
 
 ### Osobne zadanie po zakończeniu
 
-- Usunięcie taba History z Competitions, `git mv` widoków do `views/history/`, `kindHref`, aktualizacja `docs/history.md`.
+- [x] Usunięcie taba History z Competitions, `git mv` widoków do `views/history/`, usunięcie `kindHref`, aktualizacja `docs/history.md`.
 
 ## 4. Decyzje
 

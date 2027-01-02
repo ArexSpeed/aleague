@@ -15,7 +15,6 @@ import {
   PANEL_TABS,
   type PanelTab,
 } from "@/sports/speedway/views/competitions/shared/aside/panel-tabs";
-import { SEASON_FILTER } from "@/sports/speedway/data/history/seasons";
 import {
   CLUB_STATS_SOURCES,
   NATION_COMPETITIONS,
@@ -30,13 +29,12 @@ import {
  * division / region is stored as `group`. Refresh and browser back remain URL-safe.
  */
 
-export const LEAGUE_TAB_IDS = ["table", "fixtures", "stats", "history", "groups", "final"] as const;
+export const LEAGUE_TAB_IDS = ["table", "fixtures", "stats", "groups", "final"] as const;
 
 export const LEAGUE_TABS: readonly { id: (typeof LEAGUE_TAB_IDS)[number]; label: string }[] = [
   { id: "table", label: "Table" },
   { id: "fixtures", label: "Fixtures" },
   { id: "stats", label: "Stats" },
-  { id: "history", label: "History" },
   { id: "groups", label: "Groups" },
   { id: "final", label: "Final" },
 ];
@@ -45,11 +43,9 @@ export const COMPETITION_KINDS = ["league", "nation"] as const;
 
 export const FILTERS = defineFilters({
   view: { values: ["detailed", "compact"], default: "detailed" },
-  venue: { values: ["all", "home", "away"], default: "all", tabs: ["table", "stats", "history"] },
+  venue: { values: ["all", "home", "away"], default: "all", tabs: ["table", "stats"] },
   schedule: { values: ["all", "upcoming", "recent"], default: "all", tabs: ["fixtures"] },
   metrics: { values: ["stats", "skills"], default: "stats", tabs: ["stats"] },
-  /** Finished season shown in History (the id is its number). */
-  season: SEASON_FILTER,
 });
 
 type FilterState = FilterValues<typeof FILTERS>;
@@ -59,7 +55,6 @@ export type ViewMode = FilterState["view"];
 export type Venue = FilterState["venue"];
 export type Schedule = FilterState["schedule"];
 export type Metrics = FilterState["metrics"];
-export type Season = FilterState["season"];
 export type LeagueTab = (typeof LEAGUE_TAB_IDS)[number];
 
 /** Third filter line of Nations 4Teams and Pairs. */

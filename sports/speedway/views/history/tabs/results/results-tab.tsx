@@ -1,15 +1,15 @@
 import { SegmentedControl } from "@/components/toggle/segmented-control";
 import { getCompetitionHistory } from "@/sports/speedway/api/competition-history";
-import { CupHistoryView } from "@/sports/speedway/views/competitions/cup/cup-history-view";
-import { IndividualHistoryView } from "@/sports/speedway/views/competitions/individual/individual-history-view";
-import { HistoryTab } from "@/sports/speedway/views/competitions/league/tabs/history/history-tab";
+import { CupHistoryView } from "@/sports/speedway/views/history/tabs/results/cup-history-view";
+import { IndividualHistoryView } from "@/sports/speedway/views/history/tabs/results/individual-history-view";
+import { HistoryTab } from "@/sports/speedway/views/history/tabs/results/history-tab";
 import { StandingsToolbar } from "@/sports/speedway/views/competitions/league/tabs/table/standings-toolbar";
-import { NationHistoryTab } from "@/sports/speedway/views/competitions/nations/nation-history-tab";
+import { NationHistoryTab } from "@/sports/speedway/views/history/tabs/results/nation-history-tab";
 import {
   REGIO_GROUP_OPTIONS,
   RegioHistoryView,
   TournamentsHistoryView,
-} from "@/sports/speedway/views/competitions/tournaments/tournaments-history-view";
+} from "@/sports/speedway/views/history/tabs/results/tournaments-history-view";
 import { historyHref, type HistoryParams } from "../../search-params";
 
 /** Tables and matches of one finished season. `params.season` is already a finished season. */

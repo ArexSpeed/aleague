@@ -28,7 +28,6 @@ export const COMMON_TABS = [
   { id: "table", label: "Table" },
   { id: "fixtures", label: "Fixtures" },
   { id: "stats", label: "Stats" },
-  { id: "history", label: "History" },
 ] as const;
 
 export const LEAGUE_GROUPS = [

@@ -3,7 +3,7 @@ import { ScrollArea } from "@/components/layout/scroll-area";
 import { MasterDetail } from "@/components/layout/master-detail";
 import { SegmentedControl } from "@/components/toggle/segmented-control";
 import { TabNav } from "@/components/tabs/tab-nav";
-import { competitionsHref, kindHref } from "@/lib/paths";
+import { competitionsHref } from "@/lib/paths";
 import type { CompetitionKind } from "../../competitions-config";
 import { COMPETITION_KINDS, getCompetitionKind } from "../../competitions-config";
 import type { RawSearchParams } from "@/sports/types";
@@ -15,7 +15,6 @@ export async function CompetitionSkeleton({
   children,
   aside,
   tabLabels,
-  filtersExtra,
 }: {
   sport: "speedway";
   kind: CompetitionKind;
@@ -25,8 +24,6 @@ export async function CompetitionSkeleton({
   aside?: { detail: ReactNode; open: boolean; closeHref: string };
   /** Other names of tabs by id (SuperCup: table -> "Field"). */
   tabLabels?: Partial<Record<string, string>> | undefined;
-  /** One more filter line under the kind lines (the Season line of History). */
-  filtersExtra?: ReactNode;
 }) {
   const raw = await searchParams;
   const config = getCompetitionKind(kind);
@@ -53,7 +50,6 @@ export async function CompetitionSkeleton({
     ? String(raw.tab)
     : config.defaultParams.tab;
 
-  const season = typeof raw.season === "string" ? raw.season : undefined;
   const countryRaw = typeof raw.country === "string" ? raw.country : undefined;
   const countryLine = lineFor("country");
   const country = countryLine?.options.some((item) => item.id === countryRaw)
@@ -103,7 +99,7 @@ export async function CompetitionSkeleton({
                 key: item.id,
                 label: item.label,
                 active: kind === item.id,
-                href: kindHref(sport, item.id, { tab, season }),
+                href: competitionsHref({ sport, kind: item.id }),
               }))}
             />
           </div>
@@ -140,7 +136,6 @@ export async function CompetitionSkeleton({
               </div>
             ),
           )}
-          {filtersExtra}
         </div>
         {children ?? (
           <div className="text-fg-faint flex flex-1 items-center justify-center text-sm font-semibold">

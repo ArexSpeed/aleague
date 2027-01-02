@@ -14,7 +14,6 @@ import {
 } from "@/sports/speedway/competitions-config";
 import { INDIVIDUAL_DIVISIONS, type IndividualDivision } from "@/sports/speedway/types/individual";
 import type { RawSearchParams } from "@/sports/types";
-import { SEASON_FILTER } from "@/sports/speedway/data/history/seasons";
 
 /** Same description style as the league and the cup: values, default and the tabs a filter belongs to. */
 export const INDIVIDUAL_FILTERS = defineFilters({
@@ -22,11 +21,9 @@ export const INDIVIDUAL_FILTERS = defineFilters({
   view: {
     values: ["detailed", "compact"],
     default: "detailed",
-    tabs: ["table", "fixtures", "stats", "history"],
+    tabs: ["table", "fixtures", "stats"],
   },
   metrics: { values: ["stats", "skills"], default: "stats", tabs: ["stats"] },
-  /** Finished season shown in History (the id is its number). */
-  season: SEASON_FILTER,
 });
 
 export const RIDER_PANEL_TABS = ["stats", "tournaments", "details"] as const;
@@ -79,6 +76,5 @@ export function buildIndividualHref(
     view: filters.get("view"),
     schedule: filters.get("schedule"),
     metrics: filters.get("metrics"),
-    season: filters.get("season"),
   });
 }

@@ -6,8 +6,7 @@ import {
   SUB_FILTERS,
   type LeagueParams,
 } from "@/sports/speedway/views/competitions/league/search-params";
-import { kindHref } from "@/lib/paths";
-import { SeasonFilter } from "../shared/history/season-filter";
+import { competitionsHref } from "@/lib/paths";
 import { COMPETITION_KINDS as COMPETITION_KIND_CONFIG } from "@/sports/speedway/competitions-config";
 
 /** Shared by every league/regio/nation tab: kind, kind-dependent group, and Seniors / Juniors for 4Teams and Pairs. */
@@ -24,10 +23,7 @@ export function LeagueFilters({ params }: { params: LeagueParams }) {
             active: params.kind === kind.id,
             href: kind.leagueKind
               ? buildLeagueHref(params, { kind: kind.id, group: "all" })
-              : kindHref(params.sport, kind.id, {
-                  tab: params.tab,
-                  season: params.season || undefined,
-                }),
+              : competitionsHref({ sport: params.sport, kind: kind.id }),
           }))}
         />
       </div>
@@ -57,12 +53,6 @@ export function LeagueFilters({ params }: { params: LeagueParams }) {
           }))}
         />
       </div>
-      {params.tab === "history" ? (
-        <SeasonFilter
-          active={params.season}
-          hrefFor={(season) => buildLeagueHref(params, { season })}
-        />
-      ) : null}
       {hasCategory(params.kind, params.competition) ? (
         <div className="min-w-0 py-0.5">
           <SegmentedControl

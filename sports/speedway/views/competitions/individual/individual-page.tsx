@@ -1,4 +1,3 @@
-import { resolveHistorySeason } from "@/sports/speedway/api/history-store";
 import { Suspense, type ReactNode } from "react";
 
 import { INDIVIDUAL_DEFINITION } from "@/sports/speedway/data/season";
@@ -18,10 +17,7 @@ import { IndividualRoundSimBar } from "./individual-sim-bar";
 import { IndividualSquadEditor } from "./individual-squad-editor";
 import { IndividualTableView } from "./individual-table-view";
 import { IndividualToolbar } from "./individual-toolbar";
-import { buildIndividualHref, isGrandPrixField, parseIndividualParams } from "./search-params";
-import { getCompetitionHistory } from "@/sports/speedway/api/competition-history";
-import { SeasonFilter } from "../shared/history/season-filter";
-import { IndividualHistoryView } from "./individual-history-view";
+import { isGrandPrixField, parseIndividualParams } from "./search-params";
 
 export function IndividualPage(props: CompetitionViewProps) {
   return (
@@ -33,11 +29,7 @@ export function IndividualPage(props: CompetitionViewProps) {
 
 async function IndividualContent({ searchParams, sport }: CompetitionViewProps) {
   const raw = await searchParams;
-  const parsed = parseIndividualParams(raw);
-  const params =
-    parsed.tab === "history"
-      ? { ...parsed, season: await resolveHistorySeason(parsed.season) }
-      : parsed;
+  const params = parseIndividualParams(raw);
 
   const page = (
     content?: ReactNode,
@@ -48,43 +40,10 @@ async function IndividualContent({ searchParams, sport }: CompetitionViewProps) 
       kind="individual"
       searchParams={Promise.resolve(raw)}
       aside={aside}
-      filtersExtra={
-        params.tab === "history" ? (
-          <SeasonFilter
-            active={params.season}
-            hrefFor={(season) => buildIndividualHref(params, { season })}
-          />
-        ) : undefined
-      }
     >
       {content}
     </CompetitionSkeleton>
   );
-
-  if (params.tab === "history") {
-    // The Grand Prix qualifier (GPE) is not in the archive: the view shows "No data".
-    const history =
-      params.country === "gpe"
-        ? null
-        : await getCompetitionHistory(
-            params.season,
-            params.country === "gp"
-              ? `individual-gp-${params.division}`
-              : `individual-country-${params.country}-${params.division}`,
-          );
-    return page(
-      <IndividualHistoryView
-        history={history}
-        season={params.season}
-        field={params.country}
-        division={params.division}
-        view={params.view}
-        toolbar={<IndividualToolbar params={params} withSchedule={false} />}
-        prefix={params.country === "gp" ? "R" : "T"}
-        sport={sport}
-      />,
-    );
-  }
 
   if (isGrandPrixField(params.country)) {
     if (params.tab !== "table" && params.tab !== "fixtures") return page();

@@ -9,7 +9,7 @@ import type {
   HistoryTableRow,
 } from "@/sports/speedway/api/competition-history";
 import { formatBilans } from "@/sports/speedway/views/competitions/shared/stats/format";
-import { HistoryRounds } from "../shared/history/history-rounds";
+import { HistoryRounds } from "@/sports/speedway/views/competitions/shared/history/history-rounds";
 import type { HistorySeasonId } from "@/sports/speedway/data/history/seasons";
 
 /** Three-digit point sums fit here; the league's default width is for two digits. */

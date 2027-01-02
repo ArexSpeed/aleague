@@ -12,7 +12,6 @@ import {
   getCompetitionKind,
   type ClubStatsSource,
 } from "@/sports/speedway/competitions-config";
-import { SEASON_FILTER } from "@/sports/speedway/data/history/seasons";
 import {
   parseStatsQuery,
   type StatsQuery,
@@ -33,8 +32,6 @@ export const CUP_FILTERS = defineFilters({
   },
   venue: { values: ["all", "home", "away"], default: "all", tabs: ["stats"] },
   metrics: { values: ["stats", "skills"], default: "stats", tabs: ["stats"] },
-  /** Finished season shown in History (the id is its number). */
-  season: SEASON_FILTER,
 });
 
 export type CupParams = FilterValues<typeof CUP_FILTERS> & {
@@ -79,7 +76,6 @@ export function buildCupHref(params: CupParams, patch: Partial<CupParams> = {}):
     schedule: filters.get("schedule"),
     venue: filters.get("venue"),
     metrics: filters.get("metrics"),
-    season: filters.get("season"),
     extra: next.tab === "stats" ? next.stats : undefined,
   });
 }

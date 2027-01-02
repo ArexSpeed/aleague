@@ -5,8 +5,8 @@ import type { TableDensity } from "@/components/table/table-row";
 import type { Venue } from "@/components/toggle/venue-toggle";
 import { getLeagueHistory } from "@/sports/speedway/api/league-history";
 import type { HistorySeasonId } from "@/sports/speedway/data/history/seasons";
-import { StandingsLegend } from "../table/standings-legend";
-import { StandingsTable } from "../table/standings-table";
+import { StandingsLegend } from "@/sports/speedway/views/competitions/league/tabs/table/standings-legend";
+import { StandingsTable } from "@/sports/speedway/views/competitions/league/tabs/table/standings-table";
 import { toHistoryGroups } from "./history-fixtures";
 
 /**
