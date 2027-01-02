@@ -10,6 +10,7 @@ export const TEAMS_TABS = [
   { id: "clubs", label: "Clubs" },
   { id: "nations", label: "Nations" },
   { id: "riders", label: "Riders" },
+  { id: "transfers", label: "Transfers" },
   { id: "competition", label: "Competition" },
 ] as const;
 
@@ -66,7 +67,9 @@ export type TeamsParams = {
   source: ClubStatsSource;
   /** Riders tab: selected club / nation / free agents (undefined = first club). */
   roster: string | undefined;
-  /** Riders tab: season whose riders are listed. */
+  /** Transfers tab: club or free agents (undefined = all teams). */
+  transferTeam: string | undefined;
+  /** Riders and Transfers tabs: season whose riders are listed. */
   season: SeasonId;
   /** Riders tab: Stats (league statistics of the season) or Skills. */
   metrics: Metrics;
@@ -119,6 +122,7 @@ export function parseTeamsParams(
       ) ?? "open",
     source: pick(first(raw.source), CLUB_STATS_SOURCES) ?? "league",
     roster: first(raw.roster) || undefined,
+    transferTeam: first(raw.transferTeam) || undefined,
     season: pick(first(raw.season), SEASON_IDS) ?? CURRENT_SEASON_ID,
     metrics: pick(first(raw.metrics), ["stats", "skills"] as const) ?? "skills",
     rider: first(raw.rider) || undefined,
@@ -152,9 +156,12 @@ export function buildTeamsHref(params: TeamsParams, patch: Patch = {}): string {
   if (next.panel !== "info") query.set("panel", next.panel);
   if (next.squad !== "open") query.set("squad", next.squad);
   if (next.source !== "league") query.set("source", next.source);
+  if ((next.tab === "riders" || next.tab === "transfers") && next.season !== CURRENT_SEASON_ID) {
+    query.set("season", next.season);
+  }
+  if (next.tab === "transfers" && next.transferTeam) query.set("transferTeam", next.transferTeam);
   if (next.tab === "riders") {
     if (next.roster) query.set("roster", next.roster);
-    if (next.season !== CURRENT_SEASON_ID) query.set("season", next.season);
     if (next.metrics !== "skills") query.set("metrics", next.metrics);
     if (next.rider) query.set("rider", next.rider);
     if (next.riderPanel !== "stats") query.set("riderPanel", next.riderPanel);

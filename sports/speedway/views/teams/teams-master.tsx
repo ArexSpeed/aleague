@@ -2,6 +2,7 @@ import { ScrollArea } from "@/components/layout/scroll-area";
 import { TabNav } from "@/components/tabs/tab-nav";
 import { TeamsTab } from "./clubs/teams-tab";
 import { RidersTab } from "./riders/riders-tab";
+import { TransfersTab } from "./transfers/transfers-tab";
 import { buildTeamsHref, TEAMS_TABS, type TeamsParams } from "./teams-params";
 
 function ComingSoon({ label }: { label: string }) {
@@ -37,6 +38,7 @@ export function TeamsMaster({ params }: { params: TeamsParams }) {
       <ScrollArea key={params.tab}>
         {params.tab === "clubs" || params.tab === "nations" ? <TeamsTab params={params} /> : null}
         {params.tab === "riders" ? <RidersTab params={params} /> : null}
+        {params.tab === "transfers" ? <TransfersTab params={params} /> : null}
         {params.tab === "competition" ? <ComingSoon label="Competition" /> : null}
       </ScrollArea>
     </>

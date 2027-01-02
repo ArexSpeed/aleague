@@ -139,6 +139,18 @@ export async function getRoster(season: SeasonId, teamId: string | undefined): P
   return { teamId: resolved, riders: raws.map((raw) => toRosterRider(raw, clubOf(raw))) };
 }
 
+/** Clubs of a season and all its riders (as `getRoster`), with club ids normalised. */
+export async function getSeasonSquads(
+  season: SeasonId,
+): Promise<{ clubs: Club[]; riders: RosterRider[] }> {
+  const data = loadSeason(season);
+  const riders = await getSeasonRiders(season, data.riders);
+  return {
+    clubs: data.clubs,
+    riders: riders.map((raw) => toRosterRider(raw, data.clubByRef.get(raw.clubId))),
+  };
+}
+
 export type SeasonRiderView = RosterRider & {
   /** Full club name, null = free agent. */
   clubName: string | null;

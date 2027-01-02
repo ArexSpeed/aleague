@@ -14,6 +14,8 @@ import {
 import { FREE_AGENTS_ID } from "@/sports/speedway/types/roster";
 import { readEditedRiders, saveRosterRider } from "./roster-edits";
 import { ownerOff } from "./sim-access";
+import type { Move } from "./transfers/rules";
+import { recordTransfer } from "./transfers/store";
 
 /**
  * Server action behind Teams > Riders > Edit / Add rider > Save. Always writes the current season:
@@ -66,6 +68,7 @@ export async function saveRosterRiderAction(raw: unknown): Promise<ActionResult>
 
   let riderId: string;
   let clubId: string;
+  let move: Move | null = null;
 
   if (input.riderId === null) {
     const club = clubIdOf(input.clubId);
@@ -85,19 +88,27 @@ export async function saveRosterRiderAction(raw: unknown): Promise<ActionResult>
         return { ok: false, error: "The rider's club has changed, reload the page" };
       if (to === undefined) return { ok: false, error: "Unknown club" };
       if (to === from) return { ok: false, error: "Choose a different club for the transfer" };
+      move = { from, to };
       clubId = to;
     }
   }
 
   try {
-    await saveRosterRider(riderId, {
-      firstName: input.firstName,
-      lastName: input.lastName,
-      age: input.age,
-      ...input.skills,
-      nation: input.nation,
-      clubId,
-    });
+    // First the transfer: it refuses a second one in the same season.
+    const undoTransfer = move ? await recordTransfer(riderId, move) : null;
+    try {
+      await saveRosterRider(riderId, {
+        firstName: input.firstName,
+        lastName: input.lastName,
+        age: input.age,
+        ...input.skills,
+        nation: input.nation,
+        clubId,
+      });
+    } catch (error) {
+      await undoTransfer?.();
+      throw error;
+    }
   } catch (error) {
     return {
       ok: false,
